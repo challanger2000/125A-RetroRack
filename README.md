@@ -4,17 +4,22 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Project initialization. No plugin build or release is available yet.
+Research phase. No plugin build or release is available yet. Local binary inventory and preliminary isolated runtime observations exist; native Windows integration and product verification remain outstanding.
 
-## Design targets
+## Owner-approved design
 
-- Eight configurable stereo effect slots with serial routing and individual bypass.
-- Effect-specific parameter controls, host automation, and complete state recall.
-- Local preset management and global wet/dry control.
-- Independent operation without a sampler host.
+- Start with an empty rack. A compact **+ Add Effect** control always follows the final module.
+- Dynamically create compact, vertically stacked effect modules with their individual original controls and available presets. Scroll vertically for long chains; no eight-slot limit. Support at least ten active modules and verify realistic longer chains before choosing a documented safe resource limit.
+- Signal flows in displayed order, top to bottom. Drag-and-drop reorder retains module identity, parameters and presets. Add the same effect type multiple times. No dedicated duplicate command.
+- Each module: effect name, individual preset selection, bypass, collapse/expand, remove. Compact, readable controls; use appropriate typed selectors/buttons instead of forcing all values onto knobs.
+- Fixed header and master area, global wet/dry, complete chain presets, continuous window resize.
+- Stable automation identity and full project recall, independent of reordering. No callback-side module loading, allocation, filesystem access or blocking. Test audio continuity and failure paths during edits.
+- Standalone operation without a sampler host or installed sampler application.
 
-## Local dependencies
+## Local dependencies and distribution
 
-Third-party proprietary runtime modules, installers, factory presets and private test fixtures are not part of this repository. Store authorized local assets under `private/`. Do not upload them to public CI, artifacts, releases or Git history. Public tests must use independently created fixtures or test doubles.
+Third-party proprietary runtime modules, installers, factory presets, raw analysis and private test fixtures are not part of this repository. Store authorized local assets under `private/`. Do not upload them to public CI, artifacts, releases or Git history. Public tests must use independently created fixtures or test doubles. The owner's assembled package is for private use; public repository visibility is not a license to publish proprietary assets.
 
-Initial engineering focus: verify runtime module compatibility, lifecycle, audio processing and parameter mapping before developing the rack UI. No claim of compatibility or QA completion is made here.
+## Next technical gates
+
+Complete current engineering mandatory reading before implementation. Verify typed parameter and preset mapping (including sparse legacy presets, conflicting enumeration metadata, trigger controls and differing reset versus construction values), native module lifecycle, fixed/variable block handling, tempo, independent instances, realtime resource behavior, automation identity and recall. Reuse existing Test Lab infrastructure where it fits; validate the real product rather than treating static binary observations as functional approval.
