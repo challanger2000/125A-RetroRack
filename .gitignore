@@ -1,0 +1,22 @@
+# Local proprietary assets and installers (never commit)
+/private/
+/vendor/
+/fixtures/private/
+*.dll
+*.exe
+*.msi
+*.zip
+*.7z
+*.vst3
+*.pdb
+*.lib
+*.bin
+*.dat
+# Local build and tool output
+/build*/
+/out/
+/.vs/
+/.idea/
+/.cache/
+/analysis-local/
+/CMakeUserPresets.json
