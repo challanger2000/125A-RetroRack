@@ -101,7 +101,7 @@ public:
         const auto dry = block;
         for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
         const float target = active_->masterWet;
-        const float start = masterWet_;
+        const float start = rendered_ ? masterWet_ : target;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {
             const float t = static_cast<float>(frame + 1) / QuantumStream::frames;
             const float bridge = fade == Fade::out ? 1.0f - t : fade == Fade::in ? t : 1.0f;
