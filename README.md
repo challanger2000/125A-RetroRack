@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.2 (corrective work after v0.1.1 audit); no final release. Provisional runtime capacity 12 modules, not a real-time guarantee. Legacy larger project bytes are preserved if recall cannot be activated. Native private-engine integration and product qualification remain outstanding. Per-module host automation remains an open requirement.
+Private development candidate v0.1.3 (corrective work after v0.1.2 follow-up audit); no final release. Provisional runtime capacity 12 modules, not a real-time guarantee. Legacy larger project bytes are preserved if recall cannot be activated. Native private-engine integration and product qualification remain outstanding. Per-module host automation remains an open requirement.
 
 ## Owner-approved design
 

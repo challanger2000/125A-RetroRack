@@ -13,9 +13,23 @@ class HostRuntime final {
     RackStream stream_{rack_};
     QuantumStream dry_;
     float bypassWet_=1;
-    bool saveRollback_=false; // serialized control owner only
+    bool saveRollback_=false,saveDeferred_=false; // serialized control owner only
     auto catalog() noexcept {return [this](const ModuleState& m){return backend_.validates(m);};}
-    auto factory() noexcept {return [this](const ModuleState& m){return backend_.create(m,rate_);};}
+    // A live-accepted value can be rejected by the direct construction route.
+    // First keep the original exact construction path. Only on failure, try a
+    // fresh default instance plus checked setters; never modify a published DSP.
+    std::shared_ptr<RackModule> createConfigured(const ModuleState& m){
+        if(!backend_.validates(m))throw std::runtime_error("invalid module state");
+        try{auto direct=backend_.create(m,rate_);if(direct&&direct->id()==m.id&&!direct->failed()&&!direct->incarnation())return direct;}catch(...){}
+        auto base=backend_.find(m)->defaults();base.id=m.id;base.bypass=m.bypass;base.collapsed=m.collapsed;
+        if(base.parameters==m.parameters)throw std::runtime_error("default construction rejected");
+        auto fallback=backend_.create(base,rate_);
+        if(!fallback||fallback->id()!=m.id||fallback->failed()||fallback->incarnation())throw std::runtime_error("fallback construction rejected");
+        for(std::size_t k=0;k<m.parameters.size();++k)if(m.parameters[k]!=base.parameters[k]&&!fallback->setParameter(m.parameters[k].key,m.parameters[k].value))throw std::runtime_error("fallback parameter rejected");
+        if(fallback->failed())throw std::runtime_error("fallback module failed");
+        return fallback;
+    }
+    auto factory() noexcept {return [this](const ModuleState& m){return createConfigured(m);};}
 public:
     using Result=RackSession::Result;
     explicit HostRuntime(Backend& backend,int rate):backend_(backend),rate_(rate){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
@@ -29,11 +43,15 @@ public:
             for(std::size_t i=0;i<state.modules.size();++i){
                 auto& wanted=state.modules[i];const auto& prior=confirmed.modules[i];
                 if(wanted.parameters==prior.parameters)continue;
-                bool valid=false;
+                // If the baseline itself cannot be constructed, there is no
+                // evidence that the pending value is invalid. Retain the requested
+                // bytes for retry rather than silently saving a different patch.
+                std::shared_ptr<RackModule> probe;
+                try{probe=createConfigured(prior);}catch(...){saveDeferred_=true;continue;}
+                bool valid=true;
                 try{
-                    auto probe=backend_.create(prior,rate_);valid=probe&&probe->id()==prior.id;
                     if(valid)for(std::size_t k=0;k<wanted.parameters.size();++k)if(wanted.parameters[k]!=prior.parameters[k]&&!probe->setParameter(wanted.parameters[k].key,wanted.parameters[k].value)){valid=false;break;}
-                    if(valid){auto recreated=backend_.create(wanted,rate_);valid=recreated&&recreated->id()==wanted.id;}
+                    if(valid){auto recreated=createConfigured(wanted);valid=recreated&&recreated->id()==wanted.id;}
                 }catch(...){valid=false;}
                 if(!valid){wanted.parameters=prior.parameters;saveRollback_=true;}
             }
@@ -52,6 +70,7 @@ public:
     Result trigger(std::uint64_t id,std::uint32_t key) noexcept {return session_.requestTrigger(id,key,[this](const ModuleState& m,std::uint32_t k){const auto* e=backend_.find(m);if(!e)return false;for(const auto& p:e->parameters)if(p.domain.key==k)return p.domain.kind==ParameterKind::trigger;return false;});}
     bool consumeTriggerFailure() noexcept {return session_.consumeTriggerFailure();}
     bool consumeParameterFailure() noexcept {return session_.consumeParameterFailure();}
+    bool consumeSaveDeferred() noexcept {return std::exchange(saveDeferred_,false);}
     bool consumeSaveRollback() noexcept {return std::exchange(saveRollback_,false);}
     bool hasRenderFailure()const noexcept {return session_.hasRenderFailure();}
     Result recoverFailures() noexcept {collect();return session_.recoverFailed(catalog(),factory());}

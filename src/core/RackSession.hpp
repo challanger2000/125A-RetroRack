@@ -106,6 +106,7 @@ public:
     Result requestParameter(std::uint64_t id,std::uint32_t key,float value,const Catalog& catalog) noexcept {
         const auto i=index(id);
         if(i==state_.modules.size()||!std::isfinite(value))return Result::invalid;
+        if(instances_[i]->failed())return Result::factoryFailed;
         try {
             auto candidate=state_.modules[i];
             for(auto& p:candidate.parameters){
@@ -121,27 +122,38 @@ public:
     Result requestTrigger(std::uint64_t id,std::uint32_t key,const Validator& validate) noexcept {
         const auto i=index(id);
         if(i==state_.modules.size())return Result::invalid;
+        if(instances_[i]->failed())return Result::factoryFailed;
         try {if(!validate(state_.modules[i],key))return Result::invalid;return instances_[i]->requestTrigger(key)?Result::accepted:Result::busy;}
         catch(...){return Result::factoryFailed;}
     }
     bool consumeTriggerFailure() noexcept {
-        bool failed=false;for(auto& i:instances_)if(i->consumeTriggerFailure())failed=true;return failed;
+        bool failed=std::exchange(discardedRecoveryTrigger_,false);for(auto& i:instances_)if(i->consumeTriggerFailure())failed=true;return failed;
     }
     bool consumeParameterFailure() noexcept {bool failed=false;for(auto& i:instances_)if(i->consumeParameterFailure())failed=true;return failed;}
     bool hasRenderFailure()const noexcept {for(auto& i:instances_)if(i->failed())return true;return false;}
     template<class Catalog,class Factory>
     Result recoverFailed(const Catalog& catalog,Factory&& factory) noexcept {
         try {
-            RackState desired,confirmed;if(!snapshot(desired,&confirmed))return Result::factoryFailed;
-            auto candidate=state_;auto instances=instances_;bool changed=false;
-            for(std::size_t i=0;i<instances.size();++i)if(instances[i]->failed()){
-                auto& m=candidate.modules[i];m.parameters=confirmed.modules[i].parameters;
+            // Freeze the set of already-failed instances before taking the snapshot.
+            // No new UI requests can target these; racing pre-failure requests remain pending.
+            std::array<bool,RackCore::maxModules> failed{};
+            for(std::size_t i=0;i<instances_.size();++i)failed[i]=instances_[i]->failed();
+            RackState desired;if(!snapshot(desired))return Result::factoryFailed;
+            auto candidate=state_;auto instances=instances_;bool changed=false,discarded=false;
+            for(std::size_t i=0;i<instances.size();++i)if(failed[i]){
+                auto& m=candidate.modules[i];m.parameters=desired.modules[i].parameters;
+                discarded|=instances[i]->hasPendingTriggers()||instances[i]->triggerFailed();
                 if(!catalog(m))return Result::invalid;
                 auto instance=factory(m);
                 if(!instance||instance->id()!=m.id||!init(*instance,m))return Result::factoryFailed;
                 instances[i]=std::move(instance);changed=true;
             }
-            return changed?publish(std::move(candidate),std::move(instances)):Result::accepted;
+            if(!changed)return Result::accepted;
+            auto result=publish(std::move(candidate),std::move(instances));
+            // A trigger is transient and cannot be replayed against a replacement DSP.
+            // Report only discarded triggers from a successfully replaced graph.
+            if(result==Result::accepted)discardedRecoveryTrigger_|=discarded;
+            return result;
         }catch(...){return Result::factoryFailed;}
     }
     template<class Catalog,class Factory>
@@ -191,6 +203,7 @@ private:
         if(nextIncarnation_==UINT64_MAX)return false;
         return instance.initializeValues(++nextIncarnation_,module.parameters);
     }
+    bool discardedRecoveryTrigger_=false;
     std::uint64_t nextIncarnation_=0;
     std::size_t index(std::uint64_t id) const noexcept {
         for (std::size_t i = 0; i < state_.modules.size(); ++i)

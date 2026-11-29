@@ -69,7 +69,7 @@ public:
     std::uint64_t incarnation() const noexcept { return mirror_.incarnation; } // immutable after publication
     const ModuleValues& audioValues() const noexcept { return mirror_; } // audio owner only
     bool applyControl(std::uint32_t key, float value, bool& changed) noexcept {
-        if (!setParameter(key,value)) {parameterFailure_.store(true,std::memory_order_release);return false;}
+        if (failed() || !setParameter(key,value)) {parameterFailure_.store(true,std::memory_order_release);return false;}
         for (std::size_t i=0;i<mirror_.count;++i) {
             auto& p=mirror_.values[i];
             if(p.key!=key) continue;
@@ -83,7 +83,7 @@ public:
     // Serialized control owner writes a latest-value mailbox. No waiting for
     // audio callbacks (the host may be stopped or sleeping).
     bool requestValue(std::uint32_t key,float value) noexcept {
-        if(!std::isfinite(value))return false;
+        if(failed()||!std::isfinite(value))return false;
         for(std::size_t i=0;i<mirror_.count;++i){
             if(mirror_.values[i].key!=key)continue;
             const auto prior=requests_[i].load(std::memory_order_relaxed);
@@ -96,6 +96,7 @@ public:
     }
     std::uint64_t requested(std::size_t index) const noexcept {return requests_[index].load(std::memory_order_acquire);}
     bool requestTrigger(std::uint32_t key) noexcept {
+        if(failed())return false;
         const auto w=triggerWrite_.load(std::memory_order_relaxed);
         const auto next=(w+1)%triggerQueue_.size();
         if(next==triggerRead_.load(std::memory_order_acquire))return false;
@@ -104,12 +105,16 @@ public:
     void drainTriggers() noexcept {
         auto r=triggerRead_.load(std::memory_order_relaxed);
         const auto stop=triggerWrite_.load(std::memory_order_acquire);
-        while(r!=stop){if(!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
+        while(r!=stop){if(failed()||!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
     }
+    bool hasPendingTriggers() const noexcept {return triggerWrite_.load(std::memory_order_acquire)!=triggerRead_.load(std::memory_order_acquire);}
+    bool triggerFailed()const noexcept{return triggerFailure_.load(std::memory_order_acquire);}
     bool consumeTriggerFailure() noexcept {return triggerFailure_.exchange(false,std::memory_order_acq_rel);}
     bool consumeParameterFailure() noexcept {return parameterFailure_.exchange(false,std::memory_order_acq_rel);}
     bool failed()const noexcept{return renderFailure_.load(std::memory_order_acquire);}
     void drainRequests(bool& changed) noexcept {
+        // Requests racing the render-failure latch stay pending for recovery.
+        if(failed())return;
         for(std::size_t i=0;i<mirror_.count;++i){
             const auto next=requested(i);const auto seq=static_cast<std::uint32_t>(next>>32);
             if(seq==mirror_.completed[i])continue;
@@ -243,7 +248,7 @@ public:
         }
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
         if(graphChanged || tempo!=tempo_) {
-            for(const auto& entry:active_->entries) entry.module->setTempo(tempo);
+            for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
         }
         tempo_=tempo;
         for(const auto& entry:active_->entries)entry.module->drainRequests(valuesChanged);
