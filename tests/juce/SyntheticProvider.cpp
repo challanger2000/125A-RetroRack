@@ -1,4 +1,5 @@
 #include "Provider.hpp"
+#include <stdexcept>
 namespace retrorack::plugin {
 namespace {
 class TestModule final:public RackModule{
