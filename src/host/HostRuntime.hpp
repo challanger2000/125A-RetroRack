@@ -11,7 +11,8 @@ class HostRuntime final {
     int rate_;
     RackCore rack_;
     RackSession session_{rack_,true};
-    RackStream stream_{rack_};
+    HostLaneBus* hostBus_{};
+    RackStream stream_;
     QuantumStream dry_;
     float bypassWet_=1;
     bool saveRollback_=false,saveDeferred_=false; // serialized control owner only
@@ -31,16 +32,35 @@ class HostRuntime final {
         return fallback;
     }
     auto factory() noexcept {return [this](const ModuleState& m){return createConfigured(m);};}
+    // Capture pending host writes before reading the audio value mailbox.
+    // Once acknowledged, an event's actual value has already been published.
+    void overlayHostPending(RackState& state,const HostLaneBus::Batch& pending) noexcept {
+        for(std::size_t i=0;i<pending.count;++i){
+            const auto& e=pending.events[i];const auto& t=e.target;
+            auto current=session_.automationTarget(t.id,t.key);
+            if(!current||current->epoch!=t.epoch||current->incarnation!=t.incarnation)continue;
+            for(auto& m:state.modules)if(m.id==t.id){
+                for(auto& param:m.parameters)if(param.key==t.key){param.value=e.value;break;}
+                break;
+            }
+        }
+    }
 public:
     using Result=RackSession::Result;
-    explicit HostRuntime(Backend& backend,int rate):backend_(backend),rate_(rate){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
+    explicit HostRuntime(Backend& backend,int rate,HostLaneBus* bus=nullptr):backend_(backend),rate_(rate),hostBus_(bus),stream_(rack_,bus){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
     void collect() noexcept {rack_.collect();}
-    bool snapshot(RackState& state) noexcept {return session_.snapshot(state);}
+    bool snapshot(RackState& state) noexcept {
+        HostLaneBus::Batch pending{};if(hostBus_)hostBus_->capturePending(pending);
+        if(!session_.snapshot(state))return false;
+        overlayHostPending(state,pending);return true;
+    }
     bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={}) noexcept {
         // Pending requests are validated on disposable, unpublished instances.
         // On rejection retain the last acknowledged values, not an unrestorable patch.
         try{
+            HostLaneBus::Batch pending{};if(hostBus_)hostBus_->capturePending(pending);
             RackState state,confirmed;if(!session_.snapshot(state,&confirmed))return false;
+            overlayHostPending(state,pending);
             for(std::size_t i=0;i<state.modules.size();++i){
                 auto& wanted=state.modules[i];const auto& prior=confirmed.modules[i];
                 if(wanted.parameters==prior.parameters)continue;
@@ -94,6 +114,29 @@ public:
     std::optional<AutomationBinding> resolveAutomation(const LaneIdentity& id) noexcept {
         if(!AutomationLanes::present(id,session_.state()))return {};
         return resolveAutomation(id.moduleId,id.key);
+    }
+    // Control owner only. Seeds use the exact saved/native value and are not
+    // replayed through normalization. New incarnations invalidate old writes.
+    bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state) noexcept {
+        if(!hostBus_)return false;
+        if(!lanes.valid(state))return false;
+        HostLaneBus::Bindings bindings{};
+        for(std::size_t i=0;i<lanes.lanes().size();++i){
+            const auto& lane=lanes.lanes()[i];
+            if(lane.status!=AutomationLanes::Status::active)continue;
+            auto route=resolveAutomation(lane.identity);
+            if(!route)continue; // faulted/unavailable target remains logically bound, but inert
+            for(const auto& m:state.modules)if(AutomationLanes::matches(lane.identity,m)){
+                for(const auto& value:m.parameters)if(value.key==lane.identity.key){
+                    auto seed=route->domain.toNormalized(value.value);if(!seed)return false;
+                    const auto& t=route->target;
+                    bindings[i]=HostLaneBus::Binding{{t.epoch,t.moduleId,t.incarnation,t.key},route->domain,static_cast<float>(*seed)};
+                    break;
+                }
+                break;
+            }
+        }
+        return hostBus_->publish(bindings);
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.

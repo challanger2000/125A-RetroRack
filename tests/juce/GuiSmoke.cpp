@@ -7,10 +7,11 @@ using namespace retrorack::plugin;
 using namespace retrorack::plugin::presentation;
 static void check(bool b,const char* why){if(!b){std::fprintf(stderr,"%s\n",why);std::exit(1);}}
 class FixtureModule final:public RackModule{
+    float gain_;
 public:
-    explicit FixtureModule(std::uint64_t id):RackModule(id){}
-    bool setParameter(std::uint32_t,float)noexcept override{return true;}
-    void render(QuantumStream::Block&)noexcept override{}
+    explicit FixtureModule(const ModuleState& m):RackModule(m.id),gain_(m.parameters[0].value/100.f){}
+    bool setParameter(std::uint32_t key,float value)noexcept override{if(key==0)gain_=value/100.f;return true;}
+    void render(QuantumStream::Block& b)noexcept override{for(auto& x:b)x*=gain_;}
 };
 class FixtureBackend final:public Backend{
     std::vector<EffectDescription> list_;
@@ -34,7 +35,7 @@ public:
     }
     const std::vector<EffectDescription>& effects()const noexcept override{return list_;}
     bool supportsRate(int r)const noexcept override{return r==48000;}
-    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable)throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m.id);}
+    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable)throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m);}
 };
 static juce::Component* find(juce::Component& parent,const juce::String& id){
     if(parent.getComponentID()==id)return &parent;for(auto* child:parent.getChildren())if(auto* c=find(*child,id))return c;return nullptr;
@@ -106,5 +107,41 @@ int main(){
     switchable->unavailable=false;missing.retryRecovery();RackState restored;juce::String message;
     check(!missing.needsRecovery()&&missing.snapshot(restored,message)&&restored.modules.size()==8,"resource retry recovery");
     juce::MemoryBlock recovered;missing.getStateInformation(recovered);check(recovered==state,"recovered project mismatch");
+    // Full JUCE parameter -> exact core PCM, GUI -> parameter, stopped save,
+    // fresh project recall and inert lane after unrelated chain import.
+    {
+        Processor automated(std::make_unique<FixtureBackend>());
+        check(automated.getParameters().size()==146,"stable host parameter count");
+        check(automated.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"automation fixture");
+        RackState model;juce::String status;check(automated.snapshot(model,status),"automation snapshot");
+        check(automated.bindAutomation(model.modules[0],0)&&automated.automationLane(model.modules[0],0)==0,"explicit lane assignment");
+        auto* param=dynamic_cast<juce::RangedAudioParameter*>(automated.getParameters()[2]);
+        check(param&&param->getParameterID()=="rr_automation_001"&&param->getValue()==.5f,"stable host id and initial value");
+        automated.prepareToPlay(48000,64);
+        auto output=[](Processor& processor,float expected){
+            juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;
+            for(int block=0;block<4;++block){
+                for(int i=0;i<64;++i){audio.setSample(0,i,1);audio.setSample(1,i,-2);}
+                processor.processBlock(audio,midi);
+            }
+            for(int i=0;i<64;++i)check(std::abs(audio.getSample(0,i)-expected)<1e-6f&&std::abs(audio.getSample(1,i)+2*expected)<1e-6f,"automation PCM");
+        };
+        param->setValue(.75f);output(automated,.75f);
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> editor(automated.createEditor());
+            auto& row=required(*editor,"rr-module-1");auto& knob=slider(row,"rr-control-0");
+            knob.setValue(25,juce::sendNotificationSync);check(param->getValue()==.25f,"GUI change reaches host parameter");
+            output(automated,.25f);
+        }
+        param->setValue(.4f);juce::MemoryBlock project;automated.getStateInformation(project);
+        check(project.getSize()>0,"stopped host value saved");
+        Processor recalled(std::make_unique<FixtureBackend>());recalled.setStateInformation(project.getData(),static_cast<int>(project.getSize()));recalled.prepareToPlay(48000,64);
+        check(recalled.snapshot(model,status)&&recalled.automationLane(model.modules[0],0)==0,"fresh project lane recall");
+        output(recalled,.4f);recalled.getParameters()[2]->setValue(.6f);output(recalled,.6f);
+        juce::MemoryBlock chain;check(recalled.chainSave(chain)&&recalled.chainLoad(chain.getData(),chain.getSize()),"import same chain");
+        recalled.getParameters()[2]->setValue(.9f);
+        output(recalled,.6f);output(recalled,.6f);
+        check(recalled.snapshot(model,status)&&!recalled.automationLane(model.modules[0],0),"chain import retires prior lane");
+    }
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }

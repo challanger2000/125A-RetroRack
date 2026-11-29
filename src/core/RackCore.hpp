@@ -1,6 +1,7 @@
 #pragma once
 #include "QuantumStream.hpp"
 #include "RackState.hpp"
+#include "HostLaneBus.hpp"
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -236,7 +237,7 @@ public:
     std::uint64_t automationEpoch() const noexcept { return automationEpoch_; }
     // Provisional tested domain, not the host's unrestricted tempo range.
     static bool validTempo(double bpm) noexcept { return std::isfinite(bpm)&&bpm>=20&&bpm<=400; }
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr) noexcept {
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
         bool graphChanged=false, valuesChanged=false;
@@ -298,6 +299,23 @@ public:
             if (accepted) ++automationReport.accepted; else ++automationReport.rejected;
         }
         if (automationResult) *automationResult = automationReport;
+        // Host lanes use a latest-value mailbox. Missing (not yet active)
+        // incarnations remain pending until the next input quantum.
+        std::array<bool,HostLaneBus::capacity> consumed{};
+        std::array<std::optional<float>,HostLaneBus::capacity> rejectedActual{};
+        if(hostBus&&hostEvents&&hostEvents->count<=HostLaneBus::capacity)for(std::size_t i=0;i<hostEvents->count;++i){
+            const auto& event=hostEvents->events[i];const auto& t=event.target;
+            if(t.epoch!=automationEpoch_||!hostBus->current(event))continue;
+            for(const auto& entry:active_->entries){auto& m=*entry.module;
+                if(m.id()!=t.id||m.incarnation()!=t.incarnation)continue;
+                const auto& values=m.audioValues();
+                for(std::size_t k=0;k<values.count;++k)if(values.values[k].key==t.key){
+                    if(!m.applyControl(t.key,event.value,valuesChanged))rejectedActual[i]=values.values[k].value;
+                    break;
+                }
+                consumed[i]=true;break;
+            }
+        }
         for(const auto& entry:active_->entries)entry.module->drainTriggers();
         if(graphChanged || valuesChanged) {
             auto& snapshot=values_.write();snapshot.count=0;
@@ -310,6 +328,9 @@ public:
             }
             values_.publish();
         }
+        // Publish the actual value mirror before acknowledging host events.
+        if(hostBus&&hostEvents&&hostEvents->count<=HostLaneBus::capacity)for(std::size_t i=0;i<hostEvents->count;++i)
+            if(consumed[i])hostBus->acknowledge(hostEvents->events[i],rejectedActual[i]);
         if(graphChanged) activated_.store(active_->generation,std::memory_order_release);
         for(auto& sample:block)sample=finiteSample(sample);
         const auto dry = block;

@@ -3,9 +3,15 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "HostRuntime.hpp"
 #include "Provider.hpp"
+#include "ProjectState.hpp"
 #include <limits>
 namespace retrorack::plugin {
 class Processor final : public juce::AudioProcessor, private juce::Timer {
+    class LaneParameter;
+    std::shared_ptr<HostLaneBus> automationBus_=std::make_shared<HostLaneBus>();
+    AutomationLanes automationLanes_;
+    std::array<LaneParameter*,AutomationLanes::capacity> laneParameters_{};
+    std::array<bool,AutomationLanes::capacity> automationNotify_{};
     std::unique_ptr<Backend> backend_;
     std::unique_ptr<HostRuntime> runtime_;
     juce::CriticalSection control_;
@@ -19,6 +25,9 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     void timerCallback() override;
     void render(juce::AudioBuffer<float>&,bool bypassed) noexcept;
     bool loadLocked(const void*,std::size_t);
+    bool refreshAutomationLocked();
+    void disableAutomationLocked() noexcept;
+    static LaneIdentity laneIdentity(const ModuleState& m,std::uint32_t key)noexcept{return {m.id,m.type,m.imageHash,key};}
 public:
     Processor();
     explicit Processor(std::unique_ptr<Backend> backend);
@@ -54,7 +63,11 @@ public:
     const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
     bool snapshot(RackState& state,juce::String& status);
     using Result=HostRuntime::Result;
-    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");return r;}
+    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted)refreshAutomationLocked();return r;}
+    std::optional<std::size_t> automationLane(const ModuleState&,std::uint32_t);
+    bool bindAutomation(const ModuleState&,std::uint32_t);
+    juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t);
+    Result setModuleParameter(const ModuleState&,std::uint32_t,float,juce::AudioProcessorParameter* openGesture=nullptr);
     bool chainSave(juce::MemoryBlock&);
     bool needsRecovery();
     bool projectRecoveryPending();

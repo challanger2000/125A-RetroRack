@@ -32,7 +32,15 @@ public:
         const float angle=start+(end-start)*pos;g.setColour(text);g.drawLine(c.x+std::sin(angle)*rad*.45f,c.y-std::cos(angle)*rad*.45f,c.x+std::sin(angle)*rad*.75f,c.y-std::cos(angle)*rad*.75f,2);
     }
 };
-namespace {class ResetCombo final:public juce::ComboBox{
+namespace {class AutomationLabel final:public juce::Label {
+public:
+    std::function<void()> onPopup;
+    void mouseDown(const juce::MouseEvent& event)override{
+        if(event.mods.isPopupMenu()&&onPopup){onPopup();return;}
+        juce::Label::mouseDown(event);
+    }
+};
+class ResetCombo final:public juce::ComboBox{
     int defaultId_;
 public:
     explicit ResetCombo(int id):defaultId_(id){}
@@ -41,8 +49,18 @@ public:
 class Editor::Row final:public juce::Component,public juce::DragAndDropTarget {
     Editor& editor_;Processor& proc_;ModuleState state_;const EffectDescription& desc_;
     juce::TextButton handle_{""},collapse_{"-"},bypass_{"Bypass"},remove_{"X"};juce::ComboBox preset_;
-    struct Control {std::uint32_t key;const ParameterDescription* desc;std::unique_ptr<juce::Label> label;std::unique_ptr<juce::Slider> slider;std::unique_ptr<juce::ComboBox> choice;std::unique_ptr<juce::TextButton> trigger;};
+    struct Control {std::uint32_t key;const ParameterDescription* desc;std::unique_ptr<AutomationLabel> label;std::unique_ptr<juce::Slider> slider;std::unique_ptr<juce::ComboBox> choice;std::unique_ptr<juce::TextButton> trigger;juce::AudioProcessorParameter* gesture{};};
     std::vector<Control> controls_;
+    Control* control(std::uint32_t key)noexcept{for(auto& c:controls_)if(c.key==key)return &c;return nullptr;}
+    void beginGesture(std::uint32_t key){if(auto* c=control(key);c&&!c->gesture){c->gesture=proc_.automationParameter(state_,key);if(c->gesture)c->gesture->beginChangeGesture();}}
+    void endGesture(std::uint32_t key){if(auto* c=control(key);c&&c->gesture){auto* p=std::exchange(c->gesture,nullptr);p->endChangeGesture();}}
+    void automationMenu(std::uint32_t key,juce::Component* target){
+        juce::PopupMenu menu;
+        if(auto lane=proc_.automationLane(state_,key))menu.addItem(1,"Assigned: Automation "+juce::String(static_cast<int>(*lane+1)).paddedLeft('0',3),false);
+        else menu.addItem(2,"Assign DAW automation");
+        juce::Component::SafePointer<Row> safe(this);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),[safe,key](int selection){if(safe&&selection==2)safe->proc_.bindAutomation(safe->state_,key);});
+    }
     struct Handle final:juce::MouseListener {Row& row;explicit Handle(Row& r):row(r){}void mouseDrag(const juce::MouseEvent& e) override {if(e.getDistanceFromDragStart()>4&&!row.editor_.isDragAndDropActive())row.editor_.startDragging(juce::String(std::to_string(row.state_.id)),&row);}} drag_{*this};
 public:
     Row(Editor& ed,Processor& proc,const ModuleState& m,const EffectDescription& desc):editor_(ed),proc_(proc),state_(m),desc_(desc){
@@ -54,25 +72,33 @@ public:
         remove_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.remove(state_.id);});};
         addAndMakeVisible(preset_);preset_.setTextWhenNothingSelected("Factory Preset");for(std::size_t i=0;i<desc_.presets.size();++i)preset_.addItem(juce::String::fromUTF8(desc_.presets[i].name.c_str()),static_cast<int>(i+1));preset_.setEnabled(!desc_.presets.empty());preset_.onChange=[this]{auto id=preset_.getSelectedId();if(id>0)proc_.edit([&](HostRuntime& h){return h.preset(state_.id,static_cast<std::size_t>(id-1));});};
         for(const auto& p:desc_.parameters){
-            Control c{};c.key=p.domain.key;c.desc=&p;c.label=std::make_unique<juce::Label>();c.label->setText(juce::String::fromUTF8(p.name.c_str()),juce::dontSendNotification);c.label->setJustificationType(juce::Justification::centred);c.label->setFont(juce::Font(juce::FontOptions(13.f)));c.label->setMinimumHorizontalScale(.9f);c.label->setComponentID("rr-label-"+juce::String(static_cast<juce::int64>(p.domain.key)));c.label->setColour(juce::Label::textColourId,text);addAndMakeVisible(*c.label);const auto key=c.key;
+            Control c{};c.key=p.domain.key;c.desc=&p;c.label=std::make_unique<AutomationLabel>();c.label->setText(juce::String::fromUTF8(p.name.c_str()),juce::dontSendNotification);c.label->setJustificationType(juce::Justification::centred);c.label->setFont(juce::Font(juce::FontOptions(13.f)));c.label->setMinimumHorizontalScale(.9f);c.label->setComponentID("rr-label-"+juce::String(static_cast<juce::int64>(p.domain.key)));c.label->setColour(juce::Label::textColourId,text);addAndMakeVisible(*c.label);const auto key=c.key;
+            if(p.domain.kind!=ParameterKind::trigger){auto* label=c.label.get();label->setInterceptsMouseClicks(true,false);label->setTooltip("Right-click to assign DAW automation");label->onPopup=[this,key,label]{automationMenu(key,label);};}
             if(p.domain.kind==ParameterKind::trigger){c.trigger=std::make_unique<juce::TextButton>("Sync");c.trigger->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));c.trigger->onClick=[this,key]{proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);});};addAndMakeVisible(*c.trigger);}
-            else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<ResetCombo>(static_cast<int>(p.domain.initial)+1);for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(box->getSelectedId()-1));});};addAndMakeVisible(*box);}
+            else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<ResetCombo>(static_cast<int>(p.domain.initial)+1);for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.setModuleParameter(state_,key,static_cast<float>(box->getSelectedId()-1));};addAndMakeVisible(*box);}
             else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,116,22);s->setRange(p.domain.minimum,p.domain.maximum,0);
                 const auto fixed=presentation::fractionalUnitless(p.unit,p.domain.minimum,p.domain.maximum,p.domain.step);
                 s->textFromValueFunction=[unit=p.unit,fixed](double v){return formatted(v,unit,fixed);};
-                s->valueFromTextFunction=[s,unit=p.unit](const juce::String& v){if(v.trim()==s->getTextFromValue(s->getValue()))return s->getValue();auto parsed=presentation::parseValue(v.toStdString(),unit,s->getMinimum(),s->getMaximum());return parsed.value_or(s->getValue());};s->updateText();s->setDoubleClickReturnValue(true,p.domain.initial,juce::ModifierKeys::ctrlModifier);s->onValueChange=[this,key,s]{proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(s->getValue()));});};addAndMakeVisible(*s);}
+                s->valueFromTextFunction=[s,unit=p.unit](const juce::String& v){if(v.trim()==s->getTextFromValue(s->getValue()))return s->getValue();auto parsed=presentation::parseValue(v.toStdString(),unit,s->getMinimum(),s->getMaximum());return parsed.value_or(s->getValue());};s->updateText();s->setDoubleClickReturnValue(true,p.domain.initial,juce::ModifierKeys::ctrlModifier);s->onDragStart=[this,key]{beginGesture(key);};s->onDragEnd=[this,key]{endGesture(key);};
+                s->onValueChange=[this,key,s]{auto* c=control(key);proc_.setModuleParameter(state_,key,static_cast<float>(s->getValue()),c?c->gesture:nullptr);};addAndMakeVisible(*s);}
             controls_.push_back(std::move(c));
         }
         sync(m);
     }
-    ~Row() override {handle_.removeMouseListener(&drag_);}
+    ~Row() override {for(auto& c:controls_)if(c.gesture)c.gesture->endChangeGesture();handle_.removeMouseListener(&drag_);}
     std::uint64_t id()const{return state_.id;}
     int wantedHeight(int)const {constexpr auto columns=static_cast<std::size_t>(presentation::columns);return state_.collapsed?43:48+static_cast<int>((controls_.size()+columns-1)/columns)*presentation::cellHeight;}
     void sync(const ModuleState& m){
         state_=m;collapse_.setButtonText(m.collapsed?"+":"-");bypass_.setToggleState(m.bypass,juce::dontSendNotification);
         int matched=0;for(std::size_t i=0;i<desc_.presets.size();++i)if(desc_.presets[i].values==m.parameters){matched=static_cast<int>(i+1);break;}
         preset_.setTextWhenNothingSelected(desc_.presets.empty()?"No Factory Presets":"Custom / Factory Preset");preset_.setSelectedId(matched,juce::dontSendNotification);
-        for(auto& c:controls_){c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
+        for(auto& c:controls_){
+            auto labelText=juce::String::fromUTF8(c.desc->name.c_str());
+            if(c.desc->domain.kind!=ParameterKind::trigger){
+                if(auto lane=proc_.automationLane(m,c.key)){auto number=juce::String(static_cast<int>(*lane+1)).paddedLeft('0',3);labelText+=" [A"+number+"]";c.label->setTooltip("DAW Automation "+number);}
+                else c.label->setTooltip("Right-click to assign DAW automation");
+            }
+            c.label->setText(labelText,juce::dontSendNotification);c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
     }
     void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);g.setColour(panel);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,getWidth()-345),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
     void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);preset_.setBounds(head.removeFromRight(174));if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(34));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),28));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}

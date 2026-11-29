@@ -1,7 +1,7 @@
 name: Asset-free native JUCE shell gate
 on:
   push:
-    branches: ['develop/v0.1.0']
+    branches: ['develop/v0.1.0', 'develop/v0.1.5-automation']
     paths:
       - 'src/plugin/**'
       - 'src/host/**'
