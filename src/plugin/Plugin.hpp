@@ -59,6 +59,7 @@ public:
     bool needsRecovery();
     bool projectRecoveryPending();
     void retryRecovery();
+    juce::ChangeBroadcaster projectChanges; // async message-thread notification of completed recall
     std::atomic<int> recalledWidth{920};
     std::atomic<unsigned> recallEpoch{0};
     bool chainLoad(const void*,std::size_t);

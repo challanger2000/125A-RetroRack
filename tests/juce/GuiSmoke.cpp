@@ -85,8 +85,11 @@ int main(){
         knob.mouseDown(event(knob));knob.mouseUp(event(knob));check(knob.getValue()==50,"Ctrl-click reset");
         auto& choice=dynamic_cast<juce::ComboBox&>(required(row,"rr-control-5"));choice.setSelectedId(1,juce::dontSendNotification);choice.mouseDown(event(choice));choice.mouseUp(event(choice));check(choice.getSelectedId()==2,"choice Ctrl reset");
         p.width.store(920);p.height.store(600);juce::MemoryBlock smaller;p.getStateInformation(smaller);
-        fresh.setStateInformation(smaller.getData(),static_cast<int>(smaller.getSize()));
-        juce::Thread::sleep(75);juce::Timer::callPendingTimersSynchronously();
+        const auto previousEpoch=fresh.recallEpoch.load();fresh.setStateInformation(smaller.getData(),static_cast<int>(smaller.getSize()));
+        check(fresh.recallEpoch.load()!=previousEpoch&&fresh.recalledWidth.load()==920,"processor recall notification");
+        // Flush the actual registered ChangeListener on the message thread,
+        // independent of OS timer scheduling in an offscreen console fixture.
+        fresh.projectChanges.dispatchPendingMessages();
         check(editor->getWidth()==920&&editor->getHeight()==600,"recall while editor open");
     }
     check(std::isinf(fresh.getTailLengthSeconds()),"infinite tail");

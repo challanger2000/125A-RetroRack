@@ -1,7 +1,7 @@
 #pragma once
 #include "Plugin.hpp"
 namespace retrorack::plugin {
-class Editor final : public juce::AudioProcessorEditor, private juce::Timer, public juce::DragAndDropContainer {
+class Editor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ChangeListener, public juce::DragAndDropContainer {
     class KnobLook;
     class Row;
     class Canvas final : public juce::Component {
@@ -29,6 +29,8 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pub
     void rebuild(const RackState&);
     void layoutRows();
     void timerCallback() override;
+    void changeListenerCallback(juce::ChangeBroadcaster*) override;
+    void applyPendingZoom();
     void addMenu();
     void chooseFile(bool save);
 public:

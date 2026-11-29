@@ -51,7 +51,7 @@ bool Processor::applyProjectLocked(const void* ptr,int n){
         pendingProject_.swapWith(incoming);status_="Project recovery required - saved rack preserved";return false;
     }
     pendingProject_.reset();width.store(w);height.store(h);recalledWidth.store(w);recallEpoch.fetch_add(1,std::memory_order_release);
-    bypass_->setValueNotifyingHost(static_cast<float>(bypass));return true;
+    bypass_->setValueNotifyingHost(static_cast<float>(bypass));projectChanges.sendChangeMessage();return true;
 }
 void Processor::setStateInformation(const void* ptr,int n){const juce::ScopedLock l(control_);applyProjectLocked(ptr,n);}
 bool Processor::needsRecovery(){const juce::ScopedLock l(control_);return pendingProject_.getSize()!=0||(runtime_&&runtime_->hasRenderFailure());}
