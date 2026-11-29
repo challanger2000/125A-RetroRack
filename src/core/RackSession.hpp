@@ -21,7 +21,7 @@ public:
     template<class Catalog, class Factory>
     Result restore(std::span<const std::uint8_t> bytes, const Catalog& catalog, Factory&& factory) noexcept {
         RackState candidate;
-        if (!RackStateCodec::decode(bytes, catalog, candidate)) return Result::invalid;
+        if (!RackStateCodec::decode(bytes, catalog, candidate)||candidate.modules.size()>RackCore::maxModules) return Result::invalid;
         try {
             Instances instances;
             instances.reserve(candidate.modules.size());
@@ -127,6 +127,23 @@ public:
     bool consumeTriggerFailure() noexcept {
         bool failed=false;for(auto& i:instances_)if(i->consumeTriggerFailure())failed=true;return failed;
     }
+    bool consumeParameterFailure() noexcept {bool failed=false;for(auto& i:instances_)if(i->consumeParameterFailure())failed=true;return failed;}
+    bool hasRenderFailure()const noexcept {for(auto& i:instances_)if(i->failed())return true;return false;}
+    template<class Catalog,class Factory>
+    Result recoverFailed(const Catalog& catalog,Factory&& factory) noexcept {
+        try {
+            RackState desired,confirmed;if(!snapshot(desired,&confirmed))return Result::factoryFailed;
+            auto candidate=state_;auto instances=instances_;bool changed=false;
+            for(std::size_t i=0;i<instances.size();++i)if(instances[i]->failed()){
+                auto& m=candidate.modules[i];m.parameters=confirmed.modules[i].parameters;
+                if(!catalog(m))return Result::invalid;
+                auto instance=factory(m);
+                if(!instance||instance->id()!=m.id||!init(*instance,m))return Result::factoryFailed;
+                instances[i]=std::move(instance);changed=true;
+            }
+            return changed?publish(std::move(candidate),std::move(instances)):Result::accepted;
+        }catch(...){return Result::factoryFailed;}
+    }
     template<class Catalog,class Factory>
     Result replaceParameters(std::uint64_t id,std::vector<ParameterState> params,const Catalog& catalog,Factory&& factory) noexcept {
         const auto i=index(id);
@@ -141,9 +158,9 @@ public:
             return publish(std::move(candidate),std::move(instances));
         }catch(...){return Result::factoryFailed;}
     }
-    bool snapshot(RackState& dest) noexcept {
+    bool snapshot(RackState& dest,RackState* confirmed=nullptr) noexcept {
         try {
-            auto candidate=state_;
+            auto candidate=state_;auto applied=confirmed?state_:RackState{};
             const auto& snap=core_.readValues();
             for(std::size_t i=0;i<instances_.size();++i) {
                 const auto serial=instances_[i]->incarnation();
@@ -153,12 +170,14 @@ public:
                 if(found&&found->count!=params.size())return false;
                 for(std::size_t k=0;k<params.size();++k){
                     if(found){if(params[k].key!=found->values[k].key)return false;params[k].value=found->values[k].value;}
+                    if(confirmed)applied.modules[i].parameters[k]=params[k];
                     const auto request=instances_[i]->requested(k);
                     // Pending UI gestures are saved even with stopped playback.
                     // Rejected gestures use the last actual value once acknowledged.
                     if(static_cast<std::uint32_t>(request>>32)>(found?found->completed[k]:0u))params[k].value=std::bit_cast<float>(static_cast<std::uint32_t>(request));
                 }
             }
+            if(confirmed)*confirmed=std::move(applied);
             dest=std::move(candidate);return true;
         }catch(...){return false;}
     }

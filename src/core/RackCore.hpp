@@ -68,7 +68,7 @@ public:
     std::uint64_t incarnation() const noexcept { return mirror_.incarnation; } // immutable after publication
     const ModuleValues& audioValues() const noexcept { return mirror_; } // audio owner only
     bool applyControl(std::uint32_t key, float value, bool& changed) noexcept {
-        if (!setParameter(key,value)) return false;
+        if (!setParameter(key,value)) {parameterFailure_.store(true,std::memory_order_release);return false;}
         for (std::size_t i=0;i<mirror_.count;++i) {
             auto& p=mirror_.values[i];
             if(p.key!=key) continue;
@@ -106,6 +106,8 @@ public:
         while(r!=stop){if(!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
     }
     bool consumeTriggerFailure() noexcept {return triggerFailure_.exchange(false,std::memory_order_acq_rel);}
+    bool consumeParameterFailure() noexcept {return parameterFailure_.exchange(false,std::memory_order_acq_rel);}
+    bool failed()const noexcept{return renderFailure_.load(std::memory_order_acquire);}
     void drainRequests(bool& changed) noexcept {
         for(std::size_t i=0;i<mirror_.count;++i){
             const auto next=requested(i);const auto seq=static_cast<std::uint32_t>(next>>32);
@@ -117,7 +119,11 @@ public:
     }
     void process(QuantumStream::Block& block, bool bypass) noexcept {
         const auto dry = block;
-        render(block); // state stays warm even at zero wet
+        if(!failed()){
+            render(block); // state stays warm even at zero wet
+            for(float sample:block)if(!std::isfinite(sample)){markRenderFailure();break;}
+        }
+        if(failed())block=dry;
         const float target = bypass ? 0.0f : 1.0f;
         if (!initialized_) { wet_ = target; initialized_ = true; }
         const float start = wet_;
@@ -127,12 +133,13 @@ public:
             for (std::size_t ch = 0; ch < 2; ++ch) {
                 auto i = frame * 2 + ch;
                 if (w == 0.0f) block[i] = dry[i];
-                else if (w != 1.0f) block[i] = dry[i] + w * (block[i] - dry[i]);
+                else if (w != 1.0f) block[i] = mixFinite(dry[i],block[i],w);
             }
         }
         wet_ = target;
     }
 protected:
+    void markRenderFailure() noexcept {renderFailure_.store(true,std::memory_order_release);}
     virtual void render(QuantumStream::Block&) noexcept = 0;
 private:
     const std::uint64_t id_;
@@ -141,7 +148,7 @@ private:
     std::array<std::atomic<std::uint64_t>,64> requests_{};
     std::array<std::uint32_t,17> triggerQueue_{};
     std::atomic<std::size_t> triggerRead_{0},triggerWrite_{0};
-    std::atomic<bool> triggerFailure_{false};
+    std::atomic<bool> triggerFailure_{false},parameterFailure_{false},renderFailure_{false};
     static_assert(std::atomic<std::size_t>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     float wet_ = 1.0f;
     bool initialized_ = false;
@@ -164,10 +171,12 @@ struct ControlReport { std::size_t accepted{}, rejected{}; bool overBudget{}; };
 // Graphs are immutable after submission; no shared_ptr operations on audio.
 class RackCore final {
 public:
-    // Provisional bounded-work engineering cap, not a released product limit.
-    static constexpr std::size_t maxModules = 64;
+    // Provisional engineering capacity: twelve heavy modules measured locally.
+    // Not a native DAW realtime guarantee. Codec retains legacy larger states.
+    static constexpr std::size_t maxModules = 12;
+    static constexpr unsigned retirementCapacity=8;
     RackCore() : active_(new RackGraph) {}
-    ~RackCore() { delete active_; delete pending_.load(); delete staged_; delete retired_.load(); }
+    ~RackCore() { collect();delete active_; delete pending_.load(); delete staged_; }
     RackCore(const RackCore&) = delete;
     RackCore& operator=(const RackCore&) = delete;
     enum class Submit { accepted, invalid, busy };
@@ -184,9 +193,9 @@ public:
     }
     Submit submit(std::unique_ptr<RackGraph>& graph) noexcept {
         if (!graph || !valid(*graph)) return Submit::invalid;
-        if (pending_.load(std::memory_order_acquire)) return Submit::busy;
+        if (outstanding_>=retirementCapacity||pending_.load(std::memory_order_acquire)) return Submit::busy;
         if (lastSubmitted_ == UINT64_MAX) return Submit::invalid;
-        graph->generation = ++lastSubmitted_;
+        ++outstanding_;graph->generation = ++lastSubmitted_;
         // Only this producer can publish; consumer can only clear the slot.
         pending_.store(graph.release(), std::memory_order_release);
         return Submit::accepted;
@@ -195,11 +204,19 @@ public:
     // The superseded pending graph was never audio-owned and is deleted here.
     Submit submitLatest(std::unique_ptr<RackGraph>& graph) noexcept {
         if(!graph||!valid(*graph)||lastSubmitted_==UINT64_MAX)return Submit::invalid;
-        graph->generation=++lastSubmitted_;
-        delete pending_.exchange(graph.release(),std::memory_order_acq_rel);
+        if(outstanding_>=retirementCapacity)return Submit::busy;
+        ++outstanding_;graph->generation=++lastSubmitted_;
+        if(auto* superseded=pending_.exchange(graph.release(),std::memory_order_acq_rel)){delete superseded;--outstanding_;}
         return Submit::accepted;
     }
-    void collect() noexcept { delete retired_.exchange(nullptr, std::memory_order_acq_rel); }
+    // Each accepted graph reserves one retirement credit BEFORE publication.
+    // Replacing an unconsumed pending graph returns its credit immediately.
+    // The audio consumer never waits for a GUI timer or destroys a graph.
+    void collect() noexcept {
+        auto r=retireRead_;const auto stop=retireWrite_.load(std::memory_order_acquire);
+        while(r!=stop){delete retired_[r];retired_[r]=nullptr;r=(r+1)%(retirementCapacity+1);--outstanding_;}
+        retireRead_=r;
+    }
     std::uint64_t lastSubmitted() const noexcept { return lastSubmitted_; } // control only
     std::uint64_t activated() const noexcept { return activated_.load(std::memory_order_acquire); }
     // Control owner only; returned reference valid until next call.
@@ -215,7 +232,7 @@ public:
             activate(std::exchange(staged_, nullptr));
             graphChanged=true;
             fade = Fade::in;
-        } else if (!retired_.load(std::memory_order_acquire)) {
+        } else {
             if (auto* next = pending_.exchange(nullptr, std::memory_order_acq_rel)) {
                 if (rendered_ && !sameTopology(*active_, *next)) {
                     staged_ = next;
@@ -258,6 +275,7 @@ public:
             values_.publish();
         }
         if(graphChanged) activated_.store(active_->generation,std::memory_order_release);
+        for(auto& sample:block)sample=finiteSample(sample);
         const auto dry = block;
         for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
         const float target = masterOverride && std::isfinite(*masterOverride) && *masterOverride>=0 && *masterOverride<=1 ? *masterOverride : active_->masterWet;
@@ -269,7 +287,7 @@ public:
             for (std::size_t ch = 0; ch < 2; ++ch) {
                 auto i = frame * 2 + ch;
                 if (w == 0.0f) block[i] = dry[i];
-                else if (w != 1.0f) block[i] = dry[i] + w * (block[i] - dry[i]);
+                else if (w != 1.0f) block[i] = mixFinite(dry[i],block[i],w);
             }
         }
         masterWet_ = target;
@@ -286,7 +304,8 @@ private:
     }
     void activate(RackGraph* next) noexcept {
         auto* old = std::exchange(active_, next);
-        retired_.store(old, std::memory_order_release);
+        const auto w=retireWrite_.load(std::memory_order_relaxed);retired_[w]=old;
+        retireWrite_.store((w+1)%(retirementCapacity+1),std::memory_order_release);
 
     }
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
@@ -296,7 +315,10 @@ private:
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
     bool rendered_ = false;
     RackGraph* active_; // audio only until quiescent destruction
-    std::atomic<RackGraph*> pending_{nullptr}, retired_{nullptr};
+    std::atomic<RackGraph*> pending_{nullptr};
+    std::array<RackGraph*,retirementCapacity+1> retired_{};
+    std::atomic<unsigned> retireWrite_{0};
+    unsigned retireRead_=0,outstanding_=0; // control producer only
     float masterWet_ = 1.0f;
     float tempo_ = 120.0f;
 };

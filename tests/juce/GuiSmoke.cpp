@@ -9,11 +9,13 @@ static void check(bool b,const char* why){if(!b){std::fprintf(stderr,"%s\n",why)
 class FixtureModule final:public RackModule{
 public:
     explicit FixtureModule(std::uint64_t id):RackModule(id){}
+    bool setParameter(std::uint32_t,float)noexcept override{return true;}
     void render(QuantumStream::Block&)noexcept override{}
 };
 class FixtureBackend final:public Backend{
     std::vector<EffectDescription> list_;
 public:
+    bool unavailable=false;
     FixtureBackend(){
         EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Fixture Effect";e.category="Test";
         e.parameters.push_back({{0,ParameterKind::continuous,0,100,50,1,0},"Wet/Dry Mix","%",{}});
@@ -32,7 +34,7 @@ public:
     }
     const std::vector<EffectDescription>& effects()const noexcept override{return list_;}
     bool supportsRate(int r)const noexcept override{return r==48000;}
-    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{return std::make_shared<FixtureModule>(m.id);}
+    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable)throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m.id);}
 };
 static juce::Component* find(juce::Component& parent,const juce::String& id){
     if(parent.getComponentID()==id)return &parent;for(auto* child:parent.getChildren())if(auto* c=find(*child,id))return c;return nullptr;
@@ -74,5 +76,31 @@ int main(){
     juce::MemoryBlock state;p.getStateInformation(state);Processor fresh(std::make_unique<FixtureBackend>());fresh.setStateInformation(state.getData(),static_cast<int>(state.getSize()));
     {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());editor->setVisible(true);check(editor->getWidth()==1200&&editor->getHeight()==scaledHeight(1200),"project zoom recall");}
     check(formatValue(-.0001,"%")=="0 %"&&formatValue(1.25,"msec")=="1.25 ms","format boundaries");
+    // Actual slider/ComboBox event handlers, not just formatting helpers.
+    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());editor->setVisible(true);
+        auto& row=required(*editor,"rr-module-1");auto& knob=slider(row,"rr-control-0");
+        knob.setValue(70,juce::dontSendNotification);
+        check(knob.getValueFromText("junk")==70&&knob.getValueFromText("42 %")==42,"slider parse binding");
+        auto event=[](juce::Component& target){const auto now=juce::Time::getCurrentTime();auto pos=target.getLocalBounds().toFloat().getCentre();return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pos,juce::ModifierKeys(juce::ModifierKeys::ctrlModifier|juce::ModifierKeys::leftButtonModifier),1.f,0.f,0.f,0.f,0.f,&target,&target,now,pos,now,1,false);};
+        knob.mouseDown(event(knob));knob.mouseUp(event(knob));check(knob.getValue()==50,"Ctrl-click reset");
+        auto& choice=dynamic_cast<juce::ComboBox&>(required(row,"rr-control-5"));choice.setSelectedId(1,juce::dontSendNotification);choice.mouseDown(event(choice));choice.mouseUp(event(choice));check(choice.getSelectedId()==2,"choice Ctrl reset");
+        p.width.store(920);p.height.store(600);juce::MemoryBlock smaller;p.getStateInformation(smaller);
+        fresh.setStateInformation(smaller.getData(),static_cast<int>(smaller.getSize()));
+        juce::Thread::sleep(75);juce::Timer::callPendingTimersSynchronously();
+        check(editor->getWidth()==920&&editor->getHeight()==600,"recall while editor open");
+    }
+    check(std::isinf(fresh.getTailLengthSeconds()),"infinite tail");
+    check(parseValue("50 ms","msec",0,2000).value_or(-1)==50,"strict unit parse");
+    check(parseValue("1,25 ms","msec",0,2000).value_or(-1)==1.25,"decimal comma");
+    for(auto invalid:{"junk","12junk","10 Hz","NaN","-1 ms","3000 ms","1,2.3"})check(!parseValue(invalid,"msec",0,2000),"invalid numeric text accepted");
+    check(parseId("18446744073709551614").value_or(0)==UINT64_MAX-1&&!parseId("-1")&&!parseId("18446744073709551616"),"unsigned IDs");
+    auto unavailable=std::make_unique<FixtureBackend>();auto* switchable=unavailable.get();switchable->unavailable=true;
+    Processor missing(std::move(unavailable));missing.setStateInformation(state.getData(),static_cast<int>(state.getSize()));
+    check(missing.needsRecovery(),"failed project recall not latched");missing.prepareToPlay(48000,64);
+    juce::MemoryBlock preserved;missing.getStateInformation(preserved);check(preserved==state&&missing.needsRecovery(),"failed project lost after prepare/save");
+    check(missing.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::factoryFailed,"unresolved project overwritten");
+    switchable->unavailable=false;missing.retryRecovery();RackState restored;juce::String message;
+    check(!missing.needsRecovery()&&missing.snapshot(restored,message)&&restored.modules.size()==8,"resource retry recovery");
+    juce::MemoryBlock recovered;missing.getStateInformation(recovered);check(recovered==state,"recovered project mismatch");
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }

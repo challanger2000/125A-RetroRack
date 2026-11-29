@@ -60,7 +60,7 @@ public:
     bool setParameter(std::uint32_t key,float v)noexcept override{return api_->set(handle_,key,v)!=0;}
     bool trigger(std::uint32_t key)noexcept override{return api_->trigger(handle_,key)!=0;}
     void setTempo(float v)noexcept override{api_->tempo(handle_,v);}
-    void render(QuantumStream::Block& b)noexcept override{api_->render(handle_,b.data());}
+    void render(QuantumStream::Block& b)noexcept override{if(!api_->render(handle_,b.data()))markRenderFailure();}
 };
 class BridgeBackend final:public Backend {
     std::shared_ptr<Api> api_;std::filesystem::path dir_;std::vector<EffectDescription> list_;

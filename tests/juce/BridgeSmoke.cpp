@@ -15,6 +15,12 @@ int wmain(int argc,wchar_t** argv){
         std::array<float,192> l{},r{},a{},b{};l.fill(1);r.fill(-2);a=l;b=r;host.process(l.data(),r.data(),192);fresh.process(a.data(),b.data(),13);fresh.process(a.data()+13,b.data()+13,179);
         for(std::size_t i=0;i<l.size();++i)check(l[i]==(i<64?0.f:3.f)&&r[i]==(i<64?0.f:-6.f)&&l[i]==a[i]&&r[i]==b[i],"bridge PCM");
         check(host.parameter(1,0,9)==HostRuntime::Result::invalid,"invalid parameter");
+        l.fill(1234);r.fill(-2);host.process(l.data(),r.data(),64);
+        check(host.hasRenderFailure(),"engine failure status ignored");
+        l.fill(1);r.fill(-2);host.process(l.data(),r.data(),64);check(l[0]==1234&&r[0]==-2,"finite failed output must be dry");
+        check(host.recoverFailures()==HostRuntime::Result::accepted,"bridge recovery");
+        for(int i=0;i<5;++i){l.fill(1);r.fill(-2);host.process(l.data(),r.data(),64);}
+        check(!host.hasRenderFailure()&&l[0]==3&&r[0]==-6,"recovered bridge PCM");
         std::cout<<"NATIVE_GENERIC_BRIDGE_PASS: hash rejection, catalog, create, control, recall, partition and exact stereo PCM\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

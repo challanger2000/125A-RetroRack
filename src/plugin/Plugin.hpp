@@ -3,6 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "HostRuntime.hpp"
 #include "Provider.hpp"
+#include <limits>
 namespace retrorack::plugin {
 class Processor final : public juce::AudioProcessor, private juce::Timer {
     std::unique_ptr<Backend> backend_;
@@ -11,6 +12,8 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     QuantumStream fallback_;
     bool ready_=false; // host must quiesce process before prepare/release
     juce::String status_;
+    juce::MemoryBlock pendingProject_; // opaque CRC-valid project, retained on failed recall
+    bool applyProjectLocked(const void*,int);
     juce::AudioParameterFloat* master_=nullptr;
     juce::AudioParameterBool* bypass_=nullptr;
     void timerCallback() override;
@@ -30,7 +33,7 @@ public:
     bool acceptsMidi() const override{return false;}
     bool producesMidi() const override{return false;}
     bool isMidiEffect() const override{return false;}
-    double getTailLengthSeconds() const override{return 120.;} // provisional; original max tail not qualified
+    double getTailLengthSeconds() const override{return std::numeric_limits<double>::infinity();} // JUCE maps infinity to VST3 kInfiniteTail
     int getNumPrograms() override{return 1;}
     int getCurrentProgram() override{return 0;}
     void setCurrentProgram(int) override{}
@@ -51,8 +54,13 @@ public:
     const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
     bool snapshot(RackState& state,juce::String& status);
     using Result=HostRuntime::Result;
-    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");return r;}
+    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");return r;}
     bool chainSave(juce::MemoryBlock&);
+    bool needsRecovery();
+    bool projectRecoveryPending();
+    void retryRecovery();
+    std::atomic<int> recalledWidth{920};
+    std::atomic<unsigned> recallEpoch{0};
     bool chainLoad(const void*,std::size_t);
     std::atomic<int> width{920},height{600};
 };

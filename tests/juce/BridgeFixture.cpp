@@ -21,5 +21,5 @@ __declspec(dllexport) void rr_destroy(void* p){delete static_cast<Module*>(p);}
 __declspec(dllexport) int rr_set(void* p,U key,float v){if(!p||key||!std::isfinite(v)||v<0||v>8)return 0;static_cast<Module*>(p)->gain=v;return 1;}
 __declspec(dllexport) int rr_trigger(void*,U){return 0;}
 __declspec(dllexport) void rr_tempo(void*,float){}
-__declspec(dllexport) int rr_render(void* p,float* b){if(!p||!b)return 0;for(int i=0;i<128;++i)b[i]*=static_cast<Module*>(p)->gain;return 1;}
+__declspec(dllexport) int rr_render(void* p,float* b){if(!p||!b)return 0;if(b[0]==1234.f){b[0]=999.f;return 0;}for(int i=0;i<128;++i)b[i]*=static_cast<Module*>(p)->gain;return 1;}
 }

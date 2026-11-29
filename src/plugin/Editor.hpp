@@ -21,6 +21,8 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pub
     juce::Slider master_;
     std::unique_ptr<juce::SliderParameterAttachment> masterAttachment_;
     juce::Label status_;
+    juce::TextButton recover_{"Recover"};
+    unsigned seenRecallEpoch_=0;
     std::vector<std::unique_ptr<Row>> rows_;
     RackState visible_;
     std::unique_ptr<juce::FileChooser> chooser_;

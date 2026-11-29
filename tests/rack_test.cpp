@@ -36,7 +36,7 @@ int main() {
     auto duplicate=graph({{a},{a}}); check(r.submit(duplicate)==RackCore::Submit::invalid && duplicate,"duplicate ID");
     auto invalid=graph({{a}},std::numeric_limits<float>::quiet_NaN()); check(r.submit(invalid)==RackCore::Submit::invalid && invalid,"NaN mix");
     auto oversized=std::make_unique<RackGraph>();
-    for (unsigned i=0;i<65;++i) oversized->entries.push_back({std::make_shared<TestModule>(1000+i,1.f,0.f)});
+    for (unsigned i=0;i<RackCore::maxModules+1;++i) oversized->entries.push_back({std::make_shared<TestModule>(1000+i,1.f,0.f)});
     check(r.submit(oversized)==RackCore::Submit::invalid && oversized,"resource cap");
     auto missing=graph({{nullptr}}); check(r.submit(missing)==RackCore::Submit::invalid,"null module");
     check(all(run(r),8),"invalid graph rollback");
@@ -44,10 +44,9 @@ int main() {
     auto busy=graph({{a}}); check(r.submit(busy)==RackCore::Submit::busy && busy,"busy graph must retain ownership");
     auto fade=run(r); check(fade[0]==4+4*63.0f/64 && fade[126]==4 && fade[0]==fade[1],"stereo bypass ramp");
     check(all(run(r),4) && a->calls==6,"warm bypass");
-    // Accepted pending update cannot overwrite retirement. It must apply after collect.
+    // An accepted update reserves retirement capacity and must apply even without collect.
     check(r.submit(busy)==RackCore::Submit::accepted && !busy,"second submit");
-    check(all(run(r),4),"retirement fence");
-    r.collect(); fade=run(r); check(fade[126]==1 && r.activated()==3,"removal dry bridge");
+    fade=run(r); check(fade[126]==1 && r.activated()==3,"removal dry bridge without collect");
     fade=run(r); check(fade[126]==2 && r.activated()==4,"warm reenable ramp");
     r.collect();
     auto longGraph=std::make_unique<RackGraph>();

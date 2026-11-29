@@ -13,6 +13,7 @@ class HostRuntime final {
     RackStream stream_{rack_};
     QuantumStream dry_;
     float bypassWet_=1;
+    bool saveRollback_=false; // serialized control owner only
     auto catalog() noexcept {return [this](const ModuleState& m){return backend_.validates(m);};}
     auto factory() noexcept {return [this](const ModuleState& m){return backend_.create(m,rate_);};}
 public:
@@ -21,8 +22,24 @@ public:
     void collect() noexcept {rack_.collect();}
     bool snapshot(RackState& state) noexcept {return session_.snapshot(state);}
     bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={}) noexcept {
-        if(!master)return session_.save(catalog(),bytes);
-        RackState state;if(!session_.snapshot(state))return false;state.masterWet=*master;return RackStateCodec::encode(state,catalog(),bytes);
+        // Pending requests are validated on disposable, unpublished instances.
+        // On rejection retain the last acknowledged values, not an unrestorable patch.
+        try{
+            RackState state,confirmed;if(!session_.snapshot(state,&confirmed))return false;
+            for(std::size_t i=0;i<state.modules.size();++i){
+                auto& wanted=state.modules[i];const auto& prior=confirmed.modules[i];
+                if(wanted.parameters==prior.parameters)continue;
+                bool valid=false;
+                try{
+                    auto probe=backend_.create(prior,rate_);valid=probe&&probe->id()==prior.id;
+                    if(valid)for(std::size_t k=0;k<wanted.parameters.size();++k)if(wanted.parameters[k]!=prior.parameters[k]&&!probe->setParameter(wanted.parameters[k].key,wanted.parameters[k].value)){valid=false;break;}
+                    if(valid){auto recreated=backend_.create(wanted,rate_);valid=recreated&&recreated->id()==wanted.id;}
+                }catch(...){valid=false;}
+                if(!valid){wanted.parameters=prior.parameters;saveRollback_=true;}
+            }
+            if(master)state.masterWet=*master;
+            return RackStateCodec::encode(state,catalog(),bytes);
+        }catch(...){return false;}
     }
     Result restore(std::span<const std::uint8_t> bytes) noexcept {collect();return session_.restore(bytes,catalog(),factory());}
     Result append(std::size_t index) noexcept {collect();if(index>=backend_.effects().size())return Result::invalid;try{return session_.append(backend_.effects()[index].defaults(),catalog(),factory());}catch(...){return Result::factoryFailed;}}
@@ -34,6 +51,10 @@ public:
     Result parameter(std::uint64_t id,std::uint32_t key,float value) noexcept {return session_.requestParameter(id,key,value,catalog());}
     Result trigger(std::uint64_t id,std::uint32_t key) noexcept {return session_.requestTrigger(id,key,[this](const ModuleState& m,std::uint32_t k){const auto* e=backend_.find(m);if(!e)return false;for(const auto& p:e->parameters)if(p.domain.key==k)return p.domain.kind==ParameterKind::trigger;return false;});}
     bool consumeTriggerFailure() noexcept {return session_.consumeTriggerFailure();}
+    bool consumeParameterFailure() noexcept {return session_.consumeParameterFailure();}
+    bool consumeSaveRollback() noexcept {return std::exchange(saveRollback_,false);}
+    bool hasRenderFailure()const noexcept {return session_.hasRenderFailure();}
+    Result recoverFailures() noexcept {collect();return session_.recoverFailed(catalog(),factory());}
     Result preset(std::uint64_t id,std::size_t presetIndex) noexcept {
         collect();try{for(const auto& m:session_.state().modules)if(m.id==id){const auto* e=backend_.find(m);if(!e||presetIndex>=e->presets.size())return Result::invalid;return session_.replaceParameters(id,e->presets[presetIndex].values,catalog(),factory());}return Result::invalid;}catch(...){return Result::factoryFailed;}
     }
@@ -52,7 +73,7 @@ public:
             for(std::size_t i=0;i<count;++i){
                 if(bypassWet_<target)bypassWet_=std::min(target,bypassWet_+1.f/64);
                 else if(bypassWet_>target)bypassWet_=std::max(target,bypassWet_-1.f/64);
-                const auto mix=[this](float d,float w){return bypassWet_==0?d:bypassWet_==1?w:d+bypassWet_*(w-d);};
+                const auto mix=[this](float d,float w){return mixFinite(d,w,bypassWet_);};
                 left[offset+i]=mix(dry[2*i],wet[2*i]);right[offset+i]=mix(dry[2*i+1],wet[2*i+1]);
             }offset+=count;
         }

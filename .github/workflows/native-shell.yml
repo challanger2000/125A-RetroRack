@@ -70,3 +70,14 @@ jobs:
           path: stage/
           if-no-files-found: error
           retention-days: 7
+      - name: Export exact generic source for local private regression
+        shell: pwsh
+        run: |
+          git archive --format=zip --output=RetroRack-generic-source.zip HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source export failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RetroRack-generic-source
+          path: RetroRack-generic-source.zip
+          if-no-files-found: error
+          retention-days: 7
