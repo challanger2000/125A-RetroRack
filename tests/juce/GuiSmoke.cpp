@@ -143,5 +143,33 @@ int main(){
         output(recalled,.6f);output(recalled,.6f);
         check(recalled.snapshot(model,status)&&!recalled.automationLane(model.modules[0],0),"chain import retires prior lane");
     }
+    // Actual Processor scheduling, using the same timed queue API as the
+    // pinned VST3 wrapper. The synthetic gain is an independent PCM oracle.
+    {
+        struct Point {int offset;double value;};
+        auto read=[](void* context,int index,int& offset,double& value)noexcept {
+            const auto& points=*static_cast<std::vector<Point>*>(context);
+            if(index<0||static_cast<std::size_t>(index)>=points.size())return false;
+            const auto& p=points[static_cast<std::size_t>(index)];offset=p.offset;value=p.value;return true;
+        };
+        const std::vector<Point> events{{0,.5},{63,.25},{64,.75},{129,1.},{192,.125}};
+        auto run=[&](const std::vector<int>& partitions){
+            Processor timed(std::make_unique<FixtureBackend>());
+            check(timed.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"timed fixture");
+            RackState model;juce::String status;check(timed.snapshot(model,status)&&timed.bindAutomation(model.modules[0],0),"timed bind");
+            timed.prepareToPlay(48000,256);std::array<float,640> pcm{};int pos=0;std::size_t block=0;
+            while(pos<320){const int n=std::min(partitions[block++%partitions.size()],320-pos);std::vector<Point> points;
+                for(auto p:events)if(p.offset>=pos&&p.offset<pos+n)points.push_back({p.offset-pos,p.value});
+                timed.beginVst3Block(n);check(timed.registerVst3Queue(2,{&points,static_cast<int>(points.size()),read}),"timed queue registered");
+                juce::AudioBuffer<float> audio(2,n);juce::MidiBuffer midi;for(int i=0;i<n;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}
+                timed.processBlock(audio,midi);timed.finishVst3Block();
+                for(int i=0;i<n;++i){pcm[static_cast<std::size_t>(2*(pos+i))]=audio.getSample(0,i);pcm[static_cast<std::size_t>(2*(pos+i)+1)]=audio.getSample(1,i);}pos+=n;
+            }
+            check(timed.getParameters()[2]->getValue()==.125f,"timed last value");return pcm;
+        };
+        const auto whole=run({320});const auto irregular=run({128,1,63,7,121});check(whole==irregular,"actual Processor host partition equivalence");
+        for(int i=0;i<320;++i){float expected=0;if(i>=64){expected=.5f;const auto boundary=((i-64)/64)*64;for(auto p:events)if(p.offset<=boundary)expected=static_cast<float>(p.value);}
+            check(whole[static_cast<std::size_t>(2*i)]==expected&&whole[static_cast<std::size_t>(2*i+1)]==-2.f*expected,"actual Processor timed PCM oracle");}
+    }
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }

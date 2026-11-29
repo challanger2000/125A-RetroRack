@@ -3,6 +3,7 @@
 #include <atomic>
 #include <optional>
 #include <limits>
+#include <thread>
 
 namespace retrorack {
 // Single serialized non-RT publisher and a single audio reader. Host parameter
@@ -15,16 +16,29 @@ public:
         std::uint32_t key{};
         bool operator==(const Target&)const=default;
     };
-    struct Binding {Target target;ParameterDomain domain;float seed{};};
+    struct Binding {Target target;ParameterDomain domain;float seed{};std::optional<float> nativeSeed{};};
     using Bindings=std::array<std::optional<Binding>,capacity>;
     struct Event {Target target;float value{};std::size_t lane{};std::uint64_t word{};};
     struct Batch {std::array<Event,capacity> events{};std::size_t count{};};
+    struct Write {std::size_t lane{};float normalized{};std::optional<std::uint32_t> expectedRevision{};};
 private:
     struct Route {std::optional<Binding> binding;std::uint32_t revision{};};
     using Table=std::array<Route,capacity>;
     struct Cell {std::atomic<std::uint64_t> desired{},acknowledged{};std::atomic<bool> corrected{false};};
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<unsigned>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     std::array<Cell,capacity> cells_{};
+    // Multiple nonblocking writers; snapshots are accepted only if no writer
+    // overlaps the entire read. A host point group can use one transaction.
+    std::atomic<unsigned> writers_{0};
+    std::atomic<std::uint64_t> version_{0};
+    class WriteScope final {
+        HostLaneBus& bus_;
+    public:
+        explicit WriteScope(HostLaneBus& bus)noexcept:bus_(bus){bus_.writers_.fetch_add(1);}
+        ~WriteScope(){bus_.version_.fetch_add(1);bus_.writers_.fetch_sub(1);}
+        WriteScope(const WriteScope&)=delete;
+        WriteScope& operator=(const WriteScope&)=delete;
+    };
     Table control_{};
     std::array<Table,3> tables_{};
     static constexpr unsigned dirty=4,mask=3;
@@ -33,44 +47,84 @@ private:
     static std::uint32_t revision(std::uint64_t word)noexcept{return static_cast<std::uint32_t>(word>>32);}
     static std::uint64_t pack(std::uint32_t r,float value)noexcept{return (std::uint64_t(r)<<32)|std::bit_cast<std::uint32_t>(value);}
     static float value(std::uint64_t word)noexcept{return std::bit_cast<float>(static_cast<std::uint32_t>(word));}
-    static bool valid(const Binding& b)noexcept{return b.target.epoch&&b.target.id&&b.target.incarnation&&b.target.key==b.domain.key&&b.domain.valid()&&b.domain.kind!=ParameterKind::trigger&&std::isfinite(b.seed)&&b.seed>=0&&b.seed<=1;}
+    static bool valid(const Binding& b)noexcept{return b.target.epoch&&b.target.id&&b.target.incarnation&&b.target.key==b.domain.key&&b.domain.valid()&&b.domain.kind!=ParameterKind::trigger&&std::isfinite(b.seed)&&b.seed>=0&&b.seed<=1&&(!b.nativeSeed||b.domain.accepts(*b.nativeSeed));}
     static bool same(const std::optional<Binding>& a,const std::optional<Binding>& b)noexcept {
         if(!a||!b)return !a&&!b;
         const auto& x=a->domain;const auto& y=b->domain;
         return a->target==b->target&&x.kind==y.kind&&x.minimum==y.minimum&&x.maximum==y.maximum&&x.choices==y.choices;
     }
-    void captureTable(const Table& table,Batch& batch)const noexcept {
+    static std::optional<float> native(const Binding& binding,std::uint64_t word)noexcept {
+        // Preserve the exact original/native seed, not a normalized round trip.
+        if(binding.nativeSeed&&value(word)==binding.seed)return binding.nativeSeed;
+        return binding.domain.fromNormalized(value(word));
+    }
+    void captureTable(const Table& table,Batch& batch,bool all=false)const noexcept {
         batch.count=0;
         for(std::size_t i=0;i<capacity;++i){const auto& route=table[i];if(!route.binding)continue;
-            const auto word=cells_[i].desired.load(std::memory_order_acquire);
-            if(revision(word)!=route.revision||word==cells_[i].acknowledged.load(std::memory_order_acquire))continue;
-            if(auto native=route.binding->domain.fromNormalized(value(word)))batch.events[batch.count++]={route.binding->target,*native,i,word};
+            const auto word=cells_[i].desired.load();
+            if(revision(word)!=route.revision)continue;
+            if(!all){const auto ack=cells_[i].acknowledged.load();
+                // Publication changes both cells. Never interpret an old seed
+                // against an acknowledgement belonging to another revision.
+                if(revision(ack)!=route.revision||word==ack)continue;}
+            if(auto v=native(*route.binding,word))batch.events[batch.count++]={route.binding->target,*v,i,word};
         }
     }
-public:
+    bool coherent(const Table& table,Batch& batch,bool all,unsigned attempts)const noexcept {
+        for(unsigned i=0;i<attempts;++i){const auto v=version_.load();
+            if(writers_.load()==0){
+                captureTable(table,batch,all);
+                if(writers_.load()==0&&version_.load()==v)return true;
+            }
+            // Only the serialized non-RT reader retries/yields. The audio
+            // reader uses exactly one attempt and never calls yield.
+            if(attempts>1)std::this_thread::yield();
+        }
+        batch.count=0;return false;
+    }
     // Host writers: bounded CAS, never cross a control-side binding revision.
-    // Failure is explicit if a binding replacement or competing writer wins.
-    bool set(std::size_t lane,float normalized)noexcept {
+    bool setOne(std::size_t lane,float normalized,std::optional<std::uint32_t> expected={})noexcept {
         if(lane>=capacity||!std::isfinite(normalized)||normalized<0||normalized>1)return false;
-        auto& cell=cells_[lane].desired;auto old=cell.load(std::memory_order_acquire);const auto rev=revision(old);
+        auto& cell=cells_[lane].desired;auto old=cell.load();const auto rev=revision(old);
+        if(expected&&*expected!=rev)return false;
         for(unsigned tries=0;tries<4;++tries){if(revision(old)!=rev)return false;
-            if(cell.compare_exchange_weak(old,pack(rev,normalized),std::memory_order_acq_rel,std::memory_order_acquire))return true;}
+            if(cell.compare_exchange_weak(old,pack(rev,normalized)))return true;}
         return false;
     }
+public:
+    bool set(std::size_t lane,float normalized)noexcept {WriteScope transaction(*this);return setOne(lane,normalized);}
+    // All values belonging to a host event group are published together for
+    // snapshot purposes. A rejected write is reported, not silently hidden.
+    bool setBatch(std::span<const Write> writes)noexcept {
+        if(writes.size()>capacity)return false;
+        for(const auto& w:writes)if(w.lane>=capacity||!std::isfinite(w.normalized)||w.normalized<0||w.normalized>1)return false;
+        WriteScope transaction(*this);bool ok=true;
+        for(const auto& w:writes)if(!setOne(w.lane,w.normalized,w.expectedRevision))ok=false;
+        return ok;
+    }
+    std::uint32_t bindingRevision(std::size_t lane)const noexcept{return lane<capacity?revision(cells_[lane].desired.load()):0;}
     float get(std::size_t lane)const noexcept{return lane<capacity?value(cells_[lane].desired.load(std::memory_order_acquire)):0.f;}
     // Control owner only. Seeds do not generate DSP events; exact native state
     // is preserved (normalization can otherwise introduce round-trip error).
-    bool publish(const Bindings& bindings)noexcept {
+    bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false)noexcept {
         bool changed=false;
         for(std::size_t i=0;i<capacity;++i){if(bindings[i]&&!valid(*bindings[i]))return false;
             if(!same(control_[i].binding,bindings[i])){if(control_[i].revision==UINT32_MAX)return false;changed=true;}}
         if(!changed)return true;
+        WriteScope transaction(*this);
         for(std::size_t i=0;i<capacity;++i){auto& route=control_[i];if(same(route.binding,bindings[i]))continue;
+            const bool preserve=preserveRecoveryWrites&&route.binding&&bindings[i]&&route.binding->target.epoch==bindings[i]->target.epoch&&route.binding->target.id==bindings[i]->target.id&&route.binding->target.key==bindings[i]->target.key;
             ++route.revision;route.binding=bindings[i];const auto seed=pack(route.revision,route.binding?route.binding->seed:0.f);
             // Old in-flight events cannot acknowledge a new revision.
             cells_[i].corrected.store(false,std::memory_order_release);
-            cells_[i].acknowledged.store(seed,std::memory_order_release);
-            cells_[i].desired.store(seed,std::memory_order_release);
+            cells_[i].acknowledged.store(seed);
+            auto& desired=cells_[i].desired;
+            if(preserve){
+                // Non-RT publication: carry forward the last accepted write,
+                // including writes racing construction of the replacement.
+                auto old=desired.load();
+                while(!desired.compare_exchange_strong(old,pack(route.revision,value(old)))){}
+            }else desired.store(seed);
         }
         tables_[write_]=control_;write_=middle_.exchange(write_|dirty,std::memory_order_acq_rel)&mask;return true;
     }
@@ -79,10 +133,14 @@ public:
     // last sample. A pending event is retried until the exact target is active.
     void capture(Batch& batch)noexcept {
         if(middle_.load(std::memory_order_acquire)&dirty)read_=middle_.exchange(read_,std::memory_order_acq_rel)&mask;
-        captureTable(tables_[read_],batch);
+        coherent(tables_[read_],batch,false,1);
     }
     // Control owner only: take before reading the audio value mirror when saving.
-    void capturePending(Batch& batch)const noexcept{captureTable(control_,batch);}
+    void capturePending(Batch& batch)const noexcept{coherent(control_,batch,false,64);}
+    // Snapshot every bound value from ONE coherent host instant. Combining
+    // pending values with a later audio mirror can fabricate parameter pairs.
+    // Fail closed after bounded retries; never publish an invented state.
+    bool captureDesired(Batch& batch)const noexcept{return coherent(control_,batch,true,256);}
     bool current(const Event& event)const noexcept {
         return event.lane<capacity&&revision(cells_[event.lane].desired.load(std::memory_order_acquire))==revision(event.word);
     }
@@ -97,7 +155,8 @@ public:
         if(rejectedActual&&route.binding&&route.revision==revision(event.word)){
             if(auto normalized=route.binding->domain.toNormalized(*rejectedActual)){
                 auto expected=event.word;const auto corrected=pack(route.revision,static_cast<float>(*normalized));
-                if(cell.desired.compare_exchange_strong(expected,corrected,std::memory_order_acq_rel,std::memory_order_acquire)){word=corrected;cell.corrected.store(true,std::memory_order_release);}
+                WriteScope transaction(*this);
+                if(cell.desired.compare_exchange_strong(expected,corrected)){word=corrected;cell.corrected.store(true,std::memory_order_release);}
             }
         }
         auto& ack=cell.acknowledged;auto prior=ack.load(std::memory_order_acquire);

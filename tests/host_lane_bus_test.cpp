@@ -23,9 +23,11 @@ int main(){HostLaneBus bus;HostLaneBus::Bindings table{};HostLaneBus::Batch even
     bus.capture(events);std::size_t n=0;for(std::size_t i=0;i<table.size();++i)if(i%9){const auto& e=events.events[n++];check(e.lane==i&&e.target.id==i+1&&e.value==float(i%9),"independent full route");bus.acknowledge(e);}check(events.count==n,"full count");bus.capture(events);check(events.count==0,"all consumed");
     auto bad=table;bad[1]->domain.key=99;check(!bus.publish(bad),"invalid publication rejected");check(bus.set(1,1),"original mapping retained");bus.capture(events);check(events.count==1&&events.events[0].target.key==5&&events.events[0].value==8,"failed publication rollback");bus.acknowledge(events.events[0]);
     // One control producer, one audio consumer; host writes from producer in this fixture.
-    HostLaneBus stress;HostLaneBus::Bindings next{};std::atomic<bool> done=false,failed=false;
-    std::thread audio([&]{HostLaneBus::Batch batch{};do{stress.capture(batch);for(std::size_t i=0;i<batch.count;++i){const auto& e=batch.events[i];if(e.target.id!=e.target.incarnation||e.value!=4||e.target.key!=5)failed=true;if(stress.current(e))stress.acknowledge(e);}}while(!done.load());});
-    for(std::uint64_t i=1;i<=20000;++i){next[0]=binding(i,i,0);if(!stress.publish(next)||!stress.set(0,.5f))failed=true;}
-    done=true;audio.join();check(!failed,"concurrent revision publication consistency");
+    HostLaneBus stress;HostLaneBus::Bindings next{};std::atomic<bool> done=false,failed=false;std::atomic<unsigned> observed=0;
+    std::thread audio([&]{HostLaneBus::Batch batch{};do{stress.capture(batch);for(std::size_t i=0;i<batch.count;++i){const auto& e=batch.events[i];++observed;if(e.target.id!=e.target.incarnation||e.value!=4||e.target.key!=5)failed=true;if(stress.current(e))stress.acknowledge(e);}}while(!done.load());});
+    for(std::uint64_t i=1;i<=20000;++i){next[0]=binding(i,i,0);if(!stress.publish(next)||!stress.set(0,.5f))failed=true;if(i%16==0)std::this_thread::yield();}
+    done=true;audio.join();check(!failed&&observed>0,"concurrent revision publication consistency with actual captured events");
+    const auto revision=stress.bindingRevision(0);next[0]=binding(20001,20001,.25f);check(stress.publish(next),"next revision");
+    const std::array<HostLaneBus::Write,1> stale{{{0,.75f,revision}}};check(!stress.setBatch(stale)&&stress.get(0)==.25f,"stale timed host write must not touch replacement");
     std::printf("%u checks passed\n",checks);
 }

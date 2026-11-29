@@ -9,7 +9,7 @@ static void fill(juce::AudioBuffer<float>& b){for(int i=0;i<b.getNumSamples();++
 static void exact(const juce::AudioBuffer<float>& b,int first,int last,float l,float r){for(int i=first;i<last;++i)check(b.getSample(0,i)==l&&b.getSample(1,i)==r,"stereo PCM mismatch");}
 int main(){
     juce::ScopedJuceInitialiser_GUI gui;
-    Processor p;using R=Processor::Result;check(p.getLatencySamples()==64,"latency");check(p.getParameters().size()==2,"static master/bypass parameter inventory");
+    Processor p;using R=Processor::Result;check(p.getLatencySamples()==64,"latency");check(p.getParameters().size()==146,"stable master/bypass and module parameter inventory");
     check(p.edit([](HostRuntime& h){return h.append(0);})==R::accepted,"append while stopped");
     check(p.edit([](HostRuntime& h){return h.parameter(1,0,3);})==R::accepted,"stopped parameter");
     p.masterParameter().setValueNotifyingHost(.5f);

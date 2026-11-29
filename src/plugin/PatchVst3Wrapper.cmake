@@ -1,0 +1,69 @@
+# Generate a narrow, product-specific adaptation from the exact pinned JUCE
+# wrapper. Keep the dependency checkout clean; never silently patch a new JUCE
+# revision. Original license header and all other wrapper code stay intact.
+set(retro_wrapper_rel "modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.cpp")
+set(retro_wrapper "${RETRO_JUCE_DIR}/${retro_wrapper_rel}")
+execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${RETRO_JUCE_DIR}" rev-parse "HEAD:${retro_wrapper_rel}"
+  OUTPUT_VARIABLE retro_wrapper_blob OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE retro_wrapper_rc)
+if(NOT retro_wrapper_rc EQUAL 0 OR NOT retro_wrapper_blob STREQUAL "40d8a747328b09dfea5b032de27774c0a5f5af2a")
+  message(FATAL_ERROR "Pinned VST3 wrapper source mismatch")
+endif()
+file(READ "${retro_wrapper}" retro_source)
+string(REPLACE "\r\n" "\n" retro_source "${retro_source}")
+function(retro_replace_once old replacement)
+  string(FIND "${retro_source}" "${old}" first)
+  if(first EQUAL -1)
+    message(FATAL_ERROR "VST3 patch anchor missing: ${old}")
+  endif()
+  string(LENGTH "${old}" old_length)
+  math(EXPR after "${first}+${old_length}")
+  string(SUBSTRING "${retro_source}" ${after} -1 rest)
+  string(FIND "${rest}" "${old}" second)
+  if(NOT second EQUAL -1)
+    message(FATAL_ERROR "VST3 patch anchor ambiguous: ${old}")
+  endif()
+  string(REPLACE "${old}" "${replacement}" retro_source "${retro_source}")
+  set(retro_source "${retro_source}" PARENT_SCOPE)
+endfunction()
+retro_replace_once([=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>]=]
+[=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>
+#include "RetroVst3AutomationBridge.hpp"]=])
+retro_replace_once([=[void processParameterChanges (Vst::IParameterChanges& paramChanges)]=]
+[=[void processParameterChanges (Vst::IParameterChanges& paramChanges, retrorack::plugin::Processor* retroProcessor)]=])
+retro_replace_once([=[                const auto numPoints  = paramQueue->getPointCount();]=]
+[=[                const auto numPoints  = paramQueue->getPointCount();
+                if (retroProcessor != nullptr)
+                    if (auto* p = comPluginInstance->getParamForVSTParamID (vstParamID))
+                        if (retrorack::plugin::acceptTimedQueue (*retroProcessor, *p, *paramQueue))
+                            continue;]=])
+retro_replace_once([=[        midiBuffer.clear();
+
+        if (data.inputParameterChanges != nullptr)
+            processParameterChanges (*data.inputParameterChanges);]=]
+[=[        midiBuffer.clear();
+
+        auto* retroProcessor = dynamic_cast<retrorack::plugin::Processor*> (pluginInstance);
+        retrorack::plugin::Vst3BlockScope retroScope (retroProcessor, data.numSamples);
+        if (data.inputParameterChanges != nullptr)
+            processParameterChanges (*data.inputParameterChanges, retroProcessor);]=])
+retro_replace_once([=[        if (auto* changes = data.outputParameterChanges)]=]
+[=[        retroScope.finish();
+
+        if (auto* changes = data.outputParameterChanges)]=])
+# JUCE normally appends a private trailer even to empty product state. An
+# explicit failed coherent save must propagate kResultFalse, not a 31-byte
+# apparent success. JUCE's existing getState already rejects empty mem.
+retro_replace_once([=[        pluginInstance->getStateInformation (destData);]=]
+[=[        pluginInstance->getStateInformation (destData);
+        if (dynamic_cast<retrorack::plugin::Processor*> (pluginInstance) != nullptr && destData.isEmpty())
+            return;]=])
+set(retro_generated_wrapper "${CMAKE_CURRENT_BINARY_DIR}/RetroRackPinnedVst3Wrapper.cpp")
+file(WRITE "${retro_generated_wrapper}" "${retro_source}")
+get_target_property(retro_wrapper_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)
+list(FIND retro_wrapper_sources "${retro_wrapper}" retro_wrapper_index)
+if(retro_wrapper_index EQUAL -1)
+  message(FATAL_ERROR "Pinned JUCE VST3 wrapper not in expected target sources: ${retro_wrapper_sources}")
+endif()
+list(REMOVE_AT retro_wrapper_sources ${retro_wrapper_index})
+list(APPEND retro_wrapper_sources "${retro_generated_wrapper}")
+set_property(TARGET juce_audio_plugin_client_VST3 PROPERTY INTERFACE_SOURCES "${retro_wrapper_sources}")

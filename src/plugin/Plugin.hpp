@@ -4,6 +4,7 @@
 #include "HostRuntime.hpp"
 #include "Provider.hpp"
 #include "ProjectState.hpp"
+#include "TimedHostBlock.hpp"
 #include <limits>
 namespace retrorack::plugin {
 class Processor final : public juce::AudioProcessor, private juce::Timer {
@@ -12,6 +13,10 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     AutomationLanes automationLanes_;
     std::array<LaneParameter*,AutomationLanes::capacity> laneParameters_{};
     std::array<bool,AutomationLanes::capacity> automationNotify_{};
+    TimedHostBlock timedBlock_;
+    std::array<std::uint32_t,HostLaneBus::capacity> timedRevisions_{};
+    std::atomic<bool> timedError_{false};
+    bool applyTimedChanges(std::span<const TimedHostBlock::Change>)noexcept;
     std::unique_ptr<Backend> backend_;
     std::unique_ptr<HostRuntime> runtime_;
     juce::CriticalSection control_;
@@ -25,7 +30,7 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     void timerCallback() override;
     void render(juce::AudioBuffer<float>&,bool bypassed) noexcept;
     bool loadLocked(const void*,std::size_t);
-    bool refreshAutomationLocked();
+    bool refreshAutomationLocked(bool preserveRecoveryWrites=false);
     void disableAutomationLocked() noexcept;
     static LaneIdentity laneIdentity(const ModuleState& m,std::uint32_t key)noexcept{return {m.id,m.type,m.imageHash,key};}
 public:
@@ -49,9 +54,14 @@ public:
     const juce::String getProgramName(int index) override{return index==0?juce::String("Default Rack"):juce::String{};}
     void changeProgramName(int,const juce::String&) override{}
     bool isBusesLayoutSupported(const BusesLayout& l) const override{return l.getMainInputChannelSet()==juce::AudioChannelSet::stereo()&&l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();}
+    // Borrowed VST3 queues are confined to the wrapper process-call scope.
+    void beginVst3Block(int frames)noexcept{if(!timedBlock_.begin(frames))timedError_.store(true);}
+    bool registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept;
+    void finishVst3Block()noexcept;
+    void discardVst3Block()noexcept{timedBlock_.reset();}
     void prepareToPlay(double,int) override;
     void releaseResources() override;
-    void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,bypass_->get());}
+    void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,false);}
     void processBlockBypassed(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,true);}
     juce::AudioProcessorParameter* getBypassParameter() const override{return bypass_;}
     juce::RangedAudioParameter& masterParameter() noexcept{return *master_;}

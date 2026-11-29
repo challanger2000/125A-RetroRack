@@ -45,6 +45,7 @@ void Processor::timerCallback(){
         if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";
         if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";
     }
+    if(timedError_.exchange(false))status_="Host automation queue or binding transition rejected";
     for(std::size_t i=0;i<laneParameters_.size();++i){
         if(laneParameters_[i]->consumeWriteFailure())status_="Automation value rejected during binding transition";
         const bool correction=automationBus_->consumeCorrection(i);
@@ -57,13 +58,13 @@ void Processor::disableAutomationLocked() noexcept {
     automationBus_->publish({});
     for(std::size_t i=0;i<before.size();++i)automationNotify_[i]|=before[i]!=automationBus_->get(i);
 }
-bool Processor::refreshAutomationLocked(){
+bool Processor::refreshAutomationLocked(bool preserveRecoveryWrites){
     if(!runtime_||pendingProject_.getSize()!=0){disableAutomationLocked();return false;}
-    RackState state;if(!runtime_->snapshot(state)){disableAutomationLocked();status_="Automation routing unavailable";return false;}
+    RackState state;if(!runtime_->bindingSnapshot(state)){status_="Automation routing unavailable";return false;}
     auto candidate=automationLanes_;candidate.retireMissing(state);
     std::array<float,AutomationLanes::capacity> before{};
     for(std::size_t i=0;i<before.size();++i)before[i]=automationBus_->get(i);
-    if(!runtime_->syncAutomationBindings(candidate,state)){disableAutomationLocked();status_="Automation routing rejected";return false;}
+    if(!runtime_->syncAutomationBindings(candidate,state,preserveRecoveryWrites)){status_="Automation routing rejected";return false;}
     automationLanes_=candidate;
     for(std::size_t i=0;i<before.size();++i)automationNotify_[i]|=before[i]!=automationBus_->get(i);
     return true;
@@ -78,7 +79,7 @@ juce::AudioProcessorParameter* Processor::automationParameter(const ModuleState&
 bool Processor::bindAutomation(const ModuleState& m,std::uint32_t key){
     const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return false;
     const auto identity=laneIdentity(m,key);if(!runtime_->resolveAutomation(identity))return false;
-    RackState state;if(!runtime_->snapshot(state))return false;
+    RackState state;if(!runtime_->bindingSnapshot(state))return false;
     auto candidate=automationLanes_;auto lane=candidate.bind(identity,state);
     if(!lane){status_="No unused automation lanes remain in this project";return false;}
     if(!runtime_->syncAutomationBindings(candidate,state)){status_="Automation assignment rejected";return false;}
@@ -103,13 +104,46 @@ void Processor::prepareToPlay(double sampleRate,int){const juce::ScopedLock l(co
     try{std::vector<std::uint8_t> bytes;if(!runtime_||!runtime_->save(bytes,master_->get()/100.f)){status_="Cannot save previous rack";return;}auto candidate=std::make_unique<HostRuntime>(*backend_,static_cast<int>(sampleRate),automationBus_.get());if(candidate->restore(bytes)!=Result::accepted){status_="Original rack could not be prepared - delayed dry";return;}const bool rejected=runtime_->consumeSaveRollback(),deferred=runtime_->consumeSaveDeferred();runtime_=std::move(candidate);ready_=true;if(pendingProject_.getSize()!=0){auto pending=pendingProject_;applyProjectLocked(pending.getData(),static_cast<int>(pending.getSize()));}else{if(deferred)status_="Deferred parameter state restored";else if(rejected)status_="Unconfirmed parameter rejected; previous value restored";else status_.clear();refreshAutomationLocked();}}catch(...){status_="Prepare failed - delayed dry";}
 }
 void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
-void Processor::render(juce::AudioBuffer<float>& b,bool bypassed) noexcept{
+bool Processor::registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept {
+    if(parameter<0||static_cast<std::size_t>(parameter)>=TimedHostBlock::capacity)return false;
+    const auto index=static_cast<std::size_t>(parameter);
+    if(!timedBlock_.add(index,queue)){timedError_.store(true);return true;}
+    if(index>=2)timedRevisions_[index-2]=automationBus_->bindingRevision(index-2);
+    return true; // recognized, never fall back to JUCE's final-point-only path
+}
+bool Processor::applyTimedChanges(std::span<const TimedHostBlock::Change> changes)noexcept {
+    std::array<HostLaneBus::Write,HostLaneBus::capacity> writes{};std::size_t count=0;
+    for(auto c:changes){
+        // Host-originated values are not echoed through JUCE listeners in the
+        // audio callback. The editor reads the current master on its timer.
+        if(c.parameter<2){auto* p=c.parameter==0?static_cast<juce::AudioProcessorParameter*>(master_):static_cast<juce::AudioProcessorParameter*>(bypass_);p->setValue(c.normalized);}
+        else if(c.parameter<TimedHostBlock::capacity){const auto lane=c.parameter-2;writes[count++]={lane,c.normalized,timedRevisions_[lane]};}
+        else return false;
+    }
+    return !count||automationBus_->setBatch(std::span(writes).first(count));
+}
+void Processor::finishVst3Block()noexcept {
+    if(!timedBlock_.finish([this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);}))timedError_.store(true);
+}
+void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
     juce::ScopedNoDenormals noDenormals;
-    if(b.getNumChannels()!=2){b.clear();return;}const auto n=static_cast<std::size_t>(b.getNumSamples());std::optional<double> bpm;
+    if(b.getNumChannels()!=2){b.clear();return;}const auto n=b.getNumSamples();std::optional<double> bpm;
     if(auto* ph=getPlayHead())if(auto pos=ph->getPosition())if(auto tempo=pos->getBpm())bpm=*tempo;
     auto* l=b.getWritePointer(0);auto* r=b.getWritePointer(1);
-    if(ready_&&runtime_){runtime_->process(l,r,n,bpm,bypassed,master_->get()/100.f);return;}
-    QuantumStream::Block scratch{};for(std::size_t offset=0;offset<n;){auto count=std::min(n-offset,QuantumStream::frames);for(std::size_t i=0;i<count;++i){scratch[i*2]=l[offset+i];scratch[i*2+1]=r[offset+i];}fallback_.process(std::span(scratch).first(count*2),[](QuantumStream::Block&)noexcept{});for(std::size_t i=0;i<count;++i){l[offset+i]=scratch[2*i];r[offset+i]=scratch[2*i+1];}offset+=count;}
+    auto processPart=[&](int start,int frames)noexcept {
+        if(ready_&&runtime_){runtime_->process(l+start,r+start,static_cast<std::size_t>(frames),bpm,forceBypass||bypass_->get(),master_->get()/100.f);return;}
+        QuantumStream::Block scratch{};for(int offset=0;offset<frames;){const auto count=std::min(frames-offset,static_cast<int>(QuantumStream::frames));
+            for(int i=0;i<count;++i){const auto k=static_cast<std::size_t>(2*i);scratch[k]=l[start+offset+i];scratch[k+1]=r[start+offset+i];}
+            fallback_.process(std::span(scratch).first(static_cast<std::size_t>(count)*2),[](QuantumStream::Block&)noexcept{});
+            for(int i=0;i<count;++i){const auto k=static_cast<std::size_t>(2*i);l[start+offset+i]=scratch[k];r[start+offset+i]=scratch[k+1];}offset+=count;
+        }
+    };
+    if(timedBlock_.hasPoints()){
+        auto remaining=[this]()noexcept{return ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames();};
+        auto apply=[this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);};
+        if(timedBlock_.frames()!=n){timedError_.store(true);timedBlock_.reset();processPart(0,n);return;}
+        if(!timedBlock_.run(n,remaining,processPart,apply))timedError_.store(true);
+    }else processPart(0,n);
 }
 bool Processor::snapshot(RackState& s,juce::String& status){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->get()/100.f;return true;}
 bool Processor::chainSave(juce::MemoryBlock& dest){const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0)return false;std::vector<std::uint8_t> bytes;if(!runtime_||!runtime_->save(bytes,master_->get()/100.f))return false;if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";dest.replaceAll(bytes.data(),bytes.size());return true;}
@@ -125,7 +159,7 @@ bool Processor::chainLoad(const void* ptr,std::size_t n){const juce::ScopedLock 
 }
 void Processor::getStateInformation(juce::MemoryBlock& dest){
     const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0){dest=pendingProject_;return;}
-    juce::MemoryBlock rack;if(!chainSave(rack))return;
+    juce::MemoryBlock rack;if(!chainSave(rack)){status_="Coherent project save unavailable; no state emitted";return;}
     std::vector<std::uint8_t> bytes;
     if(!ProjectCodec::encode(width.load(),height.load(),bypass_->get(),std::span(static_cast<const std::uint8_t*>(rack.getData()),rack.getSize()),automationLanes_,bytes)){
         status_="Project automation state could not be saved";return;
@@ -149,7 +183,7 @@ bool Processor::projectRecoveryPending(){const juce::ScopedLock l(control_);retu
 void Processor::retryRecovery(){
     const juce::ScopedLock l(control_);
     if(pendingProject_.getSize()!=0){auto saved=pendingProject_;applyProjectLocked(saved.getData(),static_cast<int>(saved.getSize()));return;}
-    if(runtime_&&runtime_->hasRenderFailure()){auto r=runtime_->recoverFailures();status_=r==Result::accepted?juce::String("Recovery requested"):juce::String("Recovery failed - rack preserved");if(r==Result::accepted)refreshAutomationLocked();}
+    if(runtime_&&runtime_->hasRenderFailure()){auto r=runtime_->recoverFailures();status_=r==Result::accepted?juce::String("Recovery requested"):juce::String("Recovery failed - rack preserved");if(r==Result::accepted)refreshAutomationLocked(true);}
 }
 juce::AudioProcessorEditor* Processor::createEditor(){return new Editor(*this);}
 }

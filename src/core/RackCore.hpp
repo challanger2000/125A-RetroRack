@@ -308,12 +308,15 @@ public:
             if(t.epoch!=automationEpoch_||!hostBus->current(event))continue;
             for(const auto& entry:active_->entries){auto& m=*entry.module;
                 if(m.id()!=t.id||m.incarnation()!=t.incarnation)continue;
+                // A failed renderer cannot accept a setter. Keep the latest
+                // desired value pending for save/recovery rather than reject it.
+                if(m.failed())break;
                 const auto& values=m.audioValues();
                 for(std::size_t k=0;k<values.count;++k)if(values.values[k].key==t.key){
-                    if(!m.applyControl(t.key,event.value,valuesChanged))rejectedActual[i]=values.values[k].value;
+                    if(!m.applyControl(t.key,event.value,valuesChanged)){if(!m.failed())rejectedActual[i]=values.values[k].value;}
                     break;
                 }
-                consumed[i]=true;break;
+                consumed[i]=!m.failed();break;
             }
         }
         for(const auto& entry:active_->entries)entry.module->drainTriggers();

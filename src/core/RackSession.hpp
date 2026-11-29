@@ -19,9 +19,9 @@ public:
     std::uint64_t generation() const noexcept { return generation_; }
     bool active() const noexcept { return core_.activated() == generation_; }
     // Serialized control owner only. Resolve against the accepted model, not a row.
-    std::optional<AutomationTarget> automationTarget(std::uint64_t id, std::uint32_t key) const noexcept {
+    std::optional<AutomationTarget> automationTarget(std::uint64_t id, std::uint32_t key,bool includeFailed=false) const noexcept {
         const auto i = index(id);
-        if (i == state_.modules.size() || instances_[i]->failed() || !core_.automationEpoch()) return {};
+        if (i == state_.modules.size() || (!includeFailed&&instances_[i]->failed()) || !core_.automationEpoch()) return {};
         for (const auto& p : state_.modules[i].parameters)
             if (p.key == key) return AutomationTarget{core_.automationEpoch(), id, instances_[i]->incarnation(), key};
         return {};
@@ -140,14 +140,14 @@ public:
     }
     bool consumeParameterFailure() noexcept {bool failed=false;for(auto& i:instances_)if(i->consumeParameterFailure())failed=true;return failed;}
     bool hasRenderFailure()const noexcept {for(auto& i:instances_)if(i->failed())return true;return false;}
-    template<class Catalog,class Factory>
-    Result recoverFailed(const Catalog& catalog,Factory&& factory) noexcept {
+    template<class Catalog,class Factory,class Overlay>
+    Result recoverFailed(const Catalog& catalog,Factory&& factory,Overlay&& overlay) noexcept {
         try {
             // Freeze the set of already-failed instances before taking the snapshot.
             // No new UI requests can target these; racing pre-failure requests remain pending.
             std::array<bool,RackCore::maxModules> failed{};
             for(std::size_t i=0;i<instances_.size();++i)failed[i]=instances_[i]->failed();
-            RackState desired;if(!snapshot(desired))return Result::factoryFailed;
+            RackState desired;if(!snapshot(desired)||!overlay(desired))return Result::factoryFailed;
             auto candidate=state_;auto instances=instances_;bool changed=false,discarded=false;
             for(std::size_t i=0;i<instances.size();++i)if(failed[i]){
                 auto& m=candidate.modules[i];m.parameters=desired.modules[i].parameters;

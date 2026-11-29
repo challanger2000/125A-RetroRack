@@ -18,6 +18,7 @@ class RackStream final {
     HostLaneBus::Batch hostEvents_{};
 public:
     explicit RackStream(RackCore& rack,HostLaneBus* hostBus=nullptr) noexcept : rack_(rack),hostBus_(hostBus) {}
+    std::size_t remainingFrames()const noexcept{return stream_.remainingFrames();}
     void reset() noexcept { stream_.reset();latestBpm_=quantumBpm_=120;quantumMaster_.reset();pendingCount_=currentCount_=0;automationReport_={};hostEvents_.count=0; }
     // Audio owner only. Host block-start events enter the next input quantum;
     // events arriving in a partial quantum never affect its earlier samples.

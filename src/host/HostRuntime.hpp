@@ -15,6 +15,7 @@ class HostRuntime final {
     RackStream stream_;
     QuantumStream dry_;
     float bypassWet_=1;
+    bool quantumBypassed_=false;
     bool saveRollback_=false,saveDeferred_=false; // serialized control owner only
     auto catalog() noexcept {return [this](const ModuleState& m){return backend_.validates(m);};}
     // A live-accepted value can be rejected by the direct construction route.
@@ -37,7 +38,7 @@ class HostRuntime final {
     void overlayHostPending(RackState& state,const HostLaneBus::Batch& pending) noexcept {
         for(std::size_t i=0;i<pending.count;++i){
             const auto& e=pending.events[i];const auto& t=e.target;
-            auto current=session_.automationTarget(t.id,t.key);
+            auto current=session_.automationTarget(t.id,t.key,true);
             if(!current||current->epoch!=t.epoch||current->incarnation!=t.incarnation)continue;
             for(auto& m:state.modules)if(m.id==t.id){
                 for(auto& param:m.parameters)if(param.key==t.key){param.value=e.value;break;}
@@ -49,8 +50,11 @@ public:
     using Result=RackSession::Result;
     explicit HostRuntime(Backend& backend,int rate,HostLaneBus* bus=nullptr):backend_(backend),rate_(rate),hostBus_(bus),stream_(rack_,bus){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
     void collect() noexcept {rack_.collect();}
+    // Structural/control snapshot for binding refresh, independent of host
+    // write contention. Existing bindings retain their authoritative bus values.
+    bool bindingSnapshot(RackState& state) noexcept {return session_.snapshot(state);}
     bool snapshot(RackState& state) noexcept {
-        HostLaneBus::Batch pending{};if(hostBus_)hostBus_->capturePending(pending);
+        HostLaneBus::Batch pending{};if(hostBus_&&!hostBus_->captureDesired(pending))return false;
         if(!session_.snapshot(state))return false;
         overlayHostPending(state,pending);return true;
     }
@@ -58,7 +62,7 @@ public:
         // Pending requests are validated on disposable, unpublished instances.
         // On rejection retain the last acknowledged values, not an unrestorable patch.
         try{
-            HostLaneBus::Batch pending{};if(hostBus_)hostBus_->capturePending(pending);
+            HostLaneBus::Batch pending{};if(hostBus_&&!hostBus_->captureDesired(pending))return false;
             RackState state,confirmed;if(!session_.snapshot(state,&confirmed))return false;
             overlayHostPending(state,pending);
             for(std::size_t i=0;i<state.modules.size();++i){
@@ -100,8 +104,8 @@ public:
     };
     // Control owner only. Identity and original domain travel together; the
     // audio owner receives only the resulting bounded, allocation-free events.
-    std::optional<AutomationBinding> resolveAutomation(std::uint64_t id,std::uint32_t key) noexcept {
-        auto target=session_.automationTarget(id,key);if(!target)return {};
+    std::optional<AutomationBinding> resolveAutomation(std::uint64_t id,std::uint32_t key,bool includeFailed=false) noexcept {
+        auto target=session_.automationTarget(id,key,includeFailed);if(!target)return {};
         for(const auto& m:session_.state().modules)if(m.id==id){
             const auto* e=backend_.find(m);if(!e)return {};
             for(const auto& p:e->parameters)if(p.domain.key==key&&p.domain.valid()&&p.domain.kind!=ParameterKind::trigger)
@@ -111,32 +115,32 @@ public:
     }
     // Re-resolve a persisted host lane only when its exact resource identity
     // is still present. A numeric module ID alone is insufficient on recall.
-    std::optional<AutomationBinding> resolveAutomation(const LaneIdentity& id) noexcept {
+    std::optional<AutomationBinding> resolveAutomation(const LaneIdentity& id,bool includeFailed=false) noexcept {
         if(!AutomationLanes::present(id,session_.state()))return {};
-        return resolveAutomation(id.moduleId,id.key);
+        return resolveAutomation(id.moduleId,id.key,includeFailed);
     }
     // Control owner only. Seeds use the exact saved/native value and are not
     // replayed through normalization. New incarnations invalidate old writes.
-    bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state) noexcept {
+    bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state,bool preserveRecoveryWrites=false) noexcept {
         if(!hostBus_)return false;
         if(!lanes.valid(state))return false;
         HostLaneBus::Bindings bindings{};
         for(std::size_t i=0;i<lanes.lanes().size();++i){
             const auto& lane=lanes.lanes()[i];
             if(lane.status!=AutomationLanes::Status::active)continue;
-            auto route=resolveAutomation(lane.identity);
-            if(!route)continue; // faulted/unavailable target remains logically bound, but inert
+            auto route=resolveAutomation(lane.identity,true);
+            if(!route)continue;
             for(const auto& m:state.modules)if(AutomationLanes::matches(lane.identity,m)){
                 for(const auto& value:m.parameters)if(value.key==lane.identity.key){
                     auto seed=route->domain.toNormalized(value.value);if(!seed)return false;
                     const auto& t=route->target;
-                    bindings[i]=HostLaneBus::Binding{{t.epoch,t.moduleId,t.incarnation,t.key},route->domain,static_cast<float>(*seed)};
+                    bindings[i]=HostLaneBus::Binding{{t.epoch,t.moduleId,t.incarnation,t.key},route->domain,static_cast<float>(*seed),value.value};
                     break;
                 }
                 break;
             }
         }
-        return hostBus_->publish(bindings);
+        return hostBus_->publish(bindings,preserveRecoveryWrites);
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.
@@ -147,18 +151,25 @@ public:
     bool consumeSaveDeferred() noexcept {return std::exchange(saveDeferred_,false);}
     bool consumeSaveRollback() noexcept {return std::exchange(saveRollback_,false);}
     bool hasRenderFailure()const noexcept {return session_.hasRenderFailure();}
-    Result recoverFailures() noexcept {collect();return session_.recoverFailed(catalog(),factory());}
+    Result recoverFailures() noexcept {collect();return session_.recoverFailed(catalog(),factory(),[this](RackState& state){
+        HostLaneBus::Batch desired{};if(hostBus_&&!hostBus_->captureDesired(desired))return false;
+        overlayHostPending(state,desired);return true;
+    });}
     Result preset(std::uint64_t id,std::size_t presetIndex) noexcept {
         collect();try{for(const auto& m:session_.state().modules)if(m.id==id){const auto* e=backend_.find(m);if(!e||presetIndex>=e->presets.size())return Result::invalid;return session_.replaceParameters(id,e->presets[presetIndex].values,catalog(),factory());}return Result::invalid;}catch(...){return Result::factoryFailed;}
     }
+    std::size_t remainingFrames()const noexcept{return stream_.remainingFrames();}
     // Host bypass retains identical adapter delay and keeps DSP warm. The
     // bypass ramp advances in sample time, independent of host partitioning.
     void process(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool bypassed=false,std::optional<float> master={}) noexcept {
         if(!frames){stream_.process({},bpm,master);return;}
         if(!left||!right||left==right)return;
-        const float target=bypassed?0.f:1.f;
         QuantumStream::Block wet{},dry{};
-        for(std::size_t offset=0;offset<frames;){const auto count=std::min(QuantumStream::frames,frames-offset);
+        for(std::size_t offset=0;offset<frames;){
+            const auto remaining=stream_.remainingFrames();
+            if(remaining==QuantumStream::frames)quantumBypassed_=bypassed;
+            const float target=quantumBypassed_?0.f:1.f;
+            const auto count=std::min(remaining,frames-offset);
             for(std::size_t i=0;i<count;++i){wet[2*i]=left[offset+i];wet[2*i+1]=right[offset+i];}
             dry=wet;
             stream_.process(std::span(wet).first(count*2),bpm,master);
