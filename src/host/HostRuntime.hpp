@@ -20,7 +20,10 @@ public:
     explicit HostRuntime(Backend& backend,int rate):backend_(backend),rate_(rate){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
     void collect() noexcept {rack_.collect();}
     bool snapshot(RackState& state) noexcept {return session_.snapshot(state);}
-    bool save(std::vector<std::uint8_t>& bytes) noexcept {return session_.save(catalog(),bytes);}
+    bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={}) noexcept {
+        if(!master)return session_.save(catalog(),bytes);
+        RackState state;if(!session_.snapshot(state))return false;state.masterWet=*master;return RackStateCodec::encode(state,catalog(),bytes);
+    }
     Result restore(std::span<const std::uint8_t> bytes) noexcept {collect();return session_.restore(bytes,catalog(),factory());}
     Result append(std::size_t index) noexcept {collect();if(index>=backend_.effects().size())return Result::invalid;try{return session_.append(backend_.effects()[index].defaults(),catalog(),factory());}catch(...){return Result::factoryFailed;}}
     Result remove(std::uint64_t id) noexcept {collect();return session_.remove(id);}
@@ -36,15 +39,15 @@ public:
     }
     // Host bypass retains identical adapter delay and keeps DSP warm. The
     // bypass ramp advances in sample time, independent of host partitioning.
-    void process(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool bypassed=false) noexcept {
-        if(!frames){stream_.process({},bpm);return;}
+    void process(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool bypassed=false,std::optional<float> master={}) noexcept {
+        if(!frames){stream_.process({},bpm,master);return;}
         if(!left||!right||left==right)return;
         const float target=bypassed?0.f:1.f;
         QuantumStream::Block wet{},dry{};
         for(std::size_t offset=0;offset<frames;){const auto count=std::min(QuantumStream::frames,frames-offset);
             for(std::size_t i=0;i<count;++i){wet[2*i]=left[offset+i];wet[2*i+1]=right[offset+i];}
             dry=wet;
-            stream_.process(std::span(wet).first(count*2),bpm);
+            stream_.process(std::span(wet).first(count*2),bpm,master);
             dry_.process(std::span(dry).first(count*2),[](QuantumStream::Block&)noexcept{});
             for(std::size_t i=0;i<count;++i){
                 if(bypassWet_<target)bypassWet_=std::min(target,bypassWet_+1.f/64);

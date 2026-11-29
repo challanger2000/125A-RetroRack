@@ -207,7 +207,7 @@ public:
     static constexpr std::size_t maxControlPoints = 4096;
     // Provisional tested domain, not the host's unrestricted tempo range.
     static bool validTempo(double bpm) noexcept { return std::isfinite(bpm)&&bpm>=20&&bpm<=400; }
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}) noexcept {
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
         bool graphChanged=false, valuesChanged=false;
@@ -260,7 +260,7 @@ public:
         if(graphChanged) activated_.store(active_->generation,std::memory_order_release);
         const auto dry = block;
         for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
-        const float target = active_->masterWet;
+        const float target = masterOverride && std::isfinite(*masterOverride) && *masterOverride>=0 && *masterOverride<=1 ? *masterOverride : active_->masterWet;
         const float start = rendered_ ? masterWet_ : target;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {
             const float t = static_cast<float>(frame + 1) / QuantumStream::frames;
