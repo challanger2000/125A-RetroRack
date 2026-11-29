@@ -31,13 +31,6 @@ jobs:
           ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
           path: deps/JUCE
           persist-credentials: false
-      - name: Pinned branding
-        uses: actions/checkout@v4
-        with:
-          repository: challanger2000/125A-Branding
-          ref: 20c4d9d2a3b37e6a8d17e693ed76d9351203c288
-          path: deps/Branding
-          persist-credentials: false
       - name: Build and execute portable core tests on native Windows
         shell: pwsh
         run: |
@@ -50,7 +43,7 @@ jobs:
       - name: Build asset-free JUCE VST3 and processor/editor smoke
         shell: pwsh
         run: |
-          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" "-DRETRO_BRANDING_DIR=$pwd/deps/Branding" -DRETRO_SYNTHETIC_BACKEND=ON
+          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_SYNTHETIC_BACKEND=ON
           if ($LASTEXITCODE -ne 0) { throw 'Shell configure failed' }
           cmake --build build-shell --config Release --target RetroRack_VST3 RetroRackShellSmoke --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'Shell compilation failed' }
