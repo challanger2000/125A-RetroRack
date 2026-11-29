@@ -46,6 +46,7 @@ struct RackEntry { std::shared_ptr<RackModule> module; bool bypass = false; };
 struct RackGraph {
     std::vector<RackEntry> entries;
     float masterWet = 1.0f;
+    std::uint64_t generation = 0; // assigned by submit
 };
 
 // One serialized control producer and one audio consumer. Control calls
@@ -56,7 +57,7 @@ public:
     // Provisional bounded-work engineering cap, not a released product limit.
     static constexpr std::size_t maxModules = 64;
     RackCore() : active_(new RackGraph) {}
-    ~RackCore() { delete active_; delete pending_.load(); delete retired_.load(); }
+    ~RackCore() { delete active_; delete pending_.load(); delete staged_; delete retired_.load(); }
     RackCore(const RackCore&) = delete;
     RackCore& operator=(const RackCore&) = delete;
     enum class Submit { accepted, invalid, busy };
@@ -74,16 +75,27 @@ public:
     Submit submit(std::unique_ptr<RackGraph>& graph) noexcept {
         if (!graph || !valid(*graph)) return Submit::invalid;
         if (pending_.load(std::memory_order_acquire)) return Submit::busy;
+        if (lastSubmitted_ == UINT64_MAX) return Submit::invalid;
+        graph->generation = ++lastSubmitted_;
         // Only this producer can publish; consumer can only clear the slot.
         pending_.store(graph.release(), std::memory_order_release);
         return Submit::accepted;
     }
     void collect() noexcept { delete retired_.exchange(nullptr, std::memory_order_acq_rel); }
+    std::uint64_t lastSubmitted() const noexcept { return lastSubmitted_; } // control only
+    std::uint64_t activated() const noexcept { return activated_.load(std::memory_order_acquire); }
     void renderQuantum(QuantumStream::Block& block) noexcept {
-        if (!retired_.load(std::memory_order_acquire)) {
+        enum class Fade { none, out, in };
+        auto fade = Fade::none;
+        if (staged_) {
+            activate(std::exchange(staged_, nullptr));
+            fade = Fade::in;
+        } else if (!retired_.load(std::memory_order_acquire)) {
             if (auto* next = pending_.exchange(nullptr, std::memory_order_acq_rel)) {
-                auto* old = std::exchange(active_, next);
-                retired_.store(old, std::memory_order_release);
+                if (rendered_ && !sameTopology(*active_, *next)) {
+                    staged_ = next;
+                    fade = Fade::out;
+                } else activate(next);
             }
         }
         const auto dry = block;
@@ -91,8 +103,9 @@ public:
         const float target = active_->masterWet;
         const float start = masterWet_;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {
-            const float w = frame + 1 == QuantumStream::frames ? target :
-                start + (target - start) * (static_cast<float>(frame + 1) / QuantumStream::frames);
+            const float t = static_cast<float>(frame + 1) / QuantumStream::frames;
+            const float bridge = fade == Fade::out ? 1.0f - t : fade == Fade::in ? t : 1.0f;
+            const float w = (frame + 1 == QuantumStream::frames ? target : start + (target - start) * t) * bridge;
             for (std::size_t ch = 0; ch < 2; ++ch) {
                 auto i = frame * 2 + ch;
                 if (w == 0.0f) block[i] = dry[i];
@@ -100,9 +113,26 @@ public:
             }
         }
         masterWet_ = target;
+        rendered_ = true;
     }
 private:
     static_assert(std::atomic<RackGraph*>::is_always_lock_free);
+    static bool sameTopology(const RackGraph& a, const RackGraph& b) noexcept {
+        if (a.entries.size() != b.entries.size()) return false;
+        for (std::size_t i = 0; i < a.entries.size(); ++i)
+            if (a.entries[i].module.get() != b.entries[i].module.get()) return false;
+        return true;
+    }
+    void activate(RackGraph* next) noexcept {
+        auto* old = std::exchange(active_, next);
+        retired_.store(old, std::memory_order_release);
+        activated_.store(next->generation, std::memory_order_release);
+    }
+    static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+    std::atomic<std::uint64_t> activated_{0};
+    std::uint64_t lastSubmitted_ = 0;
+    RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
+    bool rendered_ = false;
     RackGraph* active_; // audio only until quiescent destruction
     std::atomic<RackGraph*> pending_{nullptr}, retired_{nullptr};
     float masterWet_ = 1.0f;
