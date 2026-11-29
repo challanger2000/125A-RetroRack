@@ -21,7 +21,7 @@ inline std::optional<double> parseValue(std::string_view input,std::string_view 
     if(v.empty()||v.size()>64)return {};
     std::string normalized(v);if(std::count(normalized.begin(),normalized.end(),',')>1|| (normalized.find(',')!=std::string::npos&&normalized.find('.')!=std::string::npos))return {};
     std::replace(normalized.begin(),normalized.end(),',','.');
-    if(normalized.front()=='+')normalized.erase(0,1);
+    if(normalized.front()=='+'){normalized.erase(0,1);if(normalized.empty()||normalized.front()=='-'||normalized.front()=='+')return {};}
     if(normalized.empty())return {};
     double value{};auto parsed=std::from_chars(normalized.data(),normalized.data()+normalized.size(),value,std::chars_format::general);
     if(parsed.ec!=std::errc{}||parsed.ptr!=normalized.data()+normalized.size()||!std::isfinite(value)||value<lo||value>hi)return {};

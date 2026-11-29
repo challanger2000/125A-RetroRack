@@ -97,7 +97,8 @@ int main(){
     check(std::isinf(fresh.getTailLengthSeconds()),"infinite tail");
     check(parseValue("50 ms","msec",0,2000).value_or(-1)==50,"strict unit parse");
     check(parseValue("1,25 ms","msec",0,2000).value_or(-1)==1.25,"decimal comma");
-    for(auto invalid:{"junk","12junk","10 Hz","NaN","-1 ms","3000 ms","1,2.3"})check(!parseValue(invalid,"msec",0,2000),"invalid numeric text accepted");
+    check(!parseValue("+-1 dB","dB",-50,20)&&parseValue("+1 dB","dB",-50,20)==1&&parseValue("-1 dB","dB",-50,20)==-1,"strict single sign");
+    for(auto invalid:{"junk","12junk","10 Hz","NaN","-1 ms","3000 ms","1,2.3","+-1 ms","++1 ms","-+1 ms","--1 ms"})check(!parseValue(invalid,"msec",0,2000),"invalid numeric text accepted");
     check(parseId("18446744073709551614").value_or(0)==UINT64_MAX-1&&!parseId("-1")&&!parseId("18446744073709551616"),"unsigned IDs");
     auto unavailable=std::make_unique<FixtureBackend>();auto* switchable=unavailable.get();switchable->unavailable=true;
     Processor missing(std::move(unavailable));missing.setStateInformation(state.getData(),static_cast<int>(state.getSize()));
@@ -170,6 +171,31 @@ int main(){
         const auto whole=run({320});const auto irregular=run({128,1,63,7,121});check(whole==irregular,"actual Processor host partition equivalence");
         for(int i=0;i<320;++i){float expected=0;if(i>=64){expected=.5f;const auto boundary=((i-64)/64)*64;for(auto p:events)if(p.offset<=boundary)expected=static_cast<float>(p.value);}
             check(whole[static_cast<std::size_t>(2*i)]==expected&&whole[static_cast<std::size_t>(2*i+1)]==-2.f*expected,"actual Processor timed PCM oracle");}
+    }
+    // Actual Processor listener callbacks: persistent edits dirty the project;
+    // restoring the same state does not emit a synthetic parameter gesture.
+    {
+        struct Spy final:juce::AudioProcessorListener {
+            unsigned dirty=0,refresh=0,values=0;
+            void audioProcessorParameterChanged(juce::AudioProcessor*,int,float) override{++values;}
+            void audioProcessorChanged(juce::AudioProcessor* processor,const ChangeDetails& d) override{
+                if(d.nonParameterStateChanged)++dirty;
+                if(static_cast<Processor*>(processor)->isHostValueRefresh())++refresh;
+            }
+        } spy;
+        Processor p(std::make_unique<FixtureBackend>());p.addListener(&spy);
+        auto pump=[](){for(int i=0;i<8;++i){juce::Thread::sleep(20);juce::Timer::callPendingTimersSynchronously();}};
+        check(p.edit([](HostRuntime& h){return h.append(0);})==Processor::Result::accepted,"dirty append");pump();check(spy.dirty>0,"structural edit sends dirty");
+        RackState model;juce::String status;unsigned epoch=0;check(p.snapshot(model,status,&epoch),"epoch snapshot");const auto old=model.modules[0];
+        check(p.bindAutomation(old,0,epoch),"bind before recall");pump();check(spy.refresh>0&&spy.values==0,"lane seed is cache refresh, not parameter edit");
+        juce::MemoryBlock state;p.getStateInformation(state);check(state.getSize()>0,"epoch fixture save");
+        spy.dirty=spy.refresh=spy.values=0;
+        p.setStateInformation(state.getData(),static_cast<int>(state.getSize()));pump();check(spy.dirty==0&&spy.refresh>0&&spy.values==0,"sterile recall notification");
+        check(p.uiEpoch()!=epoch,"same-id recall invalidates old editor actions");
+        check(p.edit([](HostRuntime& h){return h.remove(1);},epoch)==Processor::Result::invalid,"stale row delete rejected");
+        check(p.setModuleParameter(old,0,75.f,nullptr,epoch)==Processor::Result::invalid&&!p.bindAutomation(old,1,epoch),"stale controls/menu rejected");
+        check(p.snapshot(model,status)&&model.modules.size()==1&&model.modules[0].parameters[0].value==50.f,"stale actions leave fresh project unchanged");
+        p.removeListener(&spy);
     }
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }

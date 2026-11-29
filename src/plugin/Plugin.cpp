@@ -39,6 +39,8 @@ Processor::Processor(std::unique_ptr<Backend> backend):AudioProcessor(BusesPrope
 }
 Processor::~Processor(){stopTimer();}
 void Processor::timerCallback(){
+    bool refresh=false,dirty=false;
+    {
     const juce::ScopedLock l(control_);
     if(runtime_){runtime_->collect();if(runtime_->consumeTriggerFailure())status_="Original trigger rejected";
         if(runtime_->consumeParameterFailure())status_="Original parameter rejected; previous value retained";
@@ -49,7 +51,17 @@ void Processor::timerCallback(){
     for(std::size_t i=0;i<laneParameters_.size();++i){
         if(laneParameters_[i]->consumeWriteFailure())status_="Automation value rejected during binding transition";
         const bool correction=automationBus_->consumeCorrection(i);
-        if(std::exchange(automationNotify_[i],false)||correction)laneParameters_[i]->sendValueChangedMessageToListeners(laneParameters_[i]->getValue());
+        if(std::exchange(automationNotify_[i],false)||correction)hostRefreshPending_=true;
+    }
+    refresh=std::exchange(hostRefreshPending_,false);dirty=std::exchange(dirtyPending_,false);
+    }
+    if(refresh||dirty){
+        // Synchronous JUCE notification, distinguished by the wrapper from
+        // a real user gesture. The VST3 controller refreshes its cache without
+        // writing back to the processor or emitting performEdit.
+        const auto* previous=hostRefreshOwner_;if(refresh)hostRefreshOwner_=this;
+        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(dirty));
+        hostRefreshOwner_=previous;
     }
 }
 void Processor::disableAutomationLocked() noexcept {
@@ -69,24 +81,24 @@ bool Processor::refreshAutomationLocked(bool preserveRecoveryWrites){
     for(std::size_t i=0;i<before.size();++i)automationNotify_[i]|=before[i]!=automationBus_->get(i);
     return true;
 }
-std::optional<std::size_t> Processor::automationLane(const ModuleState& m,std::uint32_t key){
-    const juce::ScopedLock l(control_);return automationLanes_.find(laneIdentity(m,key));
+std::optional<std::size_t> Processor::automationLane(const ModuleState& m,std::uint32_t key,std::optional<unsigned> expected){
+    const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return {};return automationLanes_.find(laneIdentity(m,key));
 }
-juce::AudioProcessorParameter* Processor::automationParameter(const ModuleState& m,std::uint32_t key){
-    const juce::ScopedLock l(control_);auto lane=automationLanes_.find(laneIdentity(m,key));
+juce::AudioProcessorParameter* Processor::automationParameter(const ModuleState& m,std::uint32_t key,std::optional<unsigned> expected){
+    const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return nullptr;auto lane=automationLanes_.find(laneIdentity(m,key));
     return lane&&pendingProject_.getSize()==0?laneParameters_[*lane]:nullptr;
 }
-bool Processor::bindAutomation(const ModuleState& m,std::uint32_t key){
-    const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return false;
+bool Processor::bindAutomation(const ModuleState& m,std::uint32_t key,std::optional<unsigned> expected){
+    const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return false;if(!runtime_||pendingProject_.getSize()!=0)return false;
     const auto identity=laneIdentity(m,key);if(!runtime_->resolveAutomation(identity))return false;
-    RackState state;if(!runtime_->bindingSnapshot(state))return false;
+    RackState state;if(!runtime_->bindingSnapshotFor(identity,state)){status_="Parameter not yet confirmed - start playback and retry assignment";return false;}
     auto candidate=automationLanes_;auto lane=candidate.bind(identity,state);
     if(!lane){status_="No unused automation lanes remain in this project";return false;}
     if(!runtime_->syncAutomationBindings(candidate,state)){status_="Automation assignment rejected";return false;}
-    automationLanes_=candidate;automationNotify_[*lane]=true;status_.clear();return true;
+    automationLanes_=candidate;automationNotify_[*lane]=true;dirtyPending_=true;status_.clear();return true;
 }
-Processor::Result Processor::setModuleParameter(const ModuleState& m,std::uint32_t key,float value,juce::AudioProcessorParameter* openGesture){
-    const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;
+Processor::Result Processor::setModuleParameter(const ModuleState& m,std::uint32_t key,float value,juce::AudioProcessorParameter* openGesture,std::optional<unsigned> expected){
+    const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;
     const auto identity=laneIdentity(m,key);auto route=runtime_->resolveAutomation(identity);if(!route)return Result::invalid;
     auto normalized=route->domain.toNormalized(value);if(!normalized)return Result::invalid;
     if(auto lane=automationLanes_.find(identity)){
@@ -97,7 +109,7 @@ Processor::Result Processor::setModuleParameter(const ModuleState& m,std::uint32
         status_=ok?juce::String{}:juce::String("Automation value rejected");return ok?Result::accepted:Result::busy;
     }
     auto result=runtime_->parameter(m.id,key,value);
-    status_=result==Result::accepted?juce::String{}:juce::String("Change rejected; previous value retained");return result;
+    status_=result==Result::accepted?juce::String{}:juce::String("Change rejected; previous value retained");if(result==Result::accepted)dirtyPending_=true;return result;
 }
 void Processor::prepareToPlay(double sampleRate,int){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
     if(!std::isfinite(sampleRate)||sampleRate<1||sampleRate>384000||std::floor(sampleRate)!=sampleRate||!backend_->supportsRate(static_cast<int>(sampleRate))){status_="Unsupported sample rate - delayed dry";return;}
@@ -145,17 +157,21 @@ void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
         if(!timedBlock_.run(n,remaining,processPart,apply))timedError_.store(true);
     }else processPart(0,n);
 }
-bool Processor::snapshot(RackState& s,juce::String& status){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->get()/100.f;return true;}
-bool Processor::chainSave(juce::MemoryBlock& dest){const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0)return false;std::vector<std::uint8_t> bytes;if(!runtime_||!runtime_->save(bytes,master_->get()/100.f))return false;if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";dest.replaceAll(bytes.data(),bytes.size());return true;}
+void Processor::setEditorSize(int w,int h,unsigned expectedRecall,bool userResize){
+    const juce::ScopedLock l(control_);if(recallEpoch.load()!=expectedRecall||pendingProject_.getSize()!=0)return;
+    if(width.load()!=w||height.load()!=h){width.store(w);height.store(h);if(userResize)dirtyPending_=true;}
+}
+bool Processor::snapshot(RackState& s,juce::String& status,unsigned* epoch){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->get()/100.f;if(epoch)*epoch=uiEpoch_.load();return true;}
+bool Processor::chainSave(juce::MemoryBlock& dest,std::optional<unsigned> expected){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0)return false;std::vector<std::uint8_t> bytes;if(!runtime_||!runtime_->save(bytes,master_->get()/100.f))return false;if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";dest.replaceAll(bytes.data(),bytes.size());return true;}
 bool Processor::loadLocked(const void* ptr,std::size_t n){
     if(!ptr||!n||n>65536||!runtime_)return false;
     auto bytes=std::span(static_cast<const std::uint8_t*>(ptr),n);RackState candidate;
     if(!RackStateCodec::decode(bytes,[this](const ModuleState& m){return backend_->validates(m);},candidate)||runtime_->restore(bytes)!=Result::accepted){status_="Chain rejected; previous rack preserved";return false;}
-    master_->setValueNotifyingHost(candidate.masterWet);status_.clear();return true;
+    master_->setValue(candidate.masterWet);hostRefreshPending_=true;status_.clear();return true;
 }
-bool Processor::chainLoad(const void* ptr,std::size_t n){const juce::ScopedLock l(control_);
-    if(pendingProject_.getSize()!=0||!loadLocked(ptr,n))return false;
-    automationLanes_.retireAll();refreshAutomationLocked();return true;
+bool Processor::chainLoad(const void* ptr,std::size_t n,std::optional<unsigned> expected){const juce::ScopedLock l(control_);
+    if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0||!loadLocked(ptr,n))return false;
+    automationLanes_.retireAll();refreshAutomationLocked();uiEpoch_.fetch_add(1);dirtyPending_=true;projectChanges.sendChangeMessage();return true;
 }
 void Processor::getStateInformation(juce::MemoryBlock& dest){
     const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0){dest=pendingProject_;return;}
@@ -171,11 +187,11 @@ bool Processor::applyProjectLocked(const void* ptr,int n){
     ProjectState project;if(!ProjectCodec::decode(std::span(static_cast<const std::uint8_t*>(ptr),static_cast<std::size_t>(n)),project))return false;
     juce::MemoryBlock incoming(ptr,static_cast<std::size_t>(n));
     if(!loadLocked(project.rackBytes.data(),project.rackBytes.size())){
-        pendingProject_.swapWith(incoming);disableAutomationLocked();status_="Project recovery required - saved rack preserved";return false;
+        pendingProject_.swapWith(incoming);disableAutomationLocked();uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;status_="Project recovery required - saved rack preserved";return false;
     }
     automationLanes_=project.lanes;pendingProject_.reset();refreshAutomationLocked();
     width.store(project.width);height.store(project.height);recalledWidth.store(project.width);recallEpoch.fetch_add(1,std::memory_order_release);
-    bypass_->setValueNotifyingHost(project.bypass?1.f:0.f);projectChanges.sendChangeMessage();return true;
+    bypass_->setValue(project.bypass?1.f:0.f);uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;projectChanges.sendChangeMessage();return true;
 }
 void Processor::setStateInformation(const void* ptr,int n){const juce::ScopedLock l(control_);applyProjectLocked(ptr,n);}
 bool Processor::needsRecovery(){const juce::ScopedLock l(control_);return pendingProject_.getSize()!=0||(runtime_&&runtime_->hasRenderFailure());}

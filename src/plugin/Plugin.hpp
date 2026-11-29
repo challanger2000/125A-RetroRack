@@ -13,6 +13,10 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     AutomationLanes automationLanes_;
     std::array<LaneParameter*,AutomationLanes::capacity> laneParameters_{};
     std::array<bool,AutomationLanes::capacity> automationNotify_{};
+    bool hostRefreshPending_=false,dirtyPending_=false; // control owner, delivered by timer
+    std::atomic<unsigned> uiEpoch_{0};
+    inline static thread_local const Processor* hostRefreshOwner_=nullptr;
+    bool currentUiEpoch(std::optional<unsigned> expected)const noexcept{return !expected||*expected==uiEpoch_.load();}
     TimedHostBlock timedBlock_;
     std::array<std::uint32_t,HostLaneBus::capacity> timedRevisions_{};
     std::atomic<bool> timedError_{false};
@@ -71,21 +75,24 @@ public:
     void setStateInformation(const void*,int) override;
     const auto& effects() const noexcept{return backend_->effects();}
     const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
-    bool snapshot(RackState& state,juce::String& status);
+    bool snapshot(RackState& state,juce::String& status,unsigned* epoch=nullptr);
+    unsigned uiEpoch()const noexcept{return uiEpoch_.load();}
+    bool isHostValueRefresh()const noexcept{return hostRefreshOwner_==this;}
+    void setEditorSize(int w,int h,unsigned expectedRecall,bool userResize);
     using Result=HostRuntime::Result;
-    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted)refreshAutomationLocked();return r;}
-    std::optional<std::size_t> automationLane(const ModuleState&,std::uint32_t);
-    bool bindAutomation(const ModuleState&,std::uint32_t);
-    juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t);
-    Result setModuleParameter(const ModuleState&,std::uint32_t,float,juce::AudioProcessorParameter* openGesture=nullptr);
-    bool chainSave(juce::MemoryBlock&);
+    template<class F> Result edit(F&& f,std::optional<unsigned> expected={},bool persistent=true){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted){refreshAutomationLocked();if(persistent)dirtyPending_=true;}return r;}
+    std::optional<std::size_t> automationLane(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
+    bool bindAutomation(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
+    juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
+    Result setModuleParameter(const ModuleState&,std::uint32_t,float,juce::AudioProcessorParameter* openGesture=nullptr,std::optional<unsigned> expected={});
+    bool chainSave(juce::MemoryBlock&,std::optional<unsigned> expected={});
     bool needsRecovery();
     bool projectRecoveryPending();
     void retryRecovery();
     juce::ChangeBroadcaster projectChanges; // async message-thread notification of completed recall
     std::atomic<int> recalledWidth{920};
     std::atomic<unsigned> recallEpoch{0};
-    bool chainLoad(const void*,std::size_t);
+    bool chainLoad(const void*,std::size_t,std::optional<unsigned> expected={});
     std::atomic<int> width{920},height{600};
 };
 }

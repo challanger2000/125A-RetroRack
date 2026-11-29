@@ -11,7 +11,7 @@ static void check(bool b,const char* why){if(!b){std::fprintf(stderr,"%s\n",why)
 struct Module final:RackModule {
     float a,b; bool failNext=false;
     explicit Module(const ModuleState& m):RackModule(m.id),a(m.parameters[0].value),b(m.parameters[1].value){}
-    bool setParameter(std::uint32_t key,float v)noexcept override{if(key==1)a=v;else if(key==2)b=v;else return false;return true;}
+    bool setParameter(std::uint32_t key,float v)noexcept override{if(key==1){if(v==8.f)return false;a=v;}else if(key==2)b=v;else return false;return true;}
     void render(QuantumStream::Block& pcm)noexcept override{if(failNext){markRenderFailure();return;}for(std::size_t i=0;i<pcm.size();i+=2){pcm[i]*=a;pcm[i+1]*=b;}}
 };
 struct Fixture final:Backend {
@@ -55,4 +55,19 @@ static void concurrentSave(bool grouped){Fixture f;HostLaneBus bus;HostRuntime h
     }
     writer.join();stop=true;audio.join();std::printf("%s: %u coherent saves, %u busy, %u impossible pairs, %u audio callbacks\n",grouped?"grouped":"sequential",saved,busy,invalid,samples.load());
     check(!failed&&saved>=100&&samples>=100&&invalid==0,"coherent save during host writes");}
-int main(int argc,char** argv){if(argc==1||std::string_view(argv[1])=="recovery")recovery();if(argc==1||std::string_view(argv[1])=="save"){concurrentSave(false);concurrentSave(true);}}
+static void bindPending(){Fixture f;HostLaneBus bus;HostRuntime h(f,48000,&bus);
+    check(h.append(0)==R::accepted,"append pending fixture");settle(h,2,2);
+    RackState s;check(h.snapshot(s),"snapshot before assignment");const auto m=s.modules[0];LaneIdentity identity{m.id,m.type,m.imageHash,1};AutomationLanes lanes;
+    check(h.parameter(m.id,1,8.f)==R::accepted,"optimistic invalid setter request");
+    check(!h.bindingSnapshotFor(identity,s),"cannot bind unconfirmed optimistic value");
+    check(!lanes.find(identity),"no lane consumed by unconfirmed request");settle(h,2,2);
+    check(h.consumeParameterFailure(),"setter rejection observed");
+    check(h.bindingSnapshotFor(identity,s)&&s.modules[0].parameters[0].value==2.f,"confirmed seed after rejection");
+    check(lanes.bind(identity,s)==0&&h.syncAutomationBindings(lanes,s)&&bus.get(0)==.25f,"host seed matches audible DSP");
+    check(bus.set(0,.5f),"host input after assignment");settle(h,4,2);
+    check(h.snapshot(s)&&s.modules[0].parameters[0].value==4.f,"bound state matches PCM");
+    LaneIdentity second{m.id,m.type,m.imageHash,2};check(h.parameter(m.id,2,6.f)==R::accepted&&!h.bindingSnapshotFor(second,s),"valid pending request also waits for confirmation");
+    settle(h,4,6);check(h.bindingSnapshotFor(second,s)&&lanes.bind(second,s)==1&&h.syncAutomationBindings(lanes,s)&&bus.get(1)==.75f,"accepted request confirmed before binding");
+    std::puts("binding pending/rejected and accepted setter: exact PCM, correct host seed, no consumed lane PASS");
+}
+int main(int argc,char** argv){if(argc==1||std::string_view(argv[1])=="binding")bindPending();if(argc==1||std::string_view(argv[1])=="recovery")recovery();if(argc==1||std::string_view(argv[1])=="save"){concurrentSave(false);concurrentSave(true);}}

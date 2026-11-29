@@ -53,6 +53,24 @@ public:
     // Structural/control snapshot for binding refresh, independent of host
     // write contention. Existing bindings retain their authoritative bus values.
     bool bindingSnapshot(RackState& state) noexcept {return session_.snapshot(state);}
+    // Do not seed an automation lane from an optimistic UI request. It can
+    // still be rejected by the original effect. The control owner serializes
+    // requests and assignments; a confirmed value cannot be invalidated by
+    // an older pending request after this comparison succeeds.
+    bool bindingSnapshotFor(const LaneIdentity& identity,RackState& state) noexcept {
+        RackState requested,confirmed;
+        if(!session_.snapshot(requested,&confirmed))return false;
+        for(std::size_t i=0;i<requested.modules.size();++i){
+            if(!AutomationLanes::matches(identity,requested.modules[i]))continue;
+            const auto& wanted=requested.modules[i].parameters;
+            const auto& actual=confirmed.modules[i].parameters;
+            for(std::size_t k=0;k<wanted.size();++k)if(wanted[k].key==identity.key){
+                if(wanted[k]!=actual[k])return false;
+                state=std::move(confirmed);return true;
+            }
+        }
+        return false;
+    }
     bool snapshot(RackState& state) noexcept {
         HostLaneBus::Batch pending{};if(hostBus_&&!hostBus_->captureDesired(pending))return false;
         if(!session_.snapshot(state))return false;

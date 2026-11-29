@@ -57,6 +57,21 @@ retro_replace_once([=[        pluginInstance->getStateInformation (destData);]=]
 [=[        pluginInstance->getStateInformation (destData);
         if (dynamic_cast<retrorack::plugin::Processor*> (pluginInstance) != nullptr && destData.isEmpty())
             return;]=])
+# Value refresh from project/route synchronization is not a user gesture.
+retro_replace_once([=[void audioProcessorChanged (AudioProcessor*, const ChangeDetails& details) override
+    {
+        int32 flags = 0;]=]
+[=[void audioProcessorChanged (AudioProcessor* processor, const ChangeDetails& details) override
+    {
+        int32 flags = 0;
+        if (auto* retro = dynamic_cast<retrorack::plugin::Processor*> (processor); retro != nullptr && audioProcessor != nullptr && retro->isHostValueRefresh())
+        {
+            for (auto id : audioProcessor->getParamIDs())
+                if (auto* view = parameters.getParameter (id))
+                    if (auto* actual = audioProcessor->getParamForVSTParamID (id))
+                        view->Vst::Parameter::setNormalized (actual->getValue());
+            flags |= Vst::kParamValuesChanged;
+        }]=])
 set(retro_generated_wrapper "${CMAKE_CURRENT_BINARY_DIR}/RetroRackPinnedVst3Wrapper.cpp")
 file(WRITE "${retro_generated_wrapper}" "${retro_source}")
 get_target_property(retro_wrapper_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)

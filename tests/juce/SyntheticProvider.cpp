@@ -21,5 +21,8 @@ public:
     std::shared_ptr<RackModule> create(const ModuleState& m,int rate)override{if(!supportsRate(rate)||!validates(m))throw std::runtime_error("invalid synthetic state");return std::make_shared<TestModule>(m);}
 };
 }
-std::unique_ptr<Backend> createBackend(){return std::make_unique<TestBackend>();}
+std::unique_ptr<Backend> createSyntheticTestBackend(){return std::make_unique<TestBackend>();}
+#if RETRO_SYNTHETIC_BACKEND
+std::unique_ptr<Backend> createBackend(){return createSyntheticTestBackend();}
+#endif
 }

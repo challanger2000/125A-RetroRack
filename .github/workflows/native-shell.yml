@@ -45,7 +45,7 @@ jobs:
         run: |
           cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e
           if ($LASTEXITCODE -ne 0) { throw 'Client configure failed' }
-          cmake --build build-shell --config Release --target RetroRackBridgeFixture RetroRackBridgeSmoke RetroRackGuiSmoke RetroRack_VST3 --parallel 2
+          cmake --build build-shell --config Release --target RetroRackBridgeFixture RetroRackBridgeSmoke RetroRackGuiSmoke RetroRackShellSmoke RetroRack_VST3 --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'Client compilation failed' }
           $fixture = @(Get-ChildItem build-shell/fixture -Recurse -File -Filter RetroRackEngine.dll)
           $test = @(Get-ChildItem build-shell -Recurse -File -Filter RetroRackBridgeSmoke.exe)
@@ -57,6 +57,10 @@ jobs:
           if ($gui.Count -ne 1) { throw 'Missing or ambiguous GUI smoke executable' }
           & $gui[0].FullName
           if ($LASTEXITCODE -ne 0) { throw 'GUI smoke failed' }
+          $shell = @(Get-ChildItem build-shell -Recurse -File -Filter RetroRackShellSmoke.exe)
+          if ($shell.Count -ne 1) { throw 'Missing or ambiguous synthetic shell smoke executable' }
+          & $shell[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic shell smoke failed' }
           $bundle = @(Get-ChildItem build-shell/RetroRack_artefacts -Recurse -Directory -Filter '125A RetroRack.vst3')
           if ($bundle.Count -ne 1) { throw 'Missing or ambiguous VST3 bundle' }
           if (@(Get-ChildItem $bundle[0].FullName -Recurse -Filter RetroRackEngine.dll).Count) { throw 'Fixture must never enter bundle' }

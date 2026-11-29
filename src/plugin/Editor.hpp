@@ -22,11 +22,12 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pri
     std::unique_ptr<juce::SliderParameterAttachment> masterAttachment_;
     juce::Label status_;
     juce::TextButton recover_{"Recover"};
-    unsigned seenRecallEpoch_=0;
+    unsigned seenRecallEpoch_=0,visibleEpoch_=0;
+    bool suppressResizeDirty_=true;
     std::vector<std::unique_ptr<Row>> rows_;
     RackState visible_;
     std::unique_ptr<juce::FileChooser> chooser_;
-    void rebuild(const RackState&);
+    void rebuild(const RackState&,unsigned epoch);
     void layoutRows();
     void timerCallback() override;
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
