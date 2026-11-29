@@ -1,0 +1,58 @@
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "HostRuntime.hpp"
+#include "Provider.hpp"
+namespace retrorack::plugin {
+class Processor final : public juce::AudioProcessor, private juce::Timer {
+    std::unique_ptr<Backend> backend_;
+    std::unique_ptr<HostRuntime> runtime_;
+    juce::CriticalSection control_;
+    QuantumStream fallback_;
+    bool ready_=false; // host must quiesce process before prepare/release
+    juce::String status_;
+    juce::AudioParameterFloat* master_=nullptr;
+    juce::AudioParameterBool* bypass_=nullptr;
+    void timerCallback() override;
+    void render(juce::AudioBuffer<float>&,bool bypassed) noexcept;
+    bool loadLocked(const void*,std::size_t);
+public:
+    Processor();
+    ~Processor() override;
+    const juce::String getName() const override {
+#if RETRO_SYNTHETIC_BACKEND
+        return "RetroRack Shell TEST ONLY";
+#else
+        return "125A RetroRack";
+#endif
+    }
+    bool acceptsMidi() const override{return false;}
+    bool producesMidi() const override{return false;}
+    bool isMidiEffect() const override{return false;}
+    double getTailLengthSeconds() const override{return 120.;} // provisional; original max tail not qualified
+    int getNumPrograms() override{return 1;}
+    int getCurrentProgram() override{return 0;}
+    void setCurrentProgram(int) override{}
+    const juce::String getProgramName(int) override{return {};}
+    void changeProgramName(int,const juce::String&) override{}
+    bool isBusesLayoutSupported(const BusesLayout& l) const override{return l.getMainInputChannelSet()==juce::AudioChannelSet::stereo()&&l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();}
+    void prepareToPlay(double,int) override;
+    void releaseResources() override;
+    void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,bypass_->get());}
+    void processBlockBypassed(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,true);}
+    juce::AudioProcessorParameter* getBypassParameter() const override{return bypass_;}
+    juce::RangedAudioParameter& masterParameter() noexcept{return *master_;}
+    bool hasEditor() const override{return true;}
+    juce::AudioProcessorEditor* createEditor() override;
+    void getStateInformation(juce::MemoryBlock&) override;
+    void setStateInformation(const void*,int) override;
+    const auto& effects() const noexcept{return backend_->effects();}
+    const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
+    bool snapshot(RackState& state,juce::String& status);
+    using Result=HostRuntime::Result;
+    template<class F> Result edit(F&& f){const juce::ScopedLock l(control_);if(!runtime_)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");return r;}
+    bool chainSave(juce::MemoryBlock&);
+    bool chainLoad(const void*,std::size_t);
+    std::atomic<int> width{920},height{600};
+};
+}
