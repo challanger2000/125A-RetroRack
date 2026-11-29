@@ -1,55 +1,75 @@
 #include "Editor.hpp"
+#include "GuiPresentation.hpp"
 #include <BinaryData.h>
 #if RETRO_EXTERNAL_BACKEND
 #include "BridgeProvider.hpp"
 #endif
 #include <map>
 namespace retrorack::plugin {
-namespace {const auto bg=juce::Colour(0xff17191c), panel=juce::Colour(0xff292d31), edge=juce::Colour(0xff454b50), text=juce::Colour(0xffd5d9db), accent=juce::Colour(0xffce5143);}
+namespace {const auto bg=juce::Colour(0xff17191c), panel=juce::Colour(0xff292d31), edge=juce::Colour(0xff454b50), text=juce::Colour(0xffe6e9eb), accent=juce::Colour(0xffce5143);
+juce::String formatted(double v,std::string_view unit,bool fixed=false){return juce::String::fromUTF8(presentation::formatValue(v,unit,fixed).c_str());}
+}
 class Editor::KnobLook final:public juce::LookAndFeel_V4 {
 public:
-    KnobLook(){setColour(juce::Slider::textBoxTextColourId,text);setColour(juce::Slider::textBoxBackgroundColourId,bg);setColour(juce::Slider::textBoxOutlineColourId,edge);setColour(juce::TextButton::buttonColourId,panel);setColour(juce::TextButton::buttonOnColourId,accent);setColour(juce::TextButton::textColourOffId,text);setColour(juce::ComboBox::backgroundColourId,bg);setColour(juce::ComboBox::outlineColourId,edge);setColour(juce::ComboBox::textColourId,text);}
+    KnobLook(){setColour(juce::Slider::textBoxTextColourId,text);setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(0xff111315));setColour(juce::Slider::textBoxOutlineColourId,edge);setColour(juce::TextButton::buttonColourId,panel);setColour(juce::TextButton::buttonOnColourId,accent);setColour(juce::TextButton::textColourOffId,text);setColour(juce::ComboBox::backgroundColourId,bg);setColour(juce::ComboBox::outlineColourId,edge);setColour(juce::ComboBox::textColourId,text);}
+    juce::Font getComboBoxFont(juce::ComboBox&) override{return juce::Font(juce::FontOptions(12.f));}
+    void drawButtonText(juce::Graphics& g,juce::TextButton& b,bool hovered,bool down) override{
+        if(b.getComponentID()!="rr-grip"){juce::LookAndFeel_V4::drawButtonText(g,b,hovered,down);return;}
+        const auto c=b.getLocalBounds().toFloat().getCentre();g.setColour(hovered?text:juce::Colour(0xffa0a8ae));
+        for(int y=-1;y<=1;++y)for(int x=0;x<2;++x)g.fillEllipse(c.x-4.f+static_cast<float>(x)*5.f,c.y-1.5f+static_cast<float>(y)*5.f,3.f,3.f);
+    }
     void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,float start,float end,juce::Slider&) override{
         auto r=juce::Rectangle<float>(static_cast<float>(x),static_cast<float>(y),static_cast<float>(w),static_cast<float>(h)).reduced(5);float d=std::min(r.getWidth(),r.getHeight());r=r.withSizeKeepingCentre(d,d);const auto c=r.getCentre();const auto rad=d*.5f;
-        g.setColour(bg);g.fillEllipse(r);g.setGradientFill(juce::ColourGradient(juce::Colour(0xff62676a),r.getX(),r.getY(),juce::Colour(0xff202326),r.getRight(),r.getBottom(),false));g.fillEllipse(r.reduced(3));g.setColour(edge);g.drawEllipse(r.reduced(2),1);
+        g.setColour(juce::Colours::black.withAlpha(.18f));g.fillEllipse(r.expanded(2.f).translated(0.f,3.f));
+        g.setColour(juce::Colours::black.withAlpha(.34f));g.fillEllipse(r.expanded(1.f).translated(0.f,2.f));
+        g.setColour(juce::Colour(0xff111315));g.fillEllipse(r);
+        auto face=r.reduced(4.f);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff747c82),face.getX(),face.getY(),juce::Colour(0xff1a1e22),face.getRight(),face.getBottom(),false));g.fillEllipse(face);
+        g.setColour(juce::Colour(0xff111417));g.drawEllipse(face,1.f);
+        auto highlight=face.reduced(2.f);juce::Path rim;rim.addCentredArc(c.x,c.y,highlight.getWidth()*.5f,highlight.getHeight()*.5f,0.f,-2.1f,-.2f,true);
+        g.setColour(juce::Colours::white.withAlpha(.24f));g.strokePath(rim,juce::PathStrokeType(1.f));
         juce::Path arc;arc.addCentredArc(c.x,c.y,rad-1,rad-1,0,start,start+(end-start)*pos,true);g.setColour(accent);g.strokePath(arc,juce::PathStrokeType(2));
         const float angle=start+(end-start)*pos;g.setColour(text);g.drawLine(c.x+std::sin(angle)*rad*.45f,c.y-std::cos(angle)*rad*.45f,c.x+std::sin(angle)*rad*.75f,c.y-std::cos(angle)*rad*.75f,2);
     }
 };
 class Editor::Row final:public juce::Component,public juce::DragAndDropTarget {
     Editor& editor_;Processor& proc_;ModuleState state_;const EffectDescription& desc_;
-    juce::TextButton handle_{"::"},collapse_{"-"},bypass_{"Bypass"},remove_{"X"};juce::ComboBox preset_;
+    juce::TextButton handle_{""},collapse_{"-"},bypass_{"Bypass"},remove_{"X"};juce::ComboBox preset_;
     struct Control {std::uint32_t key;const ParameterDescription* desc;std::unique_ptr<juce::Label> label;std::unique_ptr<juce::Slider> slider;std::unique_ptr<juce::ComboBox> choice;std::unique_ptr<juce::TextButton> trigger;};
     std::vector<Control> controls_;
     struct Handle final:juce::MouseListener {Row& row;explicit Handle(Row& r):row(r){}void mouseDrag(const juce::MouseEvent& e) override {if(e.getDistanceFromDragStart()>4&&!row.editor_.isDragAndDropActive())row.editor_.startDragging(juce::String(static_cast<juce::int64>(row.state_.id)),&row);}} drag_{*this};
 public:
     Row(Editor& ed,Processor& proc,const ModuleState& m,const EffectDescription& desc):editor_(ed),proc_(proc),state_(m),desc_(desc){
         for(auto* b:{&handle_,&collapse_,&bypass_,&remove_})addAndMakeVisible(*b);
-        handle_.addMouseListener(&drag_,false);
+        setComponentID("rr-module-"+juce::String(static_cast<juce::int64>(m.id)));
+        handle_.setComponentID("rr-grip");handle_.setTooltip("Drag to reorder effect");handle_.setMouseCursor(juce::MouseCursor::DraggingHandCursor);handle_.addMouseListener(&drag_,false);
         collapse_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.collapse(state_.id,!state_.collapsed);});};
         bypass_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.bypass(state_.id,!state_.bypass);});};
         remove_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.remove(state_.id);});};
         addAndMakeVisible(preset_);preset_.setTextWhenNothingSelected("Factory Preset");for(std::size_t i=0;i<desc_.presets.size();++i)preset_.addItem(juce::String::fromUTF8(desc_.presets[i].name.c_str()),static_cast<int>(i+1));preset_.setEnabled(!desc_.presets.empty());preset_.onChange=[this]{auto id=preset_.getSelectedId();if(id>0)proc_.edit([&](HostRuntime& h){return h.preset(state_.id,static_cast<std::size_t>(id-1));});};
         for(const auto& p:desc_.parameters){
-            Control c{};c.key=p.domain.key;c.desc=&p;c.label=std::make_unique<juce::Label>();c.label->setText(juce::String::fromUTF8(p.name.c_str()),juce::dontSendNotification);c.label->setJustificationType(juce::Justification::centred);c.label->setColour(juce::Label::textColourId,text);addAndMakeVisible(*c.label);const auto key=c.key;
-            if(p.domain.kind==ParameterKind::trigger){c.trigger=std::make_unique<juce::TextButton>("Sync");c.trigger->onClick=[this,key]{proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);});};addAndMakeVisible(*c.trigger);}
-            else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<juce::ComboBox>();for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(box->getSelectedId()-1));});};addAndMakeVisible(*box);}
-            else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,78,20);s->setRange(p.domain.minimum,p.domain.maximum,0);s->setNumDecimalPlacesToDisplay(3);s->setTextValueSuffix(p.unit.empty()?juce::String{}:" "+juce::String::fromUTF8(p.unit.c_str()));s->setDoubleClickReturnValue(true,p.domain.initial);s->onValueChange=[this,key,s]{proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(s->getValue()));});};addAndMakeVisible(*s);}
+            Control c{};c.key=p.domain.key;c.desc=&p;c.label=std::make_unique<juce::Label>();c.label->setText(juce::String::fromUTF8(p.name.c_str()),juce::dontSendNotification);c.label->setJustificationType(juce::Justification::centred);c.label->setFont(juce::Font(juce::FontOptions(13.f)));c.label->setMinimumHorizontalScale(.9f);c.label->setComponentID("rr-label-"+juce::String(static_cast<juce::int64>(p.domain.key)));c.label->setColour(juce::Label::textColourId,text);addAndMakeVisible(*c.label);const auto key=c.key;
+            if(p.domain.kind==ParameterKind::trigger){c.trigger=std::make_unique<juce::TextButton>("Sync");c.trigger->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));c.trigger->onClick=[this,key]{proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);});};addAndMakeVisible(*c.trigger);}
+            else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<juce::ComboBox>();for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(box->getSelectedId()-1));});};addAndMakeVisible(*box);}
+            else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,116,22);s->setRange(p.domain.minimum,p.domain.maximum,0);
+                const auto fixed=presentation::fractionalUnitless(p.unit,p.domain.minimum,p.domain.maximum,p.domain.step);
+                s->textFromValueFunction=[unit=p.unit,fixed](double v){return formatted(v,unit,fixed);};
+                s->valueFromTextFunction=[](const juce::String& v){return v.getDoubleValue();};s->updateText();s->setDoubleClickReturnValue(true,p.domain.initial);s->onValueChange=[this,key,s]{proc_.edit([&](HostRuntime& h){return h.parameter(state_.id,key,static_cast<float>(s->getValue()));});};addAndMakeVisible(*s);}
             controls_.push_back(std::move(c));
         }
         sync(m);
     }
     ~Row() override {handle_.removeMouseListener(&drag_);}
     std::uint64_t id()const{return state_.id;}
-    int wantedHeight(int w)const {const int columns=std::max(1,(w-20)/106);return state_.collapsed?43:48+static_cast<int>((controls_.size()+static_cast<std::size_t>(columns)-1)/static_cast<std::size_t>(columns))*100;}
+    int wantedHeight(int)const {constexpr auto columns=static_cast<std::size_t>(presentation::columns);return state_.collapsed?43:48+static_cast<int>((controls_.size()+columns-1)/columns)*presentation::cellHeight;}
     void sync(const ModuleState& m){
         state_=m;collapse_.setButtonText(m.collapsed?"+":"-");bypass_.setToggleState(m.bypass,juce::dontSendNotification);
         int matched=0;for(std::size_t i=0;i<desc_.presets.size();++i)if(desc_.presets[i].values==m.parameters){matched=static_cast<int>(i+1);break;}
         preset_.setTextWhenNothingSelected(desc_.presets.empty()?"No Factory Presets":"Custom / Factory Preset");preset_.setSelectedId(matched,juce::dontSendNotification);
-        for(auto& c:controls_){c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice)c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);}}repaint();
+        for(auto& c:controls_){c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
     }
-    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);g.setColour(panel);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,getWidth()-345),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
-    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);preset_.setBounds(head.removeFromRight(174));if(state_.collapsed)return;const int columns=std::max(1,(getWidth()-20)/106);const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*100,cell,98).reduced(3);c.label->setBounds(area.removeFromTop(20));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),25));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}
+    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);g.setColour(panel);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,getWidth()-345),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
+    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);preset_.setBounds(head.removeFromRight(174));if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(34));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),28));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}
     bool isInterestedInDragSource(const SourceDetails& d)override{return d.description.toString().getLargeIntValue()>0;}
     void itemDropped(const SourceDetails& d)override{const auto id=static_cast<std::uint64_t>(d.description.toString().getLargeIntValue());for(std::size_t i=0;i<editor_.rows_.size();++i)if(editor_.rows_[i].get()==this){proc_.edit([&](HostRuntime& h){return h.reorder(id,i);});break;}}
 };
@@ -60,20 +80,43 @@ Editor::Editor(Processor& p):AudioProcessorEditor(p),proc_(p),look_(std::make_un
 #else
     logo_=juce::Drawable::createFromImageData(BinaryData::RetroRackLogo_svg,BinaryData::RetroRackLogo_svgSize);
 #endif
-    addAndMakeVisible(viewport_);viewport_.setViewedComponent(&list_,false);viewport_.setScrollBarsShown(true,false);list_.addAndMakeVisible(add_);add_.onClick=[this]{addMenu();};addAndMakeVisible(save_);addAndMakeVisible(load_);save_.onClick=[this]{chooseFile(true);};load_.onClick=[this]{chooseFile(false);};
-    addAndMakeVisible(master_);master_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);master_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,66,20);master_.setTextValueSuffix("%");master_.setDoubleClickReturnValue(true,100);masterAttachment_=std::make_unique<juce::SliderParameterAttachment>(proc_.masterParameter(),master_);
-    addAndMakeVisible(status_);status_.setColour(juce::Label::textColourId,text);status_.setJustificationType(juce::Justification::centredLeft);
-    const auto w=proc_.width.load(),h=proc_.height.load();setResizable(true,true);setResizeLimits(740,320,1400,1100);setSize(w,h);timerCallback();startTimerHz(20);
+    content_.setComponentID("rr-canvas");content_.setSize(presentation::baseWidth,presentation::baseHeight);addAndMakeVisible(content_);
+    content_.addAndMakeVisible(viewport_);viewport_.setComponentID("rr-viewport");viewport_.setViewedComponent(&list_,false);viewport_.setScrollBarsShown(true,false);list_.addAndMakeVisible(add_);add_.onClick=[this]{addMenu();};content_.addAndMakeVisible(save_);content_.addAndMakeVisible(load_);save_.onClick=[this]{chooseFile(true);};load_.onClick=[this]{chooseFile(false);};
+    content_.addAndMakeVisible(master_);master_.setComponentID("rr-master");master_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);master_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,96,22);master_.setDoubleClickReturnValue(true,100);masterAttachment_=std::make_unique<juce::SliderParameterAttachment>(proc_.masterParameter(),master_);master_.setTextValueSuffix({});master_.textFromValueFunction=[](double v){return formatted(v,"%");};master_.valueFromTextFunction=[](const juce::String& v){return v.getDoubleValue();};master_.updateText();
+    content_.addAndMakeVisible(status_);status_.setColour(juce::Label::textColourId,text);status_.setJustificationType(juce::Justification::centredLeft);
+    // Width from the old v0.1.0 state is authoritative for migrating free-form
+    // rectangles to the fixed canvas. Capture it before any size callback.
+    const auto w=juce::jlimit(presentation::minWidth,presentation::maxWidth,proc_.width.load());
+    setResizable(true,true);setResizeLimits(presentation::minWidth,presentation::scaledHeight(presentation::minWidth),presentation::maxWidth,presentation::scaledHeight(presentation::maxWidth));
+    if(auto* c=getConstrainer())c->setFixedAspectRatio(static_cast<double>(presentation::baseWidth)/presentation::baseHeight);
+    setSize(w,presentation::scaledHeight(w));timerCallback();startTimerHz(20);
 }
 Editor::~Editor(){stopTimer();chooser_.reset();masterAttachment_.reset();rows_.clear();viewport_.setViewedComponent(nullptr,false);setLookAndFeel(nullptr);}
-void Editor::paint(juce::Graphics& g){g.fillAll(bg);g.setColour(panel);g.fillRect(0,0,getWidth(),83);g.setColour(edge);g.drawHorizontalLine(83,0,static_cast<float>(getWidth()));if(logo_)logo_->drawWithin(g,juce::Rectangle<float>(10,8,105,63),juce::RectanglePlacement::centred,1);g.setColour(text);g.setFont(juce::FontOptions(25.f,juce::Font::bold));g.drawText("RETRORACK",126,10,220,32,juce::Justification::centredLeft);g.setFont(juce::FontOptions(12.f));
+void Editor::paint(juce::Graphics& g){g.fillAll(bg);}
+void Editor::paintCanvas(juce::Graphics& g){
+    constexpr int w=presentation::baseWidth;
+    g.fillAll(bg);g.setColour(panel);g.fillRect(0,0,w,presentation::headerHeight);g.setColour(edge);g.drawHorizontalLine(presentation::headerHeight,0.f,static_cast<float>(w));
+    if(logo_)logo_->drawWithin(g,juce::Rectangle<float>(14,10,110,84),juce::RectanglePlacement::centred,1);
+    g.setColour(text);g.setFont(juce::FontOptions(27.f,juce::Font::bold));g.drawText("RETRORACK",w/2-220,8,440,34,juce::Justification::centred);
+    g.setFont(juce::FontOptions(13.f));
 #if RETRO_SYNTHETIC_BACKEND
-    g.drawText("SYNTHETIC TEST ONLY",127,43,220,20,juce::Justification::centredLeft);
+    g.drawText("SYNTHETIC TEST ONLY",w/2-180,43,360,18,juce::Justification::centred);
 #else
-    g.drawText("Original E-MU effects",127,43,220,20,juce::Justification::centredLeft);
+    g.drawText("Original E-MU Effects",w/2-180,43,360,18,juce::Justification::centred);
 #endif
-    g.drawText("MASTER MIX",getWidth()-116,3,106,16,juce::Justification::centred);}
-void Editor::resized(){proc_.width.store(getWidth());proc_.height.store(getHeight());master_.setBounds(getWidth()-110,18,100,63);save_.setBounds(getWidth()-344,29,106,29);load_.setBounds(getWidth()-230,29,106,29);status_.setBounds(9,getHeight()-26,getWidth()-18,24);viewport_.setBounds(7,90,getWidth()-14,getHeight()-120);layoutRows();}
+    g.drawText("MASTER MIX",w-126,7,116,18,juce::Justification::centred);
+}
+void Editor::resized(){
+    proc_.width.store(getWidth());proc_.height.store(getHeight());
+    constexpr int w=presentation::baseWidth,h=presentation::baseHeight;
+    const auto scale=std::min(static_cast<float>(getWidth())/static_cast<float>(w),static_cast<float>(getHeight())/static_cast<float>(h));
+    if(scale<=0.f)return;
+    const auto dx=(static_cast<float>(getWidth())-w*scale)*.5f,dy=(static_cast<float>(getHeight())-h*scale)*.5f;
+    content_.setTransform(juce::AffineTransform::scale(scale).translated(dx,dy));
+    // All bounds are logical. Host zoom only changes the ancestor transform.
+    master_.setBounds(w-120,25,108,76);save_.setBounds(w/2-110,68,106,28);load_.setBounds(w/2+4,68,106,28);
+    status_.setBounds(9,h-26,w-18,24);viewport_.setBounds(7,presentation::headerHeight+7,w-14,h-presentation::headerHeight-37);layoutRows();
+}
 void Editor::layoutRows(){int y=0;const int w=std::max(1,viewport_.getWidth()-viewport_.getScrollBarThickness()-2);for(auto& row:rows_){int h=row->wantedHeight(w);row->setBounds(0,y,w,h);y+=h+5;}add_.setBounds(0,y,w,33);list_.setSize(w,y+38);}
 void Editor::rebuild(const RackState& s){rows_.clear();for(auto& m:s.modules)if(const auto* d=proc_.description(m)){auto row=std::make_unique<Row>(*this,proc_,m,*d);list_.addAndMakeVisible(*row);rows_.push_back(std::move(row));}layoutRows();}
 void Editor::timerCallback(){RackState s;juce::String msg;if(!proc_.snapshot(s,msg))return;bool topology=s.modules.size()!=visible_.modules.size();if(!topology)for(std::size_t i=0;i<s.modules.size();++i)if(s.modules[i].id!=visible_.modules[i].id||s.modules[i].type!=visible_.modules[i].type||s.modules[i].imageHash!=visible_.modules[i].imageHash){topology=true;break;}if(topology)rebuild(s);else{bool layout=false;for(std::size_t i=0;i<rows_.size();++i){layout|=s.modules[i].collapsed!=visible_.modules[i].collapsed;rows_[i]->sync(s.modules[i]);}if(layout)layoutRows();}status_.setText(msg.isEmpty()?juce::String(static_cast<int>(s.modules.size()))+" active modules":msg,juce::dontSendNotification);visible_=std::move(s);}

@@ -4,7 +4,15 @@ namespace retrorack::plugin {
 class Editor final : public juce::AudioProcessorEditor, private juce::Timer, public juce::DragAndDropContainer {
     class KnobLook;
     class Row;
+    class Canvas final : public juce::Component {
+        Editor& owner_;
+    public:
+        explicit Canvas(Editor& owner):owner_(owner){}
+        void paint(juce::Graphics& g) override {owner_.paintCanvas(g);}
+    };
     Processor& proc_;
+    Canvas content_{*this};
+    void paintCanvas(juce::Graphics&);
     std::unique_ptr<KnobLook> look_;
     std::unique_ptr<juce::Drawable> logo_;
     juce::Component list_;

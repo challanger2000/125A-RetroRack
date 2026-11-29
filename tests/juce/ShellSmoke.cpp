@@ -1,4 +1,5 @@
 #include "Plugin.hpp"
+#include "GuiPresentation.hpp"
 #include <cstdio>
 #include <cstdlib>
 using namespace retrorack;
@@ -24,8 +25,8 @@ int main(){
     auto bad=project;static_cast<unsigned char*>(bad.getData())[bad.getSize()-1]^=1;fresh.setStateInformation(bad.getData(),static_cast<int>(bad.getSize()));check(fresh.masterParameter().getValue()==1,"corrupt state rollback");
     for(double rate:{44100.,48000.,96000.}){fresh.releaseResources();fresh.prepareToPlay(rate,192);fill(b);fresh.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,3,-6);}
     fresh.releaseResources();fresh.prepareToPlay(88200,192);fill(b);fresh.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,1,-2);
-    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1000&&editor->getHeight()==710,"editor restored dimensions");editor->setSize(1200,850);check(editor->getWidth()==1200&&fresh.width.load()==1200,"editor resize");}
-    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1200&&editor->getHeight()==850,"editor reopen");}
+    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1000&&editor->getHeight()==retrorack::plugin::presentation::scaledHeight(1000),"editor restored dimensions");editor->setSize(1200,retrorack::plugin::presentation::scaledHeight(1200));check(editor->getWidth()==1200&&fresh.width.load()==1200,"editor resize");}
+    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1200&&editor->getHeight()==retrorack::plugin::presentation::scaledHeight(1200),"editor reopen");}
     fresh.releaseResources();
     std::puts("SYNTHETIC_SHELL_SMOKE_PASS: master/bypass/state, original-value request, lifecycle, exact PCM, editor create/resize/reopen; NOT original DSP or VST3 host validation");
 }

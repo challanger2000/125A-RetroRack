@@ -1,7 +1,8 @@
 #include "Plugin.hpp"
 #include "Editor.hpp"
 namespace retrorack::plugin {
-Processor::Processor():AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true).withOutput("Output",juce::AudioChannelSet::stereo(),true)),backend_(createBackend()),runtime_(std::make_unique<HostRuntime>(*backend_,48000)){
+Processor::Processor():Processor(createBackend()){}
+Processor::Processor(std::unique_ptr<Backend> backend):AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true).withOutput("Output",juce::AudioChannelSet::stereo(),true)),backend_(std::move(backend)),runtime_(std::make_unique<HostRuntime>(*backend_,48000)){
     master_=new juce::AudioParameterFloat(juce::ParameterID{"master_mix",1},"Master Mix",juce::NormalisableRange<float>(0,100),100,juce::AudioParameterFloatAttributes().withLabel("%"));
     addParameter(master_);
     bypass_=new juce::AudioParameterBool(juce::ParameterID{"host_bypass",1},"Host Bypass",false);

@@ -18,6 +18,7 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     bool loadLocked(const void*,std::size_t);
 public:
     Processor();
+    explicit Processor(std::unique_ptr<Backend> backend);
     ~Processor() override;
     const juce::String getName() const override {
 #if RETRO_SYNTHETIC_BACKEND
