@@ -1,4 +1,5 @@
 #include "HostRuntime.hpp"
+#include "ProjectState.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
@@ -98,6 +99,24 @@ int main(){
     auto duplicate=wide.resolveAutomation(1,100);check(duplicate.has_value(),"same-type target");
     check(wide.reorder(1,11)==R::accepted,"same-type reorder");send(wide,*duplicate->point(1));settled(wide,8+expected,-2+expected+7);
     check(wide.snapshot(state)&&state.modules.back().id==1&&state.modules.back().parameters[0].value==8&&state.modules.front().parameters[0].value==2,"same-type route after reorder");
+    // Durable host lane -> exact resource binding -> real audio core, before
+    // and after fresh project recall. No dependence on visual rack order.
+    HostRuntime laneHost(f,48000);check(laneHost.append(0)==R::accepted&&laneHost.append(1)==R::accepted,"lane host append");
+    check(laneHost.snapshot(state),"lane host snapshot");const auto& module=state.modules[0];
+    LaneIdentity identity{module.id,module.type,module.imageHash,5};AutomationLanes lanes;
+    check(lanes.bind(identity,state)==0,"durable host lane 0");
+    auto route=laneHost.resolveAutomation(lanes.lanes()[0].identity);check(route.has_value(),"exact persisted target");
+    send(laneHost,*route->point(.5));settled(laneHost,13,-11);
+    check(laneHost.reorder(1,1)==R::accepted,"lane reorder");settled(laneHost,21,-3);
+    check(laneHost.save(bytes),"save lane host");std::vector<std::uint8_t> project;
+    check(ProjectCodec::encode(920,600,false,bytes,lanes,project),"save project with lane");
+    ProjectState recalled;check(ProjectCodec::decode(project,recalled),"recall lane project");
+    HostRuntime newHost(f,48000);check(newHost.restore(recalled.rackBytes)==R::accepted,"restore lane host");settled(newHost,21,-3);
+    auto recalledRoute=newHost.resolveAutomation(recalled.lanes.lanes()[0].identity);check(recalledRoute.has_value(),"resolve recalled lane");
+    send(newHost,*recalledRoute->point(.25));settled(newHost,11,-1);
+    auto wrongIdentity=identity;wrongIdentity.imageHash[0]^=1;check(!newHost.resolveAutomation(wrongIdentity),"host refuses wrong binary identity");
+    check(newHost.remove(identity.moduleId)==R::accepted&&newHost.snapshot(state),"remove lane target");
+    recalled.lanes.retireMissing(state);check(recalled.lanes.lanes()[0].status==AutomationLanes::Status::retired&&!newHost.resolveAutomation(identity),"deleted lane cannot resolve");
     std::printf("%u checks passed: module automation PCM, recall, identity and capacity\n",checks);
     return 0;
 }

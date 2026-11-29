@@ -1,6 +1,7 @@
 #pragma once
 #include "Backend.hpp"
 #include "RackStream.hpp"
+#include "AutomationLanes.hpp"
 #include <stdexcept>
 namespace retrorack {
 // No host/GUI dependency. One serialized control owner, one audio owner;
@@ -87,6 +88,12 @@ public:
                 return AutomationBinding{*target,p.domain};
         }
         return {};
+    }
+    // Re-resolve a persisted host lane only when its exact resource identity
+    // is still present. A numeric module ID alone is insufficient on recall.
+    std::optional<AutomationBinding> resolveAutomation(const LaneIdentity& id) noexcept {
+        if(!AutomationLanes::present(id,session_.state()))return {};
+        return resolveAutomation(id.moduleId,id.key);
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.
