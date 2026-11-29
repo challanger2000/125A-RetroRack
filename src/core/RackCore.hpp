@@ -18,6 +18,8 @@ public:
     RackModule(const RackModule&) = delete;
     RackModule& operator=(const RackModule&) = delete;
     std::uint64_t id() const noexcept { return id_; }
+    // Audio-owner only. Adapter must validate type, range and key, and notify DSP.
+    virtual bool setParameter(std::uint32_t, float) noexcept { return false; }
     void process(QuantumStream::Block& block, bool bypass) noexcept {
         const auto dry = block;
         render(block); // state stays warm even at zero wet
@@ -48,6 +50,12 @@ struct RackGraph {
     float masterWet = 1.0f;
     std::uint64_t generation = 0; // assigned by submit
 };
+
+// A control point belongs to an exact graph generation and module identity.
+// Host wrappers must map incoming events and retain future-generation points
+// until that generation is activated; this core does not enqueue or replay them.
+struct ControlPoint { std::uint64_t generation, moduleId; std::uint32_t key; float value; };
+struct ControlReport { std::size_t accepted{}, rejected{}; bool overBudget{}; };
 
 // One serialized control producer and one audio consumer. Control calls
 // submit/collect; audio calls renderQuantum. Stop both before destruction.
@@ -84,7 +92,8 @@ public:
     void collect() noexcept { delete retired_.exchange(nullptr, std::memory_order_acq_rel); }
     std::uint64_t lastSubmitted() const noexcept { return lastSubmitted_; } // control only
     std::uint64_t activated() const noexcept { return activated_.load(std::memory_order_acquire); }
-    void renderQuantum(QuantumStream::Block& block) noexcept {
+    static constexpr std::size_t maxControlPoints = 4096;
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
         if (staged_) {
@@ -96,6 +105,22 @@ public:
                     staged_ = next;
                     fade = Fade::out;
                 } else activate(next);
+            }
+        }
+        ControlReport report;
+        if (controls.size() > maxControlPoints) {
+            report.rejected = controls.size(); report.overBudget = true;
+        } else {
+            for (const auto& c : controls) {
+                bool accepted = false;
+                if (c.generation == active_->generation && std::isfinite(c.value)) {
+                    for (const auto& entry : active_->entries) {
+                        if (entry.module->id() != c.moduleId) continue;
+                        accepted = entry.module->setParameter(c.key, c.value);
+                        break;
+                    }
+                }
+                if (accepted) ++report.accepted; else ++report.rejected;
             }
         }
         const auto dry = block;
@@ -114,6 +139,7 @@ public:
         }
         masterWet_ = target;
         rendered_ = true;
+        return report;
     }
 private:
     static_assert(std::atomic<RackGraph*>::is_always_lock_free);
