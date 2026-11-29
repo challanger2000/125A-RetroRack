@@ -24,7 +24,7 @@ static bool all(const QuantumStream::Block& b,float x) { for(auto s:b) if(s!=x)r
 int main() {
     RackCore r;
     check(all(run(r),1),"empty identity");
-    auto a=std::make_shared<TestModule>(1,2,0), b=std::make_shared<TestModule>(2,1,3);
+    auto a=std::make_shared<TestModule>(1,2.f,0.f), b=std::make_shared<TestModule>(2,1.f,3.f);
     submit(r,graph({{a},{b}}));
     check(all(run(r),1) && r.activated()==0,"initial fade out");
     auto first=run(r); check(first[0]==1+4.0f/64 && first[126]==5 && r.activated()==1,"serial order A B");
@@ -36,7 +36,7 @@ int main() {
     auto duplicate=graph({{a},{a}}); check(r.submit(duplicate)==RackCore::Submit::invalid && duplicate,"duplicate ID");
     auto invalid=graph({{a}},std::numeric_limits<float>::quiet_NaN()); check(r.submit(invalid)==RackCore::Submit::invalid && invalid,"NaN mix");
     auto oversized=std::make_unique<RackGraph>();
-    for (unsigned i=0;i<65;++i) oversized->entries.push_back({std::make_shared<TestModule>(1000+i,1,0)});
+    for (unsigned i=0;i<65;++i) oversized->entries.push_back({std::make_shared<TestModule>(1000+i,1.f,0.f)});
     check(r.submit(oversized)==RackCore::Submit::invalid && oversized,"resource cap");
     auto missing=graph({{nullptr}}); check(r.submit(missing)==RackCore::Submit::invalid,"null module");
     check(all(run(r),8),"invalid graph rollback");
@@ -52,7 +52,7 @@ int main() {
     r.collect();
     auto longGraph=std::make_unique<RackGraph>();
     std::vector<std::shared_ptr<TestModule>> modules;
-    for (unsigned i=0;i<12;++i) { modules.push_back(std::make_shared<TestModule>(100+i,1,1)); longGraph->entries.push_back({modules.back()}); }
+    for (unsigned i=0;i<12;++i) { modules.push_back(std::make_shared<TestModule>(100+i,1.f,1.f)); longGraph->entries.push_back({modules.back()}); }
     submit(r,std::move(longGraph)); check(run(r)[126]==1,"long chain fade out");
     check(run(r)[126]==13,"12 distinct instances");
     for(auto& m:modules) check(m->calls==1,"each instance rendered once");
@@ -65,7 +65,7 @@ int main() {
     std::atomic<int> destroyed{0}; std::atomic<bool> stop{false}; RackCore concurrent;
     std::thread audio([&]{ while(!stop.load(std::memory_order_acquire)) { auto out=run(concurrent); for (std::size_t j=0;j<out.size();j+=2) check(out[j]>=1 && out[j]<=2 && out[j]==out[j+1],"invalid transition PCM"); } });
     for(unsigned i=0;i<10000;++i) {
-        auto next=graph({{std::make_shared<TestModule>(i+1,1,i%2,&destroyed)}});
+        auto next=graph({{std::make_shared<TestModule>(i+1,1.f,static_cast<float>(i%2),&destroyed)}});
         while(concurrent.submit(next)==RackCore::Submit::busy){ concurrent.collect(); std::this_thread::yield(); }
         concurrent.collect();
     }
@@ -73,7 +73,7 @@ int main() {
     stop.store(true,std::memory_order_release); audio.join(); concurrent.collect();
     check(destroyed.load()>=9998 && destroyed.load()<=10000,"retirement progress");
     RackCore startup;
-    auto sa=std::make_shared<TestModule>(1,2,0), sb=std::make_shared<TestModule>(2,1,3);
+    auto sa=std::make_shared<TestModule>(1,2.f,0.f), sb=std::make_shared<TestModule>(2,1.f,3.f);
     auto direct=graph({{sa}}); submit(startup,std::move(direct));
     check(all(run(startup),2) && startup.activated()==1,"first callback no topology fade");
     startup.collect();
