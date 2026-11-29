@@ -1,5 +1,8 @@
 #include "Editor.hpp"
 #include <BinaryData.h>
+#if RETRO_EXTERNAL_BACKEND
+#include "BridgeProvider.hpp"
+#endif
 #include <map>
 namespace retrorack::plugin {
 namespace {const auto bg=juce::Colour(0xff17191c), panel=juce::Colour(0xff292d31), edge=juce::Colour(0xff454b50), text=juce::Colour(0xffd5d9db), accent=juce::Colour(0xffce5143);}
@@ -51,7 +54,12 @@ public:
     void itemDropped(const SourceDetails& d)override{const auto id=static_cast<std::uint64_t>(d.description.toString().getLargeIntValue());for(std::size_t i=0;i<editor_.rows_.size();++i)if(editor_.rows_[i].get()==this){proc_.edit([&](HostRuntime& h){return h.reorder(id,i);});break;}}
 };
 Editor::Editor(Processor& p):AudioProcessorEditor(p),proc_(p),look_(std::make_unique<KnobLook>()){
-    setLookAndFeel(look_.get());logo_=juce::Drawable::createFromImageData(BinaryData::RetroRackLogo_svg,BinaryData::RetroRackLogo_svgSize);
+    setLookAndFeel(look_.get());
+#if RETRO_EXTERNAL_BACKEND
+    try {const auto path=resourceDirectory()/L"125A_Logo_Master_FINAL.svg";juce::File file(juce::String(path.c_str()));if(file.existsAsFile()&&file.getSize()==30602)logo_=juce::Drawable::createFromSVGFile(file);}catch(...){}
+#else
+    logo_=juce::Drawable::createFromImageData(BinaryData::RetroRackLogo_svg,BinaryData::RetroRackLogo_svgSize);
+#endif
     addAndMakeVisible(viewport_);viewport_.setViewedComponent(&list_,false);viewport_.setScrollBarsShown(true,false);list_.addAndMakeVisible(add_);add_.onClick=[this]{addMenu();};addAndMakeVisible(save_);addAndMakeVisible(load_);save_.onClick=[this]{chooseFile(true);};load_.onClick=[this]{chooseFile(false);};
     addAndMakeVisible(master_);master_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);master_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,66,20);master_.setTextValueSuffix("%");master_.setDoubleClickReturnValue(true,100);masterAttachment_=std::make_unique<juce::SliderParameterAttachment>(proc_.masterParameter(),master_);
     addAndMakeVisible(status_);status_.setColour(juce::Label::textColourId,text);status_.setJustificationType(juce::Justification::centredLeft);

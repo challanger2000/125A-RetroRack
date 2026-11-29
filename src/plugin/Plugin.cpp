@@ -23,7 +23,7 @@ void Processor::render(juce::AudioBuffer<float>& b,bool bypassed) noexcept{
     if(ready_&&runtime_){runtime_->process(l,r,n,bpm,bypassed,master_->get()/100.f);return;}
     QuantumStream::Block scratch{};for(std::size_t offset=0;offset<n;){auto count=std::min(n-offset,QuantumStream::frames);for(std::size_t i=0;i<count;++i){scratch[i*2]=l[offset+i];scratch[i*2+1]=r[offset+i];}fallback_.process(std::span(scratch).first(count*2),[](QuantumStream::Block&)noexcept{});for(std::size_t i=0;i<count;++i){l[offset+i]=scratch[2*i];r[offset+i]=scratch[2*i+1];}offset+=count;}
 }
-bool Processor::snapshot(RackState& s,juce::String& status){const juce::ScopedLock l(control_);status=status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->get()/100.f;return true;}
+bool Processor::snapshot(RackState& s,juce::String& status){const juce::ScopedLock l(control_);status=status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->get()/100.f;return true;}
 bool Processor::chainSave(juce::MemoryBlock& dest){const juce::ScopedLock l(control_);std::vector<std::uint8_t> bytes;if(!runtime_||!runtime_->save(bytes,master_->get()/100.f))return false;dest.replaceAll(bytes.data(),bytes.size());return true;}
 bool Processor::loadLocked(const void* ptr,std::size_t n){
     if(!ptr||!n||n>65536||!runtime_)return false;

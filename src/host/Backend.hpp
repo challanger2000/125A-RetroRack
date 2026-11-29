@@ -25,6 +25,7 @@ public:
     virtual const std::vector<EffectDescription>& effects()const noexcept=0;
     virtual std::shared_ptr<RackModule> create(const ModuleState&,int rate)=0; // control owner only
     virtual bool supportsRate(int rate) const noexcept=0;
+    virtual const char* diagnostic() const noexcept {return "";}
     const EffectDescription* find(const ModuleState& m)const noexcept {for(const auto& e:effects())if(e.type==m.type&&e.imageHash==m.imageHash)return &e;return nullptr;}
     bool validates(const ModuleState& m)const noexcept {const auto* e=find(m);return e&&e->matches(m);}
 };

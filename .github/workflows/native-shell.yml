@@ -31,7 +31,7 @@ jobs:
           ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
           path: deps/JUCE
           persist-credentials: false
-      - name: Build and execute portable core tests on native Windows
+      - name: Native core tests
         shell: pwsh
         run: |
           cmake -S . -B build-core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
@@ -40,18 +40,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Core compilation failed' }
           ctest --test-dir build-core -C Release --output-on-failure --no-tests=error
           if ($LASTEXITCODE -ne 0) { throw 'Core test failed' }
-      - name: Build asset-free JUCE VST3 and processor/editor smoke
+      - name: Compile external-engine client and isolated synthetic fixture
         shell: pwsh
         run: |
-          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_SYNTHETIC_BACKEND=ON
-          if ($LASTEXITCODE -ne 0) { throw 'Shell configure failed' }
-          cmake --build build-shell --config Release --target RetroRack_VST3 RetroRackShellSmoke --parallel 2
-          if ($LASTEXITCODE -ne 0) { throw 'Shell compilation failed' }
-          $exe = @(Get-ChildItem build-shell -Recurse -File -Filter 'RetroRackShellSmoke.exe')
-          if ($exe.Count -eq 0) { $exe = @(Get-ChildItem build-shell -Recurse -File -Filter 'RetroRack Shell Smoke.exe') }
-          if ($exe.Count -ne 1) { throw 'Missing or ambiguous smoke executable' }
-          & $exe[0].FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Shell smoke failed' }
-          $bundle = @(Get-ChildItem build-shell -Recurse -Directory -Filter 'RetroRack Shell TEST ONLY.vst3')
-          if ($bundle.Count -ne 1) { throw 'Synthetic VST3 bundle missing or ambiguous' }
-          Write-Host 'ASSET_FREE_NATIVE_SHELL_PASS; NO ORIGINAL DSP, NO RELEASE APPROVAL'
+          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e
+          if ($LASTEXITCODE -ne 0) { throw 'Client configure failed' }
+          cmake --build build-shell --config Release --target RetroRackBridgeFixture RetroRackBridgeSmoke RetroRack_VST3 --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Client compilation failed' }
+          $fixture = @(Get-ChildItem build-shell/fixture -Recurse -File -Filter RetroRackEngine.dll)
+          $test = @(Get-ChildItem build-shell -Recurse -File -Filter RetroRackBridgeSmoke.exe)
+          if ($fixture.Count -ne 1 -or $test.Count -ne 1) { throw 'Missing or ambiguous bridge fixture' }
+          $sha = (Get-FileHash $fixture[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          & $test[0].FullName $fixture[0].DirectoryName $sha
+          if ($LASTEXITCODE -ne 0) { throw 'Bridge smoke failed' }
+          $bundle = @(Get-ChildItem build-shell/RetroRack_artefacts -Recurse -Directory -Filter '125A RetroRack.vst3')
+          if ($bundle.Count -ne 1) { throw 'Missing or ambiguous VST3 bundle' }
+          if (@(Get-ChildItem $bundle[0].FullName -Recurse -Filter RetroRackEngine.dll).Count) { throw 'Fixture must never enter bundle' }
+          New-Item -ItemType Directory -Path stage -Force | Out-Null
+          Copy-Item -LiteralPath $bundle[0].FullName -Destination stage -Recurse
+          Get-ChildItem stage -Recurse -File | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
+          Write-Host 'EXTERNAL_CLIENT_BUILD_PASS; NO PRIVATE ENGINE OR ORIGINAL DSP IN PUBLIC ARTIFACT'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RetroRack-Windows-x64-CLIENT-ONLY
+          path: stage/
+          if-no-files-found: error
+          retention-days: 7
