@@ -10,6 +10,7 @@
 #include <vector>
 
 namespace retrorack {
+inline constexpr std::size_t rackCapacity=12;
 // Single-writer/single-reader triple buffer: the writer owns one slot, the
 // reader owns another; the atomic exchange transfers the third. A reader
 // never spins, never reads a slot the writer can mutate, and must finish
@@ -23,7 +24,7 @@ struct ModuleValues {
 };
 struct RackValues {
     std::size_t count{};
-    std::array<ModuleValues,64> modules{};
+    std::array<ModuleValues,rackCapacity> modules{};
 };
 class ValueMailbox final {
     static constexpr unsigned dirty = 4, mask = 3;
@@ -173,7 +174,7 @@ class RackCore final {
 public:
     // Provisional engineering capacity: twelve heavy modules measured locally.
     // Not a native DAW realtime guarantee. Codec retains legacy larger states.
-    static constexpr std::size_t maxModules = 12;
+    static constexpr std::size_t maxModules = rackCapacity;
     static constexpr unsigned retirementCapacity=8;
     RackCore() : active_(new RackGraph) {}
     ~RackCore() { collect();delete active_; delete pending_.load(); delete staged_; }
