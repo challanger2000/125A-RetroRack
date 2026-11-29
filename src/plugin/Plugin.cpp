@@ -167,7 +167,7 @@ bool Processor::loadLocked(const void* ptr,std::size_t n){
     if(!ptr||!n||n>65536||!runtime_)return false;
     auto bytes=std::span(static_cast<const std::uint8_t*>(ptr),n);RackState candidate;
     if(!RackStateCodec::decode(bytes,[this](const ModuleState& m){return backend_->validates(m);},candidate)||runtime_->restore(bytes)!=Result::accepted){status_="Chain rejected; previous rack preserved";return false;}
-    master_->setValue(candidate.masterWet);hostRefreshPending_=true;status_.clear();return true;
+    static_cast<juce::AudioProcessorParameter*>(master_)->setValue(candidate.masterWet);hostRefreshPending_=true;status_.clear();return true;
 }
 bool Processor::chainLoad(const void* ptr,std::size_t n,std::optional<unsigned> expected){const juce::ScopedLock l(control_);
     if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0||!loadLocked(ptr,n))return false;
@@ -191,7 +191,7 @@ bool Processor::applyProjectLocked(const void* ptr,int n){
     }
     automationLanes_=project.lanes;pendingProject_.reset();refreshAutomationLocked();
     width.store(project.width);height.store(project.height);recalledWidth.store(project.width);recallEpoch.fetch_add(1,std::memory_order_release);
-    bypass_->setValue(project.bypass?1.f:0.f);uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;projectChanges.sendChangeMessage();return true;
+    static_cast<juce::AudioProcessorParameter*>(bypass_)->setValue(project.bypass?1.f:0.f);uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;projectChanges.sendChangeMessage();return true;
 }
 void Processor::setStateInformation(const void* ptr,int n){const juce::ScopedLock l(control_);applyProjectLocked(ptr,n);}
 bool Processor::needsRecovery(){const juce::ScopedLock l(control_);return pendingProject_.getSize()!=0||(runtime_&&runtime_->hasRenderFailure());}
