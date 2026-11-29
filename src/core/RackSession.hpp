@@ -18,6 +18,15 @@ public:
     const RackState& state() const noexcept { return state_; }
     std::uint64_t generation() const noexcept { return generation_; }
     bool active() const noexcept { return core_.activated() == generation_; }
+    // Serialized control owner only. Resolve against the accepted model, not a row.
+    std::optional<AutomationTarget> automationTarget(std::uint64_t id, std::uint32_t key) const noexcept {
+        const auto i = index(id);
+        if (i == state_.modules.size() || instances_[i]->failed() || !core_.automationEpoch()) return {};
+        for (const auto& p : state_.modules[i].parameters)
+            if (p.key == key) return AutomationTarget{core_.automationEpoch(), id, instances_[i]->incarnation(), key};
+        return {};
+    }
+
     template<class Catalog, class Factory>
     Result restore(std::span<const std::uint8_t> bytes, const Catalog& catalog, Factory&& factory) noexcept {
         RackState candidate;

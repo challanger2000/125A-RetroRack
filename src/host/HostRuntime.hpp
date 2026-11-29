@@ -68,6 +68,30 @@ public:
     Result master(float value) noexcept {collect();return session_.setMasterWet(value);}
     Result parameter(std::uint64_t id,std::uint32_t key,float value) noexcept {return session_.requestParameter(id,key,value,catalog());}
     Result trigger(std::uint64_t id,std::uint32_t key) noexcept {return session_.requestTrigger(id,key,[this](const ModuleState& m,std::uint32_t k){const auto* e=backend_.find(m);if(!e)return false;for(const auto& p:e->parameters)if(p.domain.key==k)return p.domain.kind==ParameterKind::trigger;return false;});}
+    struct AutomationBinding {
+        AutomationTarget target;
+        ParameterDomain domain;
+        std::optional<AutomationPoint> point(double normalized) const noexcept {
+            auto value=domain.fromNormalized(normalized);
+            if(!value)return {};
+            return AutomationPoint{target,*value};
+        }
+    };
+    // Control owner only. Identity and original domain travel together; the
+    // audio owner receives only the resulting bounded, allocation-free events.
+    std::optional<AutomationBinding> resolveAutomation(std::uint64_t id,std::uint32_t key) noexcept {
+        auto target=session_.automationTarget(id,key);if(!target)return {};
+        for(const auto& m:session_.state().modules)if(m.id==id){
+            const auto* e=backend_.find(m);if(!e)return {};
+            for(const auto& p:e->parameters)if(p.domain.key==key&&p.domain.valid()&&p.domain.kind!=ParameterKind::trigger)
+                return AutomationBinding{*target,p.domain};
+        }
+        return {};
+    }
+    // Audio owner only, no control lock. Caller must check rejection and obtain
+    // a fresh binding after graph replacement. No queue survives runtime rebuild.
+    bool queueAutomation(std::span<const AutomationPoint> points) noexcept {return stream_.queueAutomation(points);}
+    ControlReport takeAutomationReport() noexcept {return stream_.takeAutomationReport();}
     bool consumeTriggerFailure() noexcept {return session_.consumeTriggerFailure();}
     bool consumeParameterFailure() noexcept {return session_.consumeParameterFailure();}
     bool consumeSaveDeferred() noexcept {return std::exchange(saveDeferred_,false);}

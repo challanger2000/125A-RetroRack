@@ -11,19 +11,40 @@ class RackStream final {
     QuantumStream stream_;
     double latestBpm_=120, quantumBpm_=120;
     std::optional<float> quantumMaster_;
+    std::array<AutomationPoint,RackCore::maxAutomationPoints> pending_{}, current_{};
+    std::size_t pendingCount_=0,currentCount_=0;
+    ControlReport automationReport_{};
 public:
     explicit RackStream(RackCore& rack) noexcept : rack_(rack) {}
-    void reset() noexcept { stream_.reset();latestBpm_=quantumBpm_=120;quantumMaster_.reset(); }
+    void reset() noexcept { stream_.reset();latestBpm_=quantumBpm_=120;quantumMaster_.reset();pendingCount_=currentCount_=0;automationReport_={}; }
+    // Audio owner only. Host block-start events enter the next input quantum;
+    // events arriving in a partial quantum never affect its earlier samples.
+    // Reject a whole incoming batch on overflow or malformed data.
+    bool queueAutomation(std::span<const AutomationPoint> points) noexcept {
+        if (points.size()>pending_.size()-pendingCount_) return false;
+        for (const auto& p:points)
+            if (!p.target.epoch || p.target.epoch!=rack_.automationEpoch() || !p.target.moduleId || !p.target.incarnation || !std::isfinite(p.value)) return false;
+        std::copy(points.begin(),points.end(),pending_.begin()+static_cast<std::ptrdiff_t>(pendingCount_));
+        pendingCount_+=points.size();return true;
+    }
+    ControlReport takeAutomationReport() noexcept { return std::exchange(automationReport_,{}); }
     bool process(std::span<float> stereo, std::optional<double> bpm={}, std::optional<float> master={}) noexcept {
         if(stereo.size()%2) return false;
         if(bpm&&RackCore::validTempo(*bpm))latestBpm_=*bpm;
         std::size_t pos=0;
         while(pos<stereo.size()) {
             auto remaining=stream_.remainingFrames();
-            if(remaining==QuantumStream::frames){quantumBpm_=latestBpm_;quantumMaster_=master;}
+            if(remaining==QuantumStream::frames){
+                quantumBpm_=latestBpm_;quantumMaster_=master;
+                currentCount_=pendingCount_;pendingCount_=0;
+                std::copy_n(pending_.begin(),currentCount_,current_.begin());
+            }
             const auto samples=std::min(remaining*2,stereo.size()-pos);
             if(!stream_.process(stereo.subspan(pos,samples),[this](QuantumStream::Block& b) noexcept {
-                rack_.renderQuantum(b,{},quantumBpm_,quantumMaster_);
+                ControlReport report;
+                rack_.renderQuantum(b,{},quantumBpm_,quantumMaster_,std::span(current_).first(currentCount_),&report);
+                automationReport_.accepted+=report.accepted;automationReport_.rejected+=report.rejected;
+                automationReport_.overBudget|=report.overBudget;currentCount_=0;
             })) return false;
             pos+=samples;
         }

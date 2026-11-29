@@ -170,6 +170,10 @@ struct RackGraph {
 // Host wrappers must map incoming events and retain future-generation points
 // until that generation is activated; this core does not enqueue or replay them.
 struct ControlPoint { std::uint64_t generation, moduleId; std::uint32_t key; float value; };
+// Exact live instance identity, independent of visual row and topology generation.
+// A replacement (preset/recovery/recall) gets a new incarnation.
+struct AutomationTarget { std::uint64_t epoch{}, moduleId{}, incarnation{}; std::uint32_t key{}; };
+struct AutomationPoint { AutomationTarget target; float value{}; };
 struct ControlReport { std::size_t accepted{}, rejected{}; bool overBudget{}; };
 
 // One serialized control producer and one audio consumer. Control calls
@@ -228,9 +232,11 @@ public:
     // Control owner only; returned reference valid until next call.
     const RackValues& readValues() noexcept { return values_.read(); }
     static constexpr std::size_t maxControlPoints = 4096;
+    static constexpr std::size_t maxAutomationPoints = 144;
+    std::uint64_t automationEpoch() const noexcept { return automationEpoch_; }
     // Provisional tested domain, not the host's unrestricted tempo range.
     static bool validTempo(double bpm) noexcept { return std::isfinite(bpm)&&bpm>=20&&bpm<=400; }
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}) noexcept {
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
         bool graphChanged=false, valuesChanged=false;
@@ -268,6 +274,30 @@ public:
                 if (accepted) ++report.accepted; else ++report.rejected;
             }
         }
+        // Host events run after pending UI requests at this quantum boundary.
+        // Never dispatch an event to a replacement with a recycled public ID.
+        ControlReport automationReport;
+        if (automation.size() > maxAutomationPoints) {
+            automationReport.rejected = automation.size(); automationReport.overBudget = true;
+        } else for (const auto& event : automation) {
+            bool accepted = false;
+            const auto& t = event.target;
+            if (t.epoch && t.epoch == automationEpoch_ && t.moduleId && t.incarnation && std::isfinite(event.value)) {
+                for (const auto& entry : active_->entries) {
+                    auto& m = *entry.module;
+                    if (m.id() != t.moduleId || m.incarnation() != t.incarnation) continue;
+                    const auto& values = m.audioValues();
+                    for (std::size_t k = 0; k < values.count; ++k) {
+                        if (values.values[k].key != t.key) continue;
+                        accepted = m.applyControl(t.key, event.value, valuesChanged);
+                        break;
+                    }
+                    break;
+                }
+            }
+            if (accepted) ++automationReport.accepted; else ++automationReport.rejected;
+        }
+        if (automationResult) *automationResult = automationReport;
         for(const auto& entry:active_->entries)entry.module->drainTriggers();
         if(graphChanged || valuesChanged) {
             auto& snapshot=values_.write();snapshot.count=0;
@@ -315,6 +345,17 @@ private:
 
     }
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+    // Non-RT construction only. Do not reuse tokens across runtime rebuilds or
+    // independent plugin instances; fail closed if the token space is exhausted.
+    static inline std::atomic<std::uint64_t> nextAutomationEpoch_{1};
+    static std::uint64_t allocateAutomationEpoch() noexcept {
+        auto n=nextAutomationEpoch_.load(std::memory_order_relaxed);
+        while(n!=UINT64_MAX) {
+            if(nextAutomationEpoch_.compare_exchange_weak(n,n+1,std::memory_order_relaxed))return n;
+        }
+        return 0;
+    }
+    const std::uint64_t automationEpoch_=allocateAutomationEpoch();
     ValueMailbox values_;
     std::atomic<std::uint64_t> activated_{0};
     std::uint64_t lastSubmitted_ = 0;
