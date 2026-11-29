@@ -14,6 +14,7 @@ public:
     using Block = std::array<float, frames * 2>;
 
     void reset() noexcept { block_.fill(0.0f); cursor_ = 0; }
+    std::size_t remainingFrames() const noexcept { return frames - cursor_/2; }
     template <class Render>
     bool process(std::span<float> stereo, Render&& render) noexcept {
         static_assert(std::is_nothrow_invocable_v<Render&, Block&>);

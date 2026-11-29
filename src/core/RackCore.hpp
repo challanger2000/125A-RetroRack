@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,7 @@ public:
     std::uint64_t id() const noexcept { return id_; }
     // Audio-owner only. Adapter must validate type, range and key, and notify DSP.
     virtual bool setParameter(std::uint32_t, float) noexcept { return false; }
+    virtual void setTempo(float) noexcept {} // audio owner; host BPM context only
     // Control owner before first publication ONLY. An incarnation is never
     // reused, even if a restored project uses the same public module ID.
     bool initializeValues(std::uint64_t serial, std::span<const ParameterState> values) noexcept {
@@ -150,7 +152,9 @@ public:
     // Control owner only; returned reference valid until next call.
     const RackValues& readValues() noexcept { return values_.read(); }
     static constexpr std::size_t maxControlPoints = 4096;
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}) noexcept {
+    // Provisional tested domain, not the host's unrestricted tempo range.
+    static bool validTempo(double bpm) noexcept { return std::isfinite(bpm)&&bpm>=20&&bpm<=400; }
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
         bool graphChanged=false, valuesChanged=false;
@@ -166,6 +170,11 @@ public:
                 } else { activate(next); graphChanged=true; }
             }
         }
+        const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
+        if(graphChanged || tempo!=tempo_) {
+            for(const auto& entry:active_->entries) entry.module->setTempo(tempo);
+        }
+        tempo_=tempo;
         ControlReport report;
         if (controls.size() > maxControlPoints) {
             report.rejected = controls.size(); report.overBudget = true;
@@ -234,5 +243,6 @@ private:
     RackGraph* active_; // audio only until quiescent destruction
     std::atomic<RackGraph*> pending_{nullptr}, retired_{nullptr};
     float masterWet_ = 1.0f;
+    float tempo_ = 120.0f;
 };
 } // namespace retrorack
