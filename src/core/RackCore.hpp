@@ -18,6 +18,8 @@ struct ModuleValues {
     std::uint64_t incarnation{};
     std::size_t count{};
     std::array<ParameterState,64> values{};
+    std::array<std::uint32_t,64> completed{};
+    std::array<bool,64> rejected{};
 };
 struct RackValues {
     std::size_t count{};
@@ -52,6 +54,7 @@ public:
     std::uint64_t id() const noexcept { return id_; }
     // Audio-owner only. Adapter must validate type, range and key, and notify DSP.
     virtual bool setParameter(std::uint32_t, float) noexcept { return false; }
+    virtual bool trigger(std::uint32_t) noexcept {return false;}
     virtual void setTempo(float) noexcept {} // audio owner; host BPM context only
     // Control owner before first publication ONLY. An incarnation is never
     // reused, even if a restored project uses the same public module ID.
@@ -76,6 +79,42 @@ public:
         }
         return true;
     }
+    // Serialized control owner writes a latest-value mailbox. No waiting for
+    // audio callbacks (the host may be stopped or sleeping).
+    bool requestValue(std::uint32_t key,float value) noexcept {
+        if(!std::isfinite(value))return false;
+        for(std::size_t i=0;i<mirror_.count;++i){
+            if(mirror_.values[i].key!=key)continue;
+            const auto prior=requests_[i].load(std::memory_order_relaxed);
+            auto seq=static_cast<std::uint32_t>(prior>>32);
+            if(seq==UINT32_MAX)return false;
+            requests_[i].store((std::uint64_t(seq+1)<<32)|std::bit_cast<std::uint32_t>(value),std::memory_order_release);
+            return true;
+        }
+        return false;
+    }
+    std::uint64_t requested(std::size_t index) const noexcept {return requests_[index].load(std::memory_order_acquire);}
+    bool requestTrigger(std::uint32_t key) noexcept {
+        const auto w=triggerWrite_.load(std::memory_order_relaxed);
+        const auto next=(w+1)%triggerQueue_.size();
+        if(next==triggerRead_.load(std::memory_order_acquire))return false;
+        triggerQueue_[w]=key;triggerWrite_.store(next,std::memory_order_release);return true;
+    }
+    void drainTriggers() noexcept {
+        auto r=triggerRead_.load(std::memory_order_relaxed);
+        const auto stop=triggerWrite_.load(std::memory_order_acquire);
+        while(r!=stop){if(!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
+    }
+    bool consumeTriggerFailure() noexcept {return triggerFailure_.exchange(false,std::memory_order_acq_rel);}
+    void drainRequests(bool& changed) noexcept {
+        for(std::size_t i=0;i<mirror_.count;++i){
+            const auto next=requested(i);const auto seq=static_cast<std::uint32_t>(next>>32);
+            if(seq==mirror_.completed[i])continue;
+            const float value=std::bit_cast<float>(static_cast<std::uint32_t>(next));
+            const bool ok=applyControl(mirror_.values[i].key,value,changed);
+            mirror_.completed[i]=seq;mirror_.rejected[i]=!ok;changed=true;
+        }
+    }
     void process(QuantumStream::Block& block, bool bypass) noexcept {
         const auto dry = block;
         render(block); // state stays warm even at zero wet
@@ -98,6 +137,12 @@ protected:
 private:
     const std::uint64_t id_;
     ModuleValues mirror_{};
+    static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+    std::array<std::atomic<std::uint64_t>,64> requests_{};
+    std::array<std::uint32_t,17> triggerQueue_{};
+    std::atomic<std::size_t> triggerRead_{0},triggerWrite_{0};
+    std::atomic<bool> triggerFailure_{false};
+    static_assert(std::atomic<std::size_t>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     float wet_ = 1.0f;
     bool initialized_ = false;
 };
@@ -146,6 +191,14 @@ public:
         pending_.store(graph.release(), std::memory_order_release);
         return Submit::accepted;
     }
+    // Latest accepted graph wins while no audio callback has taken it.
+    // The superseded pending graph was never audio-owned and is deleted here.
+    Submit submitLatest(std::unique_ptr<RackGraph>& graph) noexcept {
+        if(!graph||!valid(*graph)||lastSubmitted_==UINT64_MAX)return Submit::invalid;
+        graph->generation=++lastSubmitted_;
+        delete pending_.exchange(graph.release(),std::memory_order_acq_rel);
+        return Submit::accepted;
+    }
     void collect() noexcept { delete retired_.exchange(nullptr, std::memory_order_acq_rel); }
     std::uint64_t lastSubmitted() const noexcept { return lastSubmitted_; } // control only
     std::uint64_t activated() const noexcept { return activated_.load(std::memory_order_acquire); }
@@ -175,6 +228,7 @@ public:
             for(const auto& entry:active_->entries) entry.module->setTempo(tempo);
         }
         tempo_=tempo;
+        for(const auto& entry:active_->entries)entry.module->drainRequests(valuesChanged);
         ControlReport report;
         if (controls.size() > maxControlPoints) {
             report.rejected = controls.size(); report.overBudget = true;
@@ -191,6 +245,7 @@ public:
                 if (accepted) ++report.accepted; else ++report.rejected;
             }
         }
+        for(const auto& entry:active_->entries)entry.module->drainTriggers();
         if(graphChanged || valuesChanged) {
             auto& snapshot=values_.write();snapshot.count=0;
             for(const auto& entry:active_->entries) {
@@ -198,7 +253,7 @@ public:
                 if(!src.incarnation) continue;
                 auto& dest=snapshot.modules[snapshot.count++];
                 dest.incarnation=src.incarnation;dest.count=src.count;
-                for(std::size_t i=0;i<src.count;++i)dest.values[i]=src.values[i];
+                for(std::size_t i=0;i<src.count;++i){dest.values[i]=src.values[i];dest.completed[i]=src.completed[i];dest.rejected[i]=src.rejected[i];}
             }
             values_.publish();
         }

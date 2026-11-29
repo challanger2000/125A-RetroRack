@@ -11,7 +11,7 @@ class RackSession final {
     using Instances = std::vector<std::shared_ptr<RackModule>>;
 public:
     enum class Result { accepted, invalid, busy, factoryFailed };
-    explicit RackSession(RackCore& core) noexcept : core_(core) {}
+    explicit RackSession(RackCore& core,bool coalescePending=false) noexcept : core_(core),coalescePending_(coalescePending) {}
     RackSession(const RackSession&) = delete;
     RackSession& operator=(const RackSession&) = delete;
     // Structural configuration only. For current values use snapshot/save.
@@ -102,22 +102,61 @@ public:
         state_.modules[from].collapsed = value; // UI-only; does not publish an audio graph
         return Result::accepted;
     }
+    template<class Catalog>
+    Result requestParameter(std::uint64_t id,std::uint32_t key,float value,const Catalog& catalog) noexcept {
+        const auto i=index(id);
+        if(i==state_.modules.size()||!std::isfinite(value))return Result::invalid;
+        try {
+            auto candidate=state_.modules[i];
+            for(auto& p:candidate.parameters){
+                if(p.key!=key)continue;
+                p.value=value;
+                if(!catalog(candidate)||!instances_[i]->requestValue(key,value))return Result::invalid;
+                return Result::accepted;
+            }
+            return Result::invalid;
+        }catch(...){return Result::factoryFailed;}
+    }
+    template<class Validator>
+    Result requestTrigger(std::uint64_t id,std::uint32_t key,const Validator& validate) noexcept {
+        const auto i=index(id);
+        if(i==state_.modules.size())return Result::invalid;
+        try {if(!validate(state_.modules[i],key))return Result::invalid;return instances_[i]->requestTrigger(key)?Result::accepted:Result::busy;}
+        catch(...){return Result::factoryFailed;}
+    }
+    bool consumeTriggerFailure() noexcept {
+        bool failed=false;for(auto& i:instances_)if(i->consumeTriggerFailure())failed=true;return failed;
+    }
+    template<class Catalog,class Factory>
+    Result replaceParameters(std::uint64_t id,std::vector<ParameterState> params,const Catalog& catalog,Factory&& factory) noexcept {
+        const auto i=index(id);
+        if(i==state_.modules.size())return Result::invalid;
+        try {
+            auto candidate=state_;auto instances=instances_;
+            auto& m=candidate.modules[i];m.parameters=std::move(params);
+            if(!RackStateCodec::valid(candidate,catalog))return Result::invalid;
+            auto instance=factory(m);
+            if(!instance||instance->id()!=id||!init(*instance,m))return Result::factoryFailed;
+            instances[i]=std::move(instance);
+            return publish(std::move(candidate),std::move(instances));
+        }catch(...){return Result::factoryFailed;}
+    }
     bool snapshot(RackState& dest) noexcept {
         try {
             auto candidate=state_;
             const auto& snap=core_.readValues();
             for(std::size_t i=0;i<instances_.size();++i) {
                 const auto serial=instances_[i]->incarnation();
-                for(std::size_t j=0;j<snap.count;++j) {
-                    const auto& m=snap.modules[j];
-                    if(m.incarnation!=serial)continue;
-                    auto& params=candidate.modules[i].parameters;
-                    if(m.count!=params.size())return false;
-                    for(std::size_t k=0;k<m.count;++k) {
-                        if(params[k].key!=m.values[k].key)return false;
-                        params[k].value=m.values[k].value;
-                    }
-                    break;
+                const ModuleValues* found=nullptr;
+                for(std::size_t j=0;j<snap.count;++j)if(snap.modules[j].incarnation==serial){found=&snap.modules[j];break;}
+                auto& params=candidate.modules[i].parameters;
+                if(found&&found->count!=params.size())return false;
+                for(std::size_t k=0;k<params.size();++k){
+                    if(found){if(params[k].key!=found->values[k].key)return false;params[k].value=found->values[k].value;}
+                    const auto request=instances_[i]->requested(k);
+                    // Pending UI gestures are saved even with stopped playback.
+                    // Rejected gestures use the last actual value once acknowledged.
+                    if(static_cast<std::uint32_t>(request>>32)>(found?found->completed[k]:0u))params[k].value=std::bit_cast<float>(static_cast<std::uint32_t>(request));
                 }
             }
             dest=std::move(candidate);return true;
@@ -145,7 +184,7 @@ private:
         graph->entries.reserve(candidate.modules.size());
         for (std::size_t i = 0; i < candidate.modules.size(); ++i)
             graph->entries.push_back({instances[i], candidate.modules[i].bypass});
-        const auto result = core_.submit(graph);
+        const auto result = coalescePending_?core_.submitLatest(graph):core_.submit(graph);
         if (result == RackCore::Submit::busy) return Result::busy;
         if (result != RackCore::Submit::accepted) return Result::invalid;
         // Commit accepted model only after graph publication. No fallible work below.
@@ -157,6 +196,7 @@ private:
         return Result::accepted;
     }
     RackCore& core_;
+    const bool coalescePending_;
     RackState state_;
     Instances instances_;
     std::uint64_t generation_ = 0;
