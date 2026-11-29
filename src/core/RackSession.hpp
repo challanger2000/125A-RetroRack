@@ -6,7 +6,7 @@
 namespace retrorack {
 // Single serialized non-RT owner. Factory must create a NEW module configured
 // with all saved values before returning; never edit a published DSP instance.
-// This models accepted configuration, not live automation or DSP history.
+// Accepted topology plus latest completed audio-side parameter batch; no DSP history.
 class RackSession final {
     using Instances = std::vector<std::shared_ptr<RackModule>>;
 public:
@@ -14,6 +14,7 @@ public:
     explicit RackSession(RackCore& core) noexcept : core_(core) {}
     RackSession(const RackSession&) = delete;
     RackSession& operator=(const RackSession&) = delete;
+    // Structural configuration only. For current values use snapshot/save.
     const RackState& state() const noexcept { return state_; }
     std::uint64_t generation() const noexcept { return generation_; }
     bool active() const noexcept { return core_.activated() == generation_; }
@@ -28,6 +29,7 @@ public:
                 auto instance = factory(module);
                 if (!instance || instance->id() != module.id) return Result::factoryFailed;
                 for (const auto& old : instances_) if (old.get() == instance.get()) return Result::factoryFailed;
+                if (!init(*instance,module)) return Result::factoryFailed;
                 instances.push_back(std::move(instance));
             }
             return publish(std::move(candidate), std::move(instances));
@@ -45,6 +47,7 @@ public:
             if (!RackStateCodec::valid(candidate, catalog)) return Result::invalid;
             auto instance = factory(candidate.modules.back());
             if (!instance || instance->id() != candidate.modules.back().id) return Result::factoryFailed;
+            if (!init(*instance,candidate.modules.back())) return Result::factoryFailed;
             instances.push_back(std::move(instance));
             return publish(std::move(candidate), std::move(instances));
         } catch (...) { return Result::factoryFailed; }
@@ -99,11 +102,38 @@ public:
         state_.modules[from].collapsed = value; // UI-only; does not publish an audio graph
         return Result::accepted;
     }
+    bool snapshot(RackState& dest) noexcept {
+        try {
+            auto candidate=state_;
+            const auto& snap=core_.readValues();
+            for(std::size_t i=0;i<instances_.size();++i) {
+                const auto serial=instances_[i]->incarnation();
+                for(std::size_t j=0;j<snap.count;++j) {
+                    const auto& m=snap.modules[j];
+                    if(m.incarnation!=serial)continue;
+                    auto& params=candidate.modules[i].parameters;
+                    if(m.count!=params.size())return false;
+                    for(std::size_t k=0;k<m.count;++k) {
+                        if(params[k].key!=m.values[k].key)return false;
+                        params[k].value=m.values[k].value;
+                    }
+                    break;
+                }
+            }
+            dest=std::move(candidate);return true;
+        }catch(...){return false;}
+    }
     template<class Catalog>
-    bool save(const Catalog& catalog, std::vector<std::uint8_t>& bytes) const noexcept {
-        return RackStateCodec::encode(state_, catalog, bytes);
+    bool save(const Catalog& catalog, std::vector<std::uint8_t>& bytes) noexcept {
+        RackState current;
+        return snapshot(current) && RackStateCodec::encode(current, catalog, bytes);
     }
 private:
+    bool init(RackModule& instance,const ModuleState& module) noexcept {
+        if(nextIncarnation_==UINT64_MAX)return false;
+        return instance.initializeValues(++nextIncarnation_,module.parameters);
+    }
+    std::uint64_t nextIncarnation_=0;
     std::size_t index(std::uint64_t id) const noexcept {
         for (std::size_t i = 0; i < state_.modules.size(); ++i)
             if (state_.modules[i].id == id) return i;

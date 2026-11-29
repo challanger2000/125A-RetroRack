@@ -1,5 +1,6 @@
 #pragma once
 #include "QuantumStream.hpp"
+#include "RackState.hpp"
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -8,6 +9,36 @@
 #include <vector>
 
 namespace retrorack {
+// Single-writer/single-reader triple buffer: the writer owns one slot, the
+// reader owns another; the atomic exchange transfers the third. A reader
+// never spins, never reads a slot the writer can mutate, and must finish
+// reading before calling read() again. No publication on unchanged audio.
+struct ModuleValues {
+    std::uint64_t incarnation{};
+    std::size_t count{};
+    std::array<ParameterState,64> values{};
+};
+struct RackValues {
+    std::size_t count{};
+    std::array<ModuleValues,64> modules{};
+};
+class ValueMailbox final {
+    static constexpr unsigned dirty = 4, mask = 3;
+    std::array<RackValues,3> slots_{};
+    std::atomic<unsigned> middle_{1};
+    unsigned write_=2, read_=0;
+public:
+    static_assert(std::atomic<unsigned>::is_always_lock_free);
+    RackValues& write() noexcept { return slots_[write_]; }
+    void publish() noexcept {
+        write_=middle_.exchange(write_|dirty,std::memory_order_acq_rel)&mask;
+    }
+    const RackValues& read() noexcept {
+        if(middle_.load(std::memory_order_acquire)&dirty)
+            read_=middle_.exchange(read_,std::memory_order_acq_rel)&mask;
+        return slots_[read_];
+    }
+};
 // Each module belongs to exactly one rack. Only its audio owner may render it.
 // This prototype accepts only zero-intrinsic-latency DSP; the adapter must
 // establish latency and tail contracts before real effects are enabled.
@@ -20,6 +51,29 @@ public:
     std::uint64_t id() const noexcept { return id_; }
     // Audio-owner only. Adapter must validate type, range and key, and notify DSP.
     virtual bool setParameter(std::uint32_t, float) noexcept { return false; }
+    // Control owner before first publication ONLY. An incarnation is never
+    // reused, even if a restored project uses the same public module ID.
+    bool initializeValues(std::uint64_t serial, std::span<const ParameterState> values) noexcept {
+        if (!serial || mirror_.incarnation || values.size()>mirror_.values.size()) return false;
+        mirror_.incarnation=serial;
+        mirror_.count=values.size();
+        for (std::size_t i=0;i<values.size();++i) mirror_.values[i]=values[i];
+        return true;
+    }
+    std::uint64_t incarnation() const noexcept { return mirror_.incarnation; } // immutable after publication
+    const ModuleValues& audioValues() const noexcept { return mirror_; } // audio owner only
+    bool applyControl(std::uint32_t key, float value, bool& changed) noexcept {
+        if (!setParameter(key,value)) return false;
+        for (std::size_t i=0;i<mirror_.count;++i) {
+            auto& p=mirror_.values[i];
+            if(p.key!=key) continue;
+            if(std::bit_cast<std::uint32_t>(p.value)!=std::bit_cast<std::uint32_t>(value)) {
+                p.value=value;changed=true;
+            }
+            break;
+        }
+        return true;
+    }
     void process(QuantumStream::Block& block, bool bypass) noexcept {
         const auto dry = block;
         render(block); // state stays warm even at zero wet
@@ -41,6 +95,7 @@ protected:
     virtual void render(QuantumStream::Block&) noexcept = 0;
 private:
     const std::uint64_t id_;
+    ModuleValues mirror_{};
     float wet_ = 1.0f;
     bool initialized_ = false;
 };
@@ -92,19 +147,23 @@ public:
     void collect() noexcept { delete retired_.exchange(nullptr, std::memory_order_acq_rel); }
     std::uint64_t lastSubmitted() const noexcept { return lastSubmitted_; } // control only
     std::uint64_t activated() const noexcept { return activated_.load(std::memory_order_acquire); }
+    // Control owner only; returned reference valid until next call.
+    const RackValues& readValues() noexcept { return values_.read(); }
     static constexpr std::size_t maxControlPoints = 4096;
     ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}) noexcept {
         enum class Fade { none, out, in };
         auto fade = Fade::none;
+        bool graphChanged=false, valuesChanged=false;
         if (staged_) {
             activate(std::exchange(staged_, nullptr));
+            graphChanged=true;
             fade = Fade::in;
         } else if (!retired_.load(std::memory_order_acquire)) {
             if (auto* next = pending_.exchange(nullptr, std::memory_order_acq_rel)) {
                 if (rendered_ && !sameTopology(*active_, *next)) {
                     staged_ = next;
                     fade = Fade::out;
-                } else activate(next);
+                } else { activate(next); graphChanged=true; }
             }
         }
         ControlReport report;
@@ -116,13 +175,25 @@ public:
                 if (c.generation == active_->generation && std::isfinite(c.value)) {
                     for (const auto& entry : active_->entries) {
                         if (entry.module->id() != c.moduleId) continue;
-                        accepted = entry.module->setParameter(c.key, c.value);
+                        accepted = entry.module->applyControl(c.key, c.value, valuesChanged);
                         break;
                     }
                 }
                 if (accepted) ++report.accepted; else ++report.rejected;
             }
         }
+        if(graphChanged || valuesChanged) {
+            auto& snapshot=values_.write();snapshot.count=0;
+            for(const auto& entry:active_->entries) {
+                const auto& src=entry.module->audioValues();
+                if(!src.incarnation) continue;
+                auto& dest=snapshot.modules[snapshot.count++];
+                dest.incarnation=src.incarnation;dest.count=src.count;
+                for(std::size_t i=0;i<src.count;++i)dest.values[i]=src.values[i];
+            }
+            values_.publish();
+        }
+        if(graphChanged) activated_.store(active_->generation,std::memory_order_release);
         const auto dry = block;
         for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
         const float target = active_->masterWet;
@@ -152,9 +223,10 @@ private:
     void activate(RackGraph* next) noexcept {
         auto* old = std::exchange(active_, next);
         retired_.store(old, std::memory_order_release);
-        activated_.store(next->generation, std::memory_order_release);
+
     }
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+    ValueMailbox values_;
     std::atomic<std::uint64_t> activated_{0};
     std::uint64_t lastSubmitted_ = 0;
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
