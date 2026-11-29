@@ -44,6 +44,7 @@ static juce::Slider& slider(juce::Component& parent,const juce::String& id){auto
 int main(){
     juce::ScopedJuceInitialiser_GUI gui;
     Processor p(std::make_unique<FixtureBackend>());
+    check(p.getNumPrograms()==1&&p.getCurrentProgram()==0&&p.getProgramName(0)=="Default Rack"&&p.getProgramName(-1).isEmpty()&&p.getProgramName(1).isEmpty(),"reported program metadata");
     for(int i=0;i<8;++i)check(p.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"append fixture");
     p.width.store(1000);p.height.store(710);
     juce::MemoryBlock initial;check(p.chainSave(initial),"chain save before GUI");
