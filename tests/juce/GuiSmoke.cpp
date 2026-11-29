@@ -46,7 +46,7 @@ int main(){
     p.width.store(1000);p.height.store(710);
     juce::MemoryBlock initial;check(p.chainSave(initial),"chain save before GUI");
     {
-        std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());check(editor->getWidth()==1000&&editor->getHeight()==scaledHeight(1000),"old free-form state migration");
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());editor->setVisible(true);check(editor->getWidth()==1000&&editor->getHeight()==scaledHeight(1000),"old free-form state migration");
         auto& canvas=required(*editor,"rr-canvas");auto& row=required(*editor,"rr-module-1");auto& knob=slider(row,"rr-control-0");auto& next=slider(row,"rr-control-6");
         const auto before=knob.getBounds(),second=next.getBounds();check(second.getY()>before.getY()&&before.getX()==second.getX(),"fixed grid");
         check(required(row,"rr-label-5").getHeight()>=30,"two-line label bounds");
@@ -72,7 +72,7 @@ int main(){
         juce::MemoryBlock after;check(p.chainSave(after)&&initial==after,"GUI altered rack state");
     }
     juce::MemoryBlock state;p.getStateInformation(state);Processor fresh(std::make_unique<FixtureBackend>());fresh.setStateInformation(state.getData(),static_cast<int>(state.getSize()));
-    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor->getWidth()==1200&&editor->getHeight()==scaledHeight(1200),"project zoom recall");}
+    {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());editor->setVisible(true);check(editor->getWidth()==1200&&editor->getHeight()==scaledHeight(1200),"project zoom recall");}
     check(formatValue(-.0001,"%")=="0 %"&&formatValue(1.25,"msec")=="1.25 ms","format boundaries");
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }
