@@ -182,18 +182,29 @@ public:
     std::size_t remainingFrames()const noexcept{return stream_.remainingFrames();}
     // Host bypass retains identical adapter delay and keeps DSP warm. The
     // bypass ramp advances in sample time, independent of host partitioning.
-    void process(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool bypassed=false,std::optional<float> master={}) noexcept {
+    void process(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool bypassed=false,std::optional<float> master={},bool hostGlobals=false,const HostLaneBus::Batch* captured=nullptr) noexcept {
         if(!frames){stream_.process({},bpm,master);return;}
         if(!left||!right||left==right)return;
         QuantumStream::Block wet{},dry{};
+        HostLaneBus::Batch boundary{};
         for(std::size_t offset=0;offset<frames;){
             const auto remaining=stream_.remainingFrames();
-            if(remaining==QuantumStream::frames)quantumBypassed_=bypassed;
+            const HostLaneBus::Batch* quantum=nullptr;
+            if(remaining==QuantumStream::frames){
+                quantumBypassed_=bypassed;
+                if(hostGlobals&&hostBus_){
+                    if(captured){boundary=*captured;captured=nullptr;}
+                    else if(!hostBus_->capture(boundary))return; // simultaneous audio owners are unsupported
+                    quantum=&boundary;
+                    quantumBypassed_=bypassed||boundary.globals.bypass>=.5f;
+                    master=boundary.globals.master;
+                }
+            }
             const float target=quantumBypassed_?0.f:1.f;
             const auto count=std::min(remaining,frames-offset);
             for(std::size_t i=0;i<count;++i){wet[2*i]=left[offset+i];wet[2*i+1]=right[offset+i];}
             dry=wet;
-            stream_.process(std::span(wet).first(count*2),bpm,master);
+            stream_.process(std::span(wet).first(count*2),bpm,master,quantum);
             dry_.process(std::span(dry).first(count*2),[](QuantumStream::Block&)noexcept{});
             for(std::size_t i=0;i<count;++i){
                 if(bypassWet_<target)bypassWet_=std::min(target,bypassWet_+1.f/64);
@@ -202,6 +213,11 @@ public:
                 left[offset+i]=mix(dry[2*i],wet[2*i]);right[offset+i]=mix(dry[2*i+1],wet[2*i+1]);
             }offset+=count;
         }
+    }
+    // Real host path: one observation for globals and all lane values at
+    // each input quantum, never a master/bypass sample per host callback.
+    void processHost(float* left,float* right,std::size_t frames,std::optional<double> bpm={},bool forceBypass=false,const HostLaneBus::Batch* captured=nullptr) noexcept {
+        process(left,right,frames,bpm,forceBypass,{},true,captured);
     }
 };
 }

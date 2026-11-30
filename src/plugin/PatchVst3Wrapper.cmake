@@ -30,12 +30,20 @@ retro_replace_once([=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInf
 #include "RetroVst3AutomationBridge.hpp"]=])
 retro_replace_once([=[void processParameterChanges (Vst::IParameterChanges& paramChanges)]=]
 [=[void processParameterChanges (Vst::IParameterChanges& paramChanges, retrorack::plugin::Processor* retroProcessor)]=])
-retro_replace_once([=[                const auto numPoints  = paramQueue->getPointCount();]=]
-[=[                const auto numPoints  = paramQueue->getPointCount();
-                if (retroProcessor != nullptr)
-                    if (auto* p = comPluginInstance->getParamForVSTParamID (vstParamID))
-                        if (retrorack::plugin::acceptTimedQueue (*retroProcessor, *p, *paramQueue))
-                            continue;]=])
+retro_replace_once([=[        const auto numParamsChanged = paramChanges.getParameterCount();]=]
+[=[        const auto numParamsChanged = paramChanges.getParameterCount();
+        if (retroProcessor != nullptr)
+        {
+            const bool valid = retrorack::Vst3InputContract::queues (numParamsChanged, [&] (int index) noexcept
+            {
+                auto* queue = paramChanges.getParameterData (index);
+                if (queue == nullptr) return false;
+                auto* param = comPluginInstance->getParamForVSTParamID (queue->getParameterId());
+                return param != nullptr && retrorack::plugin::acceptTimedQueue (*retroProcessor, *param, *queue);
+            });
+            if (! valid) retroProcessor->rejectVst3Block();
+            return;
+        }]=])
 retro_replace_once([=[        midiBuffer.clear();
 
         if (data.inputParameterChanges != nullptr)
@@ -46,6 +54,14 @@ retro_replace_once([=[        midiBuffer.clear();
         retrorack::plugin::Vst3BlockScope retroScope (retroProcessor, data.numSamples);
         if (data.inputParameterChanges != nullptr)
             processParameterChanges (*data.inputParameterChanges, retroProcessor);]=])
+# Malformed or stale-before-render input never advances the quantum adapter.
+retro_replace_once([=[        // If all of these are zero, the host is attempting to flush parameters without processing audio.]=]
+[=[        if (retroProcessor != nullptr && ! retroProcessor->validateVst3Block())
+        {
+            (void) retroScope.finish();
+            return kResultFalse;
+        }
+        // If all of these are zero, the host is attempting to flush parameters without processing audio.]=])
 retro_replace_once([=[        if (auto* changes = data.outputParameterChanges)]=]
 [=[        const bool retroAutomationOk = retroScope.finish();
 
@@ -148,6 +164,100 @@ retro_replace_once([=[                setParamNormalized (vstParamId, paramValue
                     EditController::setParamNormalized (vstParamId, paramValue);
                 else
                     setParamNormalized (vstParamId, paramValue);]=])
+# RetroRack has no suspendProcessing callers; topology, recall and parameter
+# edits already use independent immutable publication. Its wrapper buffers
+# and prepare/release must have one owner. Nonconforming lifecycle overlap
+# is rejected BEFORE touching audio/state instead of waiting in the callback.
+retro_replace_once([=[    tresult PLUGIN_API terminate() override
+    {
+        getPluginInstance().releaseResources();]=]
+[=[    tresult PLUGIN_API terminate() override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        getPluginInstance().releaseResources();]=])
+retro_replace_once([=[    tresult PLUGIN_API setActive (TBool state) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=]
+[=[    tresult PLUGIN_API setActive (TBool state) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=])
+retro_replace_once([=[    tresult PLUGIN_API activateBus (Vst::MediaType type,
+                                    Vst::BusDirection dir,
+                                    Steinberg::int32 index,
+                                    TBool state) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=]
+[=[    tresult PLUGIN_API activateBus (Vst::MediaType type,
+                                    Vst::BusDirection dir,
+                                    Steinberg::int32 index,
+                                    TBool state) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=])
+retro_replace_once([=[    tresult PLUGIN_API setBusArrangements (Vst::SpeakerArrangement* inputs, Steinberg::int32 numIns,
+                                           Vst::SpeakerArrangement* outputs, Steinberg::int32 numOuts) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=]
+[=[    tresult PLUGIN_API setBusArrangements (Vst::SpeakerArrangement* inputs, Steinberg::int32 numIns,
+                                           Vst::SpeakerArrangement* outputs, Steinberg::int32 numOuts) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=])
+retro_replace_once([=[    tresult PLUGIN_API setupProcessing (Vst::ProcessSetup& newSetup) override
+    {
+        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]
+[=[    tresult PLUGIN_API setupProcessing (Vst::ProcessSetup& newSetup) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=])
+retro_replace_once([=[    tresult PLUGIN_API setProcessing (TBool state) override
+    {
+        if (! state)]=]
+[=[    tresult PLUGIN_API setProcessing (TBool state) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        if (! state)]=])
+retro_replace_once([=[    tresult PLUGIN_API process (Vst::ProcessData& data) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=]
+[=[    tresult PLUGIN_API process (Vst::ProcessData& data) override
+    {
+        retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
+        if (! retroLease) return kResultFalse;
+        // The same component gate now covers FL's lifecycle overlap.
+        if (! retrorack::Vst3InputContract::validFrames (data.numSamples, processSetup.maxSamplesPerBlock))
+            return kInvalidArgument;]=])
+retro_replace_once([=[    CriticalSection flStudioDIYSpecificationEnforcementMutex;]=]
+[=[    CriticalSection flStudioDIYSpecificationEnforcementMutex;
+    retrorack::Vst3CallGate retroCallGate;]=])
+retro_replace_once([=[            const ScopedLock sl (pluginInstance->getCallbackLock());]=]
+[=[            // The product-specific component gate is held across process().
+            // No product control path depends on JUCE's callback mutex.
+            std::optional<ScopedLock> sl;
+            if (dynamic_cast<retrorack::plugin::Processor*> (pluginInstance) == nullptr)
+                sl.emplace (pluginInstance->getCallbackLock());]=])
+retro_replace_once([=[        processSetup = newSetup;]=]
+[=[        if (auto* retro = dynamic_cast<retrorack::plugin::Processor*> (pluginInstance))
+            if (! retro->configureVst3Maximum (newSetup.maxSamplesPerBlock))
+                return kInvalidArgument;
+        processSetup = newSetup;]=])
+retro_replace_once([=[            preparePlugin (sampleRate, bufferSize, CallPrepareToPlay::yes);]=]
+[=[            if (auto* retro = dynamic_cast<retrorack::plugin::Processor*> (pluginInstance))
+                if (! retro->configureVst3Maximum (bufferSize))
+                {
+                    willBeActive = false;
+                    return kInvalidArgument;
+                }
+            preparePlugin (sampleRate, bufferSize, CallPrepareToPlay::yes);]=])
+retro_replace_once([=[        const auto willBeActive = (state != 0);]=]
+[=[        auto willBeActive = (state != 0);]=])
 set(retro_generated_wrapper "${CMAKE_CURRENT_BINARY_DIR}/RetroRackPinnedVst3Wrapper.cpp")
 file(WRITE "${retro_generated_wrapper}" "${retro_source}")
 get_target_property(retro_wrapper_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)

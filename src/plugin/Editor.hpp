@@ -18,7 +18,11 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pri
     juce::Component list_;
     juce::Viewport viewport_;
     juce::TextButton add_{"+ Add Effect"},save_{"Save Chain"},load_{"Load Chain"};
-    juce::Slider master_;
+    class MasterSlider final:public juce::Slider {
+    public:
+        std::function<void()> onSynchronousChange;
+        void valueChanged()override{if(onSynchronousChange)onSynchronousChange();}
+    } master_;
     std::optional<unsigned> masterGestureEpoch_;
     juce::Label status_;
     juce::TextButton recover_{"Recover"};

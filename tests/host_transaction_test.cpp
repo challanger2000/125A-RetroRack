@@ -26,7 +26,7 @@ int main(){
     }
     producer.join();
     std::printf("%u accepted groups, %u rejected groups, %u impossible final vectors\n",successes,busy,impossible);
-    check(successes>=100,"insufficient accepted contention test groups");check(impossible==0,"partially committed or interleaved host batch");
+    check(successes==rounds&&busy==0,"valid audio groups must not be rejected by the control producer");check(impossible==0,"partially committed or interleaved host batch");
     // Every rejection must precede ALL writes, even when only a later lane is stale.
     HostLaneBus::Bindings bindings{};bindings[0]={{1,1,1,5},{5,ParameterKind::continuous,0,8,2,0,0},.5f};
     check(bus.publish(bindings),"seed binding");const auto rev=bus.bindingRevision(0);
@@ -56,5 +56,10 @@ int main(){
     check(routeBus.setBatch(ordered)&&routeBus.get(1)==.75f&&routeBus.get(0)==.75f,"ordered batch accepted");
     routes[0]->target.incarnation+=1;check(routeBus.publish(routes),"ordered rebind");
     check(routeBus.get(1)==.75f&&routeBus.get(0)==.5f&&!routeBus.setBatch(ordered),"ordered stale batch rejected");
+    // Recall must fence even an old queue for an unchanged UNBOUND slot.
+    HostLaneBus projects;HostLaneBus::Input before{};check(projects.captureInput(before),"before project recall");
+    const std::array<HostLaneBus::Write,1> oldProject{{{143,.75f,before.revisions[143]}}};
+    check(projects.publish({},false,false,HostLaneBus::Globals{.25f,0.f}),"new project publication");
+    check(projects.commitAudio(oldProject,nullptr,before.revisions[HostLaneBus::masterSlot])==HostLaneBus::Commit::stale&&projects.get(143)==0.f,"obsolete unbound queue cannot affect new project");
     std::puts("atomic host transaction PASS");
 }

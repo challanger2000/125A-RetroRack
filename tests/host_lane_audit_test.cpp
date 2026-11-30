@@ -19,7 +19,7 @@ struct Fixture final:Backend {
     std::vector<EffectDescription> list;Module* last{};bool missing=false;HostLaneBus* changeOnCreate=nullptr;
     Fixture(){EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Pair";e.parameters.push_back({{1,ParameterKind::continuous,0,8,2,0,0},"A","",{}});e.parameters.push_back({{2,ParameterKind::continuous,0,8,2,0,0},"B","",{}});list.push_back(e);}
     const std::vector<EffectDescription>& effects()const noexcept override{return list;}
-    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(missing)return {};if(auto* bus=std::exchange(changeOnCreate,nullptr)){const std::array<HostLaneBus::Write,4> group{{{0,.625f},{1,.625f},{HostLaneBus::masterSlot,.625f},{HostLaneBus::bypassSlot,1.f}}};check(bus->setBatch(group),"forced host write during save validation");}auto p=std::make_shared<Module>(m);last=p.get();return p;}
+    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(missing)return {};if(auto* bus=std::exchange(changeOnCreate,nullptr)){const std::array<HostLaneBus::Write,4> group{{{0,.625f},{1,.625f},{HostLaneBus::masterSlot,.625f},{HostLaneBus::bypassSlot,1.f}}};check(bus->setControlBatch(group),"forced host write during save validation");}auto p=std::make_shared<Module>(m);last=p.get();return p;}
     bool supportsRate(int r)const noexcept override{return r==48000||r==96000;}
 };
 static void render(HostRuntime& h,float* l,float* r){std::fill_n(l,64,1.f);std::fill_n(r,64,-2.f);h.process(l,r,64);}
@@ -40,7 +40,7 @@ static void concurrentSave(bool grouped){Fixture f;HostLaneBus bus;HostRuntime h
     constexpr float step=1.f/1048576.f;constexpr unsigned count=120000;std::atomic<bool> done=false,failed=false,stop=false;std::atomic<unsigned> samples=0;
     std::thread audio([&]{float l[64],r[64];while(!stop.load()){render(h,l,r);++samples;}});
     std::thread writer([&]{for(unsigned i=1;i<=count;++i){const float v=static_cast<float>(i)*step;
-        if(grouped){const std::array<HostLaneBus::Write,2> writes{{{0,v},{1,v}}};if(!bus.setBatch(writes))failed=true;}
+        if(grouped){const std::array<HostLaneBus::Write,2> writes{{{0,v},{1,v}}};if(!bus.setControlBatch(writes))failed=true;}
         else if(!bus.set(0,v)||!bus.set(1,v))failed=true;
         if((i%64)==0)std::this_thread::sleep_for(std::chrono::microseconds(1));}done=true;});
     unsigned saved=0,busy=0,invalid=0;std::vector<std::uint8_t> bytes;

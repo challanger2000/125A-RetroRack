@@ -94,6 +94,25 @@ int main(){
         fresh.projectChanges.dispatchPendingMessages();
         check(editor->getWidth()==920&&editor->getHeight()==600,"recall while editor open");
     }
+    // A text editor may stay open when the recalled value happens to be
+    // identical to the previous one; cancellation must not rely on setValue.
+    {
+        Processor textProcessor(std::make_unique<FixtureBackend>());
+        check(textProcessor.setControllerParameter(0,.25f),"master text initial state");
+        juce::MemoryBlock recalled;textProcessor.getStateInformation(recalled);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(textProcessor.createEditor());editor->setVisible(true);
+        auto& master=slider(*editor,"rr-master");master.showTextBox();
+        juce::Label* label=nullptr;for(auto* child:master.getChildren())if(auto* candidate=dynamic_cast<juce::Label*>(child)){label=candidate;break;}
+        check(label&&label->isBeingEdited()&&label->getCurrentTextEditor(),"real master text edit opened");
+        label->getCurrentTextEditor()->setText("90 %",false);
+        check(textProcessor.restoreProjectState(recalled.getData(),static_cast<int>(recalled.getSize())),"recall during master text edit");
+        textProcessor.projectChanges.dispatchPendingMessages();
+        check(!label->isBeingEdited(),"recall discarded old text editor, even unchanged master");master.hideTextBox(false);
+        check(textProcessor.masterParameter().getValue()==.25f,"old master text cannot change recalled project");
+        master.showTextBox();check(label->getCurrentTextEditor()!=nullptr,"fresh text edit opened");
+        label->getCurrentTextEditor()->setText("50 %",false);master.hideTextBox(false);
+        check(textProcessor.masterParameter().getValue()==.5f,"fresh master text edit remains usable");
+    }
     check(std::isinf(fresh.getTailLengthSeconds()),"infinite tail");
     check(parseValue("50 ms","msec",0,2000).value_or(-1)==50,"strict unit parse");
     check(parseValue("1,25 ms","msec",0,2000).value_or(-1)==1.25,"decimal comma");
@@ -143,6 +162,35 @@ int main(){
         recalled.getParameters()[2]->setValue(.9f);
         output(recalled,.6f);output(recalled,.6f);
         check(recalled.snapshot(model,status)&&!recalled.automationLane(model.modules[0],0),"chain import retires prior lane");
+    }
+    // A host can recall synchronously from beginEdit; a write originating
+    // in the old project must not follow that callback into the replacement.
+    {
+        Processor source(std::make_unique<FixtureBackend>()),target(std::make_unique<FixtureBackend>());
+        check(source.setControllerParameter(0,.75f),"replacement master");
+        check(source.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"replacement module");
+        RackState model;juce::String status;check(source.snapshot(model,status)&&source.bindAutomation(model.modules[0],0),"replacement lane");
+        check(source.setControllerParameter(2,.75f),"replacement gain");
+        juce::MemoryBlock replacement;source.getStateInformation(replacement);check(!replacement.isEmpty(),"replacement save");
+        check(target.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"initial module");
+        check(target.snapshot(model,status)&&target.bindAutomation(model.modules[0],0),"initial lane");
+        struct RecallSpy final:juce::AudioProcessorListener {
+            Processor& target;const juce::MemoryBlock& replacement;
+            unsigned begins=0,ends=0,values=0;bool restored=false;
+            RecallSpy(Processor& p,const juce::MemoryBlock& b):target(p),replacement(b){}
+            void audioProcessorParameterChanged(juce::AudioProcessor*,int,float) override{++values;}
+            void audioProcessorChanged(juce::AudioProcessor*,const ChangeDetails&)override{}
+            void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*,int)override{++begins;restored=target.restoreProjectState(replacement.getData(),static_cast<int>(replacement.getSize()));}
+            void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*,int)override{++ends;}
+        } spy(target,replacement);
+        target.addListener(&spy);
+        check(!target.setMasterFromGui(.5f,target.uiEpoch(),false)&&spy.restored,"reentrant master recall rejects old edit");
+        check(target.masterParameter().getValue()==.75f&&spy.begins==1&&spy.ends==1&&spy.values==0,"reentrant master recall retains replacement; no value echo");
+        check(target.snapshot(model,status),"replacement module snapshot");
+        check(target.setModuleParameter(model.modules[0],0,25.f,nullptr,target.uiEpoch())==Processor::Result::invalid,"reentrant lane recall rejects old edit");
+        check(target.getParameters()[2]->getValue()==.75f&&spy.begins==2&&spy.ends==2&&spy.values==0,"reentrant lane retains replacement");
+        juce::MemoryBlock saved;target.getStateInformation(saved);check(saved==replacement,"reentrant gestures preserve saved replacement");
+        target.removeListener(&spy);
     }
     // Actual Processor scheduling, using the same timed queue API as the
     // pinned VST3 wrapper. The synthetic gain is an independent PCM oracle.
@@ -202,6 +250,14 @@ int main(){
         check(!p.setMasterFromGui(.25f,epoch,false)&&p.masterParameter().getValue()==.75f&&spy.values==1,"stale master GUI edit rejected");
         p.removeListener(&spy);
     }
+    {
+        Processor bounds(std::make_unique<FixtureBackend>());
+        check(bounds.configureVst3Maximum(65536)&&!bounds.configureVst3Maximum(65537)&&!bounds.configureVst3Maximum(0),"processor rejects unsupported maximum");
+        bounds.beginVst3Block(0);
+        int dummy=0;auto read=[](void*,int,int&,double&)noexcept{return false;};
+        check(bounds.registerVst3Queue(0,{&dummy,0,read}),"empty queue allowed once");
+        check(!bounds.registerVst3Queue(0,{&dummy,0,read})&&!bounds.validateVst3Block()&&!bounds.finishVst3Block(),"duplicate empty descriptor rejected before flush");
+    }
     // A real Processor queue reader can re-enter recall before registration
     // returns. Its block's original revision must remain the only authority.
     {
@@ -217,9 +273,12 @@ int main(){
             at=0;value=.75;return x.restored;
         };
         p.beginVst3Block(64);check(p.registerVst3Queue(2,{&recall,1,read})&&recall.restored,"recall during old host queue");
-        juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;audio.clear();p.processBlock(audio,midi);
+        juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;for(int i=0;i<64;++i){audio.setSample(0,i,7.f);audio.setSample(1,i,-11.f);}
+        check(!p.validateVst3Block(),"stale queue rejected before render");p.processBlock(audio,midi);
+        for(int i=0;i<64;++i)check(audio.getSample(0,i)==7.f&&audio.getSample(1,i)==-11.f,"rejected call leaves input buffer unchanged");
         check(!p.finishVst3Block()&&p.getParameters()[2]->getValue()==.375f,"old queue rejected, recalled lane retained");
-        for(int k=0;k<5;++k){for(int i=0;i<64;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}p.processBlock(audio,midi);}
+        for(int k=0;k<5;++k){for(int i=0;i<64;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}p.processBlock(audio,midi);
+            for(int i=0;i<64;++i)check(k==0?(audio.getSample(0,i)==0.f&&audio.getSample(1,i)==0.f):(audio.getSample(0,i)==.375f&&audio.getSample(1,i)==-.75f),"first and subsequent PCM exclude failed-call marker");}
         for(int i=0;i<64;++i)check(audio.getSample(0,i)==.375f&&audio.getSample(1,i)==-.75f,"stale queue did not affect recalled PCM");
         juce::MemoryBlock after;p.getStateInformation(after);check(after==saved,"stale queue did not change saved project");
         auto invalid=saved;static_cast<std::uint8_t*>(invalid.getData())[0]^=1;

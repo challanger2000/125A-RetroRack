@@ -15,7 +15,7 @@ public:
           "Automation "+juce::String(static_cast<int>(lane+1)).paddedLeft('0',3),juce::AudioProcessorParameterWithIDAttributes().withLabel("%")),
           bus_(std::move(bus)),lane_(lane){}
     float getValue()const override{return bus_->get(lane_);}
-    void setValue(float normalized)override{if(!bus_->set(lane_,normalized))writeFailed_.store(true,std::memory_order_release);}
+    void setValue(float normalized)override{if(!bus_->setHostValue(lane_,normalized))writeFailed_.store(true,std::memory_order_release);}
     float getDefaultValue()const override{return 0;}
     const juce::NormalisableRange<float>& getNormalisableRange()const override{return range_;}
     juce::String getText(float value,int maxLength)const override{
@@ -135,10 +135,14 @@ Processor::Result Processor::setModuleParameter(const ModuleState& m,std::uint32
     auto normalized=route->domain.toNormalized(value);if(!normalized)return Result::invalid;
     if(auto lane=automationLanes_.find(identity)){
         auto* parameter=laneParameters_[*lane];const bool oneShot=openGesture!=parameter;
+        const auto generation=uiEpoch_.load();const auto revision=automationBus_->bindingRevision(*lane);
         if(oneShot)parameter->beginChangeGesture();
-        const bool ok=parameter->setFromGui(static_cast<float>(*normalized));
+        // Synchronous host gesture callbacks may recall or replace the rack.
+        const bool sameTarget=currentUiEpoch(generation)&&pendingProject_.getSize()==0&&automationLanes_.find(identity)==lane&&automationBus_->bindingRevision(*lane)==revision;
+        const bool ok=sameTarget&&parameter->setFromGui(static_cast<float>(*normalized));
         if(oneShot)parameter->endChangeGesture();
-        status_=ok?juce::String{}:juce::String("Automation value rejected");return ok?Result::accepted:Result::busy;
+        if(!sameTarget)return Result::invalid;
+        if(currentUiEpoch(generation))status_=ok?juce::String{}:juce::String("Automation value rejected");return ok?Result::accepted:Result::busy;
     }
     auto result=runtime_->parameter(m.id,key,value);
     status_=result==Result::accepted?juce::String{}:juce::String("Change rejected; previous value retained");if(result==Result::accepted)dirtyPending_=true;return result;
@@ -152,17 +156,18 @@ bool Processor::setControllerParameter(int index,float normalized)noexcept {
 bool Processor::setMasterFromGui(float normalized,unsigned expected,bool openGesture){
     const juce::ScopedLock l(control_);if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0)return false;
     if(!openGesture)master_->beginChangeGesture();
-    const bool ok=static_cast<GlobalParameter*>(master_)->setFromGui(normalized);
+    const bool ok=currentUiEpoch(expected)&&pendingProject_.getSize()==0&&static_cast<GlobalParameter*>(master_)->setFromGui(normalized);
     if(!openGesture)master_->endChangeGesture();
     return ok;
 }
 void Processor::prepareToPlay(double sampleRate,int maxBlock){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
-    if(!timedBlock_.configure(std::max(1,maxBlock))){status_="Unsupported host block maximum - delayed dry";return;}
+    if(!timedBlock_.configure(maxBlock)){status_="Unsupported host block maximum - delayed dry";return;}
     if(!std::isfinite(sampleRate)||sampleRate<1||sampleRate>384000||std::floor(sampleRate)!=sampleRate||!backend_->supportsRate(static_cast<int>(sampleRate))){status_="Unsupported sample rate - delayed dry";return;}
     try{std::vector<std::uint8_t> bytes;HostLaneBus::Globals globals;if(!runtime_||!runtime_->save(bytes,{},&globals)){status_="Cannot save previous rack";return;}auto candidate=std::make_unique<HostRuntime>(*backend_,static_cast<int>(sampleRate),automationBus_.get());if(candidate->restore(bytes)!=Result::accepted){status_="Original rack could not be prepared - delayed dry";return;}const bool rejected=runtime_->consumeSaveRollback(),deferred=runtime_->consumeSaveDeferred();runtime_=std::move(candidate);ready_=true;if(pendingProject_.getSize()!=0){auto pending=pendingProject_;applyProjectLocked(pending.getData(),static_cast<int>(pending.getSize()));}else{if(deferred)status_="Deferred parameter state restored";else if(rejected)status_="Unconfirmed parameter rejected; previous value restored";else status_.clear();if(!refreshAutomationLocked(true,true)){ready_=false;status_="Automation migration rejected - delayed dry";}}}catch(...){status_="Prepare failed - delayed dry";}
 }
 void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
 void Processor::beginVst3Block(int frames)noexcept {
+    timedCaptureValid_=timedValidated_=false;timedTouched_.fill(false);timedSeen_.fill(false);
     timedBlockFailed_=!timedBlock_.begin(frames,ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames());
     // BEFORE the host's queue enumeration/read callbacks: old queues must
     // never acquire a fresh binding revision after a concurrent recall.
@@ -171,24 +176,47 @@ void Processor::beginVst3Block(int frames)noexcept {
 bool Processor::registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept {
     if(parameter<0||static_cast<std::size_t>(parameter)>=TimedHostBlock::capacity)return false;
     const auto index=static_cast<std::size_t>(parameter),slot=hostSlot(index);
-    if(!timedInputValid_){if(queue.count)timedBlockFailed_=true;return true;}
+    if(timedSeen_[slot]||!timedInputValid_){timedBlockFailed_=true;return false;}
+    timedSeen_[slot]=true;
     const auto current=timedInput_.values[slot];
     const double initial=timedPriorRevision_[slot]==timedInput_.revisions[slot]&&static_cast<float>(timedPrior_[slot])==current?timedPrior_[slot]:static_cast<double>(current);
-    if(!timedBlock_.add(index,queue,initial))timedBlockFailed_=true;
+    if(!timedBlock_.add(index,queue,initial)){timedBlockFailed_=true;return false;}
+    else if(queue.count>0)timedTouched_[slot]=true;
+    return true;
+}
+bool Processor::validateVst3Block()noexcept {
+    if(timedValidated_)return !timedBlockFailed_;
+    timedValidated_=true;
+    if(timedBlockFailed_)return false;
+    if(!timedBlock_.hasPoints())return true;
+    HostLaneBus::Input now{};
+    if(!automationBus_->captureInput(now)){timedBlockFailed_=true;return false;}
+    if(now.revisions[HostLaneBus::masterSlot]!=timedInput_.revisions[HostLaneBus::masterSlot]){timedBlockFailed_=true;return false;}
+    for(std::size_t i=0;i<timedTouched_.size();++i)if(timedTouched_[i]&&now.revisions[i]!=timedInput_.revisions[i]){timedBlockFailed_=true;return false;}
     return true;
 }
 bool Processor::applyTimedChanges(std::span<const TimedHostBlock::Change> changes)noexcept {
     std::array<HostLaneBus::Write,HostLaneBus::hostCapacity> writes{};std::size_t count=0;
     for(auto c:changes){if(c.parameter>=TimedHostBlock::capacity)return false;const auto slot=hostSlot(c.parameter);writes[count++]={slot,c.normalized,timedInput_.revisions[slot]};}
-    if(!automationBus_->setBatch(std::span(writes).first(count)))return false;
+    timedCaptureValid_=false;
+    auto* capture=ready_&&runtime_&&runtime_->remainingFrames()==QuantumStream::frames?&timedCapture_:nullptr;
+    const auto result=automationBus_->commitAudio(std::span(writes).first(count),capture,timedInput_.revisions[HostLaneBus::masterSlot]);
+    // A project/route change AFTER validation cancels the obsolete group.
+    // Do not return an ABI process failure after audio has already advanced.
+    // A valid current-generation group never loses arbitration to control.
+    if(result==HostLaneBus::Commit::stale){timedError_.store(true);return true;}
+    if(result!=HostLaneBus::Commit::accepted)return false;
+    timedCaptureValid_=capture!=nullptr;
     for(auto c:changes){const auto slot=hostSlot(c.parameter);timedPrior_[slot]=c.precise;timedPriorRevision_[slot]=timedInput_.revisions[slot];}
     return true;
 }
 bool Processor::finishVst3Block()noexcept {
+    if(!validateVst3Block())timedBlockFailed_=true;
     if(timedBlockFailed_)timedBlock_.reset();
     if(!timedBlock_.finish([this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);}))timedBlockFailed_=true;
-    if(timedBlockFailed_)timedError_.store(true);
-    return !timedBlockFailed_;
+    const bool ok=!timedBlockFailed_;
+    if(!ok)timedError_.store(true);
+    discardVst3Block();return ok;
 }
 void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
     juce::ScopedNoDenormals noDenormals;
@@ -196,18 +224,20 @@ void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
     if(auto* ph=getPlayHead())if(auto pos=ph->getPosition())if(auto tempo=pos->getBpm())bpm=*tempo;
     auto* l=b.getWritePointer(0);auto* r=b.getWritePointer(1);
     auto processPart=[&](int start,int frames)noexcept {
-        if(ready_&&runtime_){runtime_->process(l+start,r+start,static_cast<std::size_t>(frames),bpm,forceBypass||bypass_->getValue()>=.5f,master_->getValue());return;}
+        if(ready_&&runtime_){const auto* capture=timedCaptureValid_?&timedCapture_:nullptr;timedCaptureValid_=false;runtime_->processHost(l+start,r+start,static_cast<std::size_t>(frames),bpm,forceBypass,capture);return;}
         QuantumStream::Block scratch{};for(int offset=0;offset<frames;){const auto count=std::min(frames-offset,static_cast<int>(QuantumStream::frames));
             for(int i=0;i<count;++i){const auto k=static_cast<std::size_t>(2*i);scratch[k]=l[start+offset+i];scratch[k+1]=r[start+offset+i];}
             fallback_.process(std::span(scratch).first(static_cast<std::size_t>(count)*2),[](QuantumStream::Block&)noexcept{});
             for(int i=0;i<count;++i){const auto k=static_cast<std::size_t>(2*i);l[start+offset+i]=scratch[k];r[start+offset+i]=scratch[k+1];}offset+=count;
         }
     };
-    if(timedBlockFailed_){timedBlock_.reset();processPart(0,n);return;}
+    // Reject malformed/stale-before-render blocks before consuming input.
+    if(timedBlock_.active()&&!validateVst3Block())return;
+    if(timedBlockFailed_)return;
     if(timedBlock_.hasPoints()){
         auto remaining=[this]()noexcept{return ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames();};
         auto apply=[this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);};
-        if(timedBlock_.frames()!=n){timedBlockFailed_=true;timedBlock_.reset();processPart(0,n);return;}
+        if(timedBlock_.frames()!=n){timedBlockFailed_=true;timedBlock_.reset();return;}
         if(!timedBlock_.run(n,remaining,processPart,apply))timedBlockFailed_=true;
     }else processPart(0,n);
 }

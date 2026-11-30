@@ -20,9 +20,12 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     bool currentUiEpoch(std::optional<unsigned> expected)const noexcept{return !expected||*expected==uiEpoch_.load();}
     TimedHostBlock timedBlock_;
     HostLaneBus::Input timedInput_{};
+    HostLaneBus::Batch timedCapture_{};
+    bool timedCaptureValid_=false;
     std::array<double,HostLaneBus::hostCapacity> timedPrior_{};
     std::array<std::uint32_t,HostLaneBus::hostCapacity> timedPriorRevision_{};
-    bool timedInputValid_=false,timedBlockFailed_=false;
+    bool timedInputValid_=false,timedBlockFailed_=false,timedValidated_=false;
+    std::array<bool,HostLaneBus::hostCapacity> timedTouched_{},timedSeen_{};
     static constexpr std::size_t hostSlot(std::size_t index)noexcept{return index==0?HostLaneBus::masterSlot:index==1?HostLaneBus::bypassSlot:index-2;}
     std::atomic<bool> timedError_{false};
     bool applyTimedChanges(std::span<const TimedHostBlock::Change>)noexcept;
@@ -64,10 +67,13 @@ public:
     void changeProgramName(int,const juce::String&) override{}
     bool isBusesLayoutSupported(const BusesLayout& l) const override{return l.getMainInputChannelSet()==juce::AudioChannelSet::stereo()&&l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();}
     // Borrowed VST3 queues are confined to the wrapper process-call scope.
+    bool configureVst3Maximum(int maximum)noexcept{return timedBlock_.configure(maximum);}
+    void rejectVst3Block()noexcept{timedBlockFailed_=true;}
     void beginVst3Block(int frames)noexcept;
     bool registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept;
+    bool validateVst3Block()noexcept;
     bool finishVst3Block()noexcept;
-    void discardVst3Block()noexcept{timedBlock_.reset();}
+    void discardVst3Block()noexcept{timedBlock_.reset();timedBlockFailed_=timedValidated_=timedCaptureValid_=false;}
     void prepareToPlay(double,int) override;
     void releaseResources() override;
     void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,false);}

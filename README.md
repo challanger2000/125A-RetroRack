@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.9 (multiwriter and dense-queue corrections following the independent V0.1.7 re-audit); no final release. V0.1.8 native client and scoped original regressions passed, but competing writer counterexample reproduced. V0.1.9 local portable/core checks passed; native qualification outstanding. Provisional capacity 12 modules, not a real-time guarantee. 144 fixed host automation lanes with explicit assignments and permanent retirement of deleted identities; VST3 piecewise-linear curves are sampled at original DSP 64-frame input boundaries; global and lane values use one versioned host bus. Legacy larger project bytes are preserved if recall cannot be activated. See the development handoff for exact evidence and remaining gates.
+Private development candidate v0.1.10 (consolidated corrections after V0.1.9 NO-GO); no final release. Local portable/core checks passed; native V0.1.10 qualification outstanding.
 
 ## Owner-approved design
 

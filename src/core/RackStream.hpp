@@ -31,7 +31,7 @@ public:
         pendingCount_+=points.size();return true;
     }
     ControlReport takeAutomationReport() noexcept { return std::exchange(automationReport_,{}); }
-    bool process(std::span<float> stereo, std::optional<double> bpm={}, std::optional<float> master={}) noexcept {
+    bool process(std::span<float> stereo, std::optional<double> bpm={}, std::optional<float> master={},const HostLaneBus::Batch* captured=nullptr) noexcept {
         if(stereo.size()%2) return false;
         if(bpm&&RackCore::validTempo(*bpm))latestBpm_=*bpm;
         std::size_t pos=0;
@@ -41,7 +41,7 @@ public:
                 quantumBpm_=latestBpm_;quantumMaster_=master;
                 currentCount_=pendingCount_;pendingCount_=0;
                 std::copy_n(pending_.begin(),currentCount_,current_.begin());
-                if(hostBus_)hostBus_->capture(hostEvents_);
+                if(hostBus_){if(captured){hostEvents_=*captured;captured=nullptr;}else if(!hostBus_->capture(hostEvents_))return false;}
             }
             const auto samples=std::min(remaining*2,stereo.size()-pos);
             if(!stream_.process(stereo.subspan(pos,samples),[this](QuantumStream::Block& b) noexcept {

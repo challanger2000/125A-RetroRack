@@ -7,6 +7,7 @@
 #include <type_traits>
 #include <vector>
 #include <new>
+#include "Vst3InputContract.hpp"
 
 namespace retrorack {
 // Single audio owner. Decode each host point exactly once, validating the
@@ -15,8 +16,8 @@ namespace retrorack {
 // storage is allocated before process; no borrowed queue survives add().
 class TimedHostBlock final {
 public:
-    static constexpr std::size_t capacity=146;
-    static constexpr int maxPointsPerQueue=65536;
+    static constexpr std::size_t capacity=Vst3InputContract::parameterCount;
+    static constexpr int maxPointsPerQueue=Vst3InputContract::maxBlock;
     struct Queue {void* context{};int count{};bool (*read)(void*,int,int&,double&) noexcept{};};
     struct Change {std::size_t parameter{};float normalized{};double precise{};};
 private:
@@ -32,7 +33,7 @@ public:
     // Non-RT, only while the host has quiesced processing. The declared host
     // block maximum sizes the observation cache, not the number of points.
     bool configure(int maximum)noexcept {
-        if(maximum<=0)return false;
+        if(!Vst3InputContract::validMaximum(maximum))return false;
         if(maximum<=maxFrames_)return true;
         // Defensive bound at the previously supported maximum dense-queue
         // length; larger host configurations are explicitly unsupported.
@@ -91,15 +92,13 @@ public:
         static_assert(std::is_nothrow_invocable_v<Render&,int,int>);
         if(!active()||frames!=frames_)return false;
         if(frames==0)return advanceThrough(0,apply);
-        bool ok=true;
         for(int pos=0;pos<frames;){
-            if(!advanceThrough(pos,apply))ok=false;
+            if(!advanceThrough(pos,apply))return false;
             const auto left=remaining();if(!left||left>64)return false;
             const auto n=static_cast<int>(std::min<std::size_t>(left,static_cast<std::size_t>(frames-pos)));
             render(pos,n);pos+=n;
         }
-        if(!advanceThrough(frames-1,apply))ok=false;
-        return ok;
+        return advanceThrough(frames-1,apply);
     }
     template<class Apply>
     bool finish(Apply&& apply)noexcept{const bool ok=!active()||advanceThrough(std::max(0,frames_-1),apply);reset();return ok;}
