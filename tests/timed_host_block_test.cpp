@@ -54,21 +54,21 @@ static void denseReadCount(){
         auto& d=*static_cast<Dense*>(context);if(i<0||i>=d.count)return false;
         ++d.reads;offset=i;value=i%2?.75:.25;return true;
     };
-    for(int frames:{64,512,65536}){
-        Dense d{frames};check(t.begin(frames),"dense begin");
-        for(std::size_t k=0;k<TimedHostBlock::capacity;++k)check(t.add(k,{&d,frames,read},.25),"dense registration");
-        const auto expected=static_cast<std::uint64_t>(frames)*TimedHostBlock::capacity;
+    for(int blockFrames:{64,512,65536}){
+        Dense d{blockFrames};check(t.begin(blockFrames),"dense begin");
+        for(std::size_t k=0;k<TimedHostBlock::capacity;++k)check(t.add(k,{&d,blockFrames,read},.25),"dense registration");
+        const auto expected=static_cast<std::uint64_t>(blockFrames)*TimedHostBlock::capacity;
         check(d.reads==expected,"each host point read exactly once during registration");
         unsigned groups=0;bool valuesOk=true;
         auto apply=[&](std::span<const TimedHostBlock::Change> changes)noexcept{
-            const float expectedValue=groups==static_cast<unsigned>(frames/64)?.75f:.25f;
+            const float expectedValue=groups==static_cast<unsigned>(blockFrames/64)?.75f:.25f;
             if(changes.size()!=TimedHostBlock::capacity)valuesOk=false;
             for(std::size_t k=0;k<changes.size();++k)if(changes[k].parameter!=k||changes[k].normalized!=expectedValue)valuesOk=false;
             ++groups;return valuesOk;
         };
-        check(t.run(frames,[]()noexcept{return std::size_t(64);},[](int,int)noexcept{},apply)&&t.finish(apply),"dense cache schedule");
-        check(valuesOk&&groups==static_cast<unsigned>(frames/64+1)&&d.reads==expected,"exact scheduled values without re-reading host points");
-        std::printf("dense %d frames: %llu reads, %u coherent groups\n",frames,static_cast<unsigned long long>(d.reads),groups);
+        check(t.run(blockFrames,[]()noexcept{return std::size_t(64);},[](int,int)noexcept{},apply)&&t.finish(apply),"dense cache schedule");
+        check(valuesOk&&groups==static_cast<unsigned>(blockFrames/64+1)&&d.reads==expected,"exact scheduled values without re-reading host points");
+        std::printf("dense %d frames: %llu reads, %u coherent groups\n",blockFrames,static_cast<unsigned long long>(d.reads),groups);
     }
 }
 int main(){denseReadCount();for(bool ramp:{false,true}){const auto oracle=reference(ramp);for(const auto& sizes:std::array<std::vector<int>,5>{{{512},{128},{64},{1,63,7,127,3,65,257},{17,9,38,5,11,101}}})check(run(sizes,ramp)==oracle,"absolute timeline PCM differs with host partition");}
