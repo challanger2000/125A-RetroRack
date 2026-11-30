@@ -6,6 +6,7 @@
 #include <thread>
 
 namespace retrorack {
+struct RackGraph;
 // Single audio owner, serialized control producers. Control builds a complete
 // inactive snapshot and publishes it with CAS. The audio owner reserves the
 // publication token before copying/committing, never waits for a control writer,
@@ -24,7 +25,7 @@ public:
     };
     struct Binding {Target target;ParameterDomain domain;float seed{};std::optional<float> nativeSeed{};};
     using Bindings=std::array<std::optional<Binding>,capacity>;
-    struct GraphStamp {std::uint64_t epoch{},generation{};bool operator==(const GraphStamp&)const=default;};
+    struct GraphStamp {std::uint64_t epoch{},generation{};RackGraph* graph{};bool operator==(const GraphStamp&)const=default;};
     struct Event {Target target;float value{};std::size_t lane{};std::uint64_t word{},request{};};
     struct Batch {std::array<Event,capacity> events{};std::size_t count{};Globals globals{};GraphStamp graph{};};
     static constexpr std::uint64_t anyRevision=UINT64_MAX;
@@ -48,6 +49,8 @@ private:
     static constexpr std::uint64_t busy=8,routeBit=4,lowMask=15,generation=16;
     mutable std::atomic<std::uint64_t> token_{2};
     mutable std::atomic_flag controlBusy_{};
+    std::atomic<RackGraph*> pinnedGraph_{nullptr};
+    static_assert(std::atomic<RackGraph*>::is_always_lock_free);
     std::array<Slot,4> slots_{}; // 0/1 audio, 2/3 control
     std::array<Table,2> routes_{};
     std::array<Ack,capacity> acknowledgements_{};
@@ -165,12 +168,22 @@ public:
         bool partial=false;
         for(const auto& w:writes)if(!matches(words,w)){if(!applied)return Commit::stale;partial=true;}
         for(const auto& w:writes)if(matches(words,w)){apply(words,w,requestId(guard.start));if(applied)(*applied)[w.lane]=true;}
-        if(captured)captureTable(routes_[routeIndex(guard.start)],words,*captured);
+        if(captured){captureTable(routes_[routeIndex(guard.start)],words,*captured);pinnedGraph_.store(captured->graph.graph);}
         const auto s=nextAudioSlot(guard.start);writeWords(s,words);guard.publish(nextToken(guard.start,s,routeIndex(guard.start)));return partial?Commit::partial:Commit::accepted;
     }
     bool setBatch(std::span<const Write> writes)noexcept{return commitAudio(writes)==Commit::accepted;}
     std::uint32_t bindingRevision(std::size_t lane)const noexcept{return revision(readWord(lane));}
     float get(std::size_t lane)const noexcept{return value(readWord(lane));}
+    // A control-only request changes the graph's immutable request image,
+    // not any lane binding/value. Publish the exact graph with the current
+    // values using the same token; no extra RT queue or value-slot copy.
+    void publishGraph(GraphStamp graph)noexcept {
+        ControlScope guard(*this,true);
+        const auto r=routeIndex(token_.load());auto& next=routes_[1-r];next=routes_[r];next.graph=graph;
+        for(;;){auto t=token_.load();if(t&busy){std::this_thread::yield();continue;}
+            if(token_.compare_exchange_strong(t,nextToken(t,slot(t),1-r)))return;
+        }
+    }
     bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<Globals> resetGlobals={},std::optional<GraphStamp> graph={})noexcept {
         ControlScope guard(*this,true);
         const auto r=routeIndex(token_.load());const auto& old=routes_[r];auto& next=routes_[1-r];next=old;
@@ -197,9 +210,10 @@ public:
     }
     bool consumeCorrection(std::size_t lane)noexcept{return lane<capacity&&acknowledgements_[lane].corrected.exchange(false);}
     // Single audio owner: stable and nonwaiting even during control preparation.
+    RackGraph* pinnedGraph()const noexcept{return pinnedGraph_.load();}
     bool capture(Batch& batch)noexcept {
         AudioScope guard(*this);if(!guard){batch.count=0;return false;}
-        Words words{};readWords(guard.start,words);captureTable(routes_[routeIndex(guard.start)],words,batch);return true;
+        Words words{};readWords(guard.start,words);captureTable(routes_[routeIndex(guard.start)],words,batch);pinnedGraph_.store(batch.graph.graph);return true;
     }
     void capturePending(Batch& batch)const noexcept {
         ControlScope guard(*this,true);Words words{};std::uint64_t t{};

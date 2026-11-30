@@ -18,6 +18,14 @@ public:
     const RackState& state() const noexcept { return state_; }
     std::uint64_t generation() const noexcept { return generation_; }
     bool active() const noexcept { return core_.activated() == generation_; }
+    // Serialized control only: route publication commits the prepared model.
+    // Until that point retain the exact former instances, not reconstructed DSP.
+    void markPublished()noexcept{previous_.reset();}
+    void rollbackPrepared()noexcept{
+        if(!previous_)return;
+        state_=std::move(previous_->state);instances_=std::move(previous_->instances);generation_=previous_->generation;discardedRecoveryTrigger_=previous_->discardedRecoveryTrigger;
+        previous_.reset();core_.discardPrepared();
+    }
     // Serialized control owner only. Resolve against the accepted model, not a row.
     std::optional<AutomationTarget> automationTarget(std::uint64_t id, std::uint32_t key,bool includeFailed=false) const noexcept {
         const auto i = index(id);
@@ -121,7 +129,11 @@ public:
             for(auto& p:candidate.parameters){
                 if(p.key!=key)continue;
                 p.value=value;
-                if(!catalog(candidate)||!instances_[i]->requestValue(key,value))return Result::invalid;
+                if(!catalog(candidate))return Result::invalid;
+                const auto submitted=core_.publishRequest([&]()noexcept{return instances_[i]->requestValue(key,value);});
+                if(submitted==RackCore::Submit::busy)return Result::busy;
+                if(submitted!=RackCore::Submit::accepted)return Result::invalid;
+                if(core_.hosted())generation_=core_.lastSubmitted();
                 return Result::accepted;
             }
             return Result::invalid;
@@ -132,7 +144,12 @@ public:
         const auto i=index(id);
         if(i==state_.modules.size())return Result::invalid;
         if(instances_[i]->failed())return Result::factoryFailed;
-        try {if(!validate(state_.modules[i],key))return Result::invalid;return instances_[i]->requestTrigger(key)?Result::accepted:Result::busy;}
+        try {if(!validate(state_.modules[i],key))return Result::invalid;
+            const auto submitted=core_.publishRequest([&]()noexcept{return instances_[i]->requestTrigger(key);});
+            if(submitted!=RackCore::Submit::accepted)return Result::busy;
+            if(core_.hosted())generation_=core_.lastSubmitted();
+            return Result::accepted;
+        }
         catch(...){return Result::factoryFailed;}
     }
     bool consumeTriggerFailure() noexcept {
@@ -231,6 +248,7 @@ private:
         // Commit accepted model only after graph publication. No fallible work below.
         static_assert(std::is_nothrow_move_assignable_v<RackState>);
         static_assert(std::is_nothrow_move_assignable_v<Instances>);
+        if(core_.hosted()&&!previous_)previous_.emplace(Previous{std::move(state_),std::move(instances_),generation_,discardedRecoveryTrigger_});
         state_ = std::move(candidate);
         instances_ = std::move(instances);
         generation_ = core_.lastSubmitted();
@@ -241,5 +259,7 @@ private:
     RackState state_;
     Instances instances_;
     std::uint64_t generation_ = 0;
+    struct Previous {RackState state;Instances instances;std::uint64_t generation;bool discardedRecoveryTrigger;};
+    std::optional<Previous> previous_;
 };
 } // namespace retrorack

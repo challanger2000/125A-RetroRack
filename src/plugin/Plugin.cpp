@@ -106,7 +106,7 @@ void Processor::disableAutomationLocked() noexcept {
 }
 bool Processor::refreshAutomationLocked(bool preserveRecoveryWrites,bool preserveAcrossEpoch,std::optional<HostLaneBus::Globals> resetGlobals){
     if(!runtime_||pendingProject_.getSize()!=0){disableAutomationLocked();return false;}
-    RackState state;if(!runtime_->bindingSnapshot(state)){status_="Automation routing unavailable";return false;}
+    RackState state;if(!runtime_->bindingSnapshot(state)){runtime_->rollbackPrepared();status_="Automation routing unavailable";return false;}
     auto candidate=automationLanes_;candidate.retireMissing(state);
     std::array<float,AutomationLanes::capacity> before{};
     for(std::size_t i=0;i<before.size();++i)before[i]=automationBus_->get(i);
@@ -162,10 +162,30 @@ bool Processor::setMasterFromGui(float normalized,unsigned expected,bool openGes
     if(!openGesture)master_->endChangeGesture();
     return ok;
 }
-void Processor::prepareToPlay(double sampleRate,int maxBlock){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
+void Processor::prepareToPlay(double sampleRate,int maxBlock){
+    const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
     if(!timedBlock_.configure(maxBlock)){status_="Unsupported host block maximum - delayed dry";return;}
     if(!std::isfinite(sampleRate)||sampleRate<1||sampleRate>384000||std::floor(sampleRate)!=sampleRate||!backend_->supportsRate(static_cast<int>(sampleRate))){status_="Unsupported sample rate - delayed dry";return;}
-    try{std::vector<std::uint8_t> bytes;HostLaneBus::Globals globals;if(!runtime_||!runtime_->save(bytes,{},&globals)){status_="Cannot save previous rack";return;}auto candidate=std::make_unique<HostRuntime>(*backend_,static_cast<int>(sampleRate),automationBus_.get());if(candidate->restore(bytes)!=Result::accepted){status_="Original rack could not be prepared - delayed dry";return;}const bool rejected=runtime_->consumeSaveRollback(),deferred=runtime_->consumeSaveDeferred();runtime_=std::move(candidate);ready_=true;if(pendingProject_.getSize()!=0){auto pending=pendingProject_;applyProjectLocked(pending.getData(),static_cast<int>(pending.getSize()));}else{if(deferred)status_="Deferred parameter state restored";else if(rejected)status_="Unconfirmed parameter rejected; previous value restored";else status_.clear();if(!refreshAutomationLocked(true,true)){ready_=false;status_="Automation migration rejected - delayed dry";}}}catch(...){status_="Prepare failed - delayed dry";}
+    try{
+        std::vector<std::uint8_t> bytes;HostLaneBus::Globals globals;
+        if(!runtime_||!runtime_->save(bytes,{},&globals)){status_="Cannot save previous rack";return;}
+        auto candidate=std::make_unique<HostRuntime>(*backend_,static_cast<int>(sampleRate),automationBus_.get());
+        if(candidate->restore(bytes)!=Result::accepted){status_="Original rack could not be prepared - delayed dry";return;}
+        RackState model;if(!candidate->bindingSnapshot(model)){status_="Cannot snapshot prepared rack - delayed dry";return;}
+        auto lanes=automationLanes_;const bool pending=pendingProject_.getSize()!=0;
+        if(pending)lanes={};else lanes.retireMissing(model);
+        std::array<float,AutomationLanes::capacity> before{};for(std::size_t i=0;i<before.size();++i)before[i]=automationBus_->get(i);
+        const bool rejected=runtime_->consumeSaveRollback(),deferred=runtime_->consumeSaveDeferred();
+        // Publish the prepared graph and matching routes BEFORE destroying the
+        // previous runtime. The host has quiesced process via the lifecycle gate.
+        if(!candidate->syncAutomationBindings(lanes,model,!pending,!pending)){status_="Automation migration rejected - delayed dry";return;}
+        runtime_.swap(candidate);automationLanes_=lanes;ready_=true;
+        for(std::size_t i=0;i<before.size();++i)automationNotify_[i]|=before[i]!=automationBus_->get(i);
+        if(pending){auto incoming=pendingProject_;applyProjectLocked(incoming.getData(),static_cast<int>(incoming.getSize()));}
+        else if(deferred)status_="Deferred parameter state restored";
+        else if(rejected)status_="Unconfirmed parameter rejected; previous value restored";
+        else status_.clear();
+    }catch(...){ready_=false;status_="Prepare failed - delayed dry";}
 }
 void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
 void Processor::beginVst3Block(int frames)noexcept {
@@ -246,7 +266,7 @@ void Processor::setEditorSize(int w,int h,unsigned expectedRecall,bool userResiz
     const juce::ScopedLock l(control_);if(recallEpoch.load()!=expectedRecall||pendingProject_.getSize()!=0)return;
     if(width.load()!=w||height.load()!=h){width.store(w);height.store(h);if(userResize)dirtyPending_=true;}
 }
-bool Processor::snapshot(RackState& s,juce::String& status,unsigned* epoch){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;s.masterWet=master_->getValue();if(epoch)*epoch=uiEpoch_.load();return true;}
+bool Processor::snapshot(RackState& s,juce::String& status,unsigned* epoch){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;if(epoch)*epoch=uiEpoch_.load();return true;}
 bool Processor::chainSave(juce::MemoryBlock& dest,std::optional<unsigned> expected,HostLaneBus::Globals* globals){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0)return false;std::vector<std::uint8_t> bytes;HostLaneBus::Globals captured;if(!runtime_||!runtime_->save(bytes,{},&captured))return false;if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";dest.replaceAll(bytes.data(),bytes.size());if(globals)*globals=captured;return true;}
 bool Processor::loadLocked(const void* ptr,std::size_t n,float& master){
     if(!ptr||!n||n>65536||!runtime_)return false;
@@ -256,7 +276,7 @@ bool Processor::loadLocked(const void* ptr,std::size_t n,float& master){
 }
 bool Processor::chainLoad(const void* ptr,std::size_t n,std::optional<unsigned> expected){const juce::ScopedLock l(control_);
     float master=1.f;if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0||!loadLocked(ptr,n,master))return false;
-    automationLanes_.retireAll();if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,bypass_->getValue()}))return false;hostRefreshPending_=true;uiEpoch_.fetch_add(1);dirtyPending_=true;projectChanges.sendChangeMessage();return true;
+    auto priorLanes=automationLanes_;automationLanes_.retireAll();if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,bypass_->getValue()})){automationLanes_=priorLanes;return false;}hostRefreshPending_=true;uiEpoch_.fetch_add(1);dirtyPending_=true;projectChanges.sendChangeMessage();return true;
 }
 void Processor::getStateInformation(juce::MemoryBlock& dest){
     const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0){dest=pendingProject_;return;}

@@ -20,7 +20,7 @@ int main(){
     fresh.prepareToPlay(48000,192);juce::AudioBuffer<float> b(2,192);juce::MidiBuffer midi;fill(b);fresh.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,2,-4);
     fresh.masterParameter().setValueNotifyingHost(0);fill(b);fresh.processBlock(b,midi);exact(b,128,192,1,-2);
     fresh.masterParameter().setValueNotifyingHost(1);fill(b);fresh.processBlock(b,midi);exact(b,128,192,3,-6);
-    fresh.getBypassParameter()->setValueNotifyingHost(1);fill(b);fresh.processBlock(b,midi);exact(b,64,192,1,-2);
+    fresh.getBypassParameter()->setValueNotifyingHost(1);fill(b);fresh.processBlock(b,midi);exact(b,0,64,3,-6);for(int i=0;i<64;++i){const float gain=1.f+2.f*static_cast<float>(63-i)/64.f;exact(b,64+i,65+i,gain,-2*gain);}exact(b,128,192,1,-2);
     juce::MemoryBlock bypassState;fresh.getStateInformation(bypassState);Processor bypassRecall(retrorack::plugin::createSyntheticTestBackend());bypassRecall.setStateInformation(bypassState.getData(),static_cast<int>(bypassState.getSize()));check(bypassRecall.getBypassParameter()->getValue()==1,"bypass state");
     fresh.getBypassParameter()->setValueNotifyingHost(0);
     auto bad=project;static_cast<unsigned char*>(bad.getData())[bad.getSize()-1]^=1;fresh.setStateInformation(bad.getData(),static_cast<int>(bad.getSize()));check(fresh.masterParameter().getValue()==1,"corrupt state rollback");

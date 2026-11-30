@@ -88,10 +88,9 @@ retro_replace_once([=[        // If all of these are zero, the host is attemptin
         }
         else
         {
+            // No optional context is not evidence that playback stopped.
+            // Clear stale tempo/position, retain last known transport policy.
             zerostruct (processContext);
-
-            if (juceVST3EditController != nullptr)
-                juceVST3EditController->vst3IsPlaying = false;
         }
 
         // If all of these are zero, the host is attempting to flush parameters without processing audio.]=])
@@ -216,6 +215,8 @@ retro_replace_once([=[    tresult PLUGIN_API setActive (TBool state) override
     {
         retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
         if (! retroLease) return kResultFalse;
+        if (! state && juceVST3EditController != nullptr)
+            juceVST3EditController->vst3IsPlaying = false;
         const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=])
 retro_replace_once([=[    tresult PLUGIN_API activateBus (Vst::MediaType type,
                                     Vst::BusDirection dir,
@@ -256,6 +257,8 @@ retro_replace_once([=[    tresult PLUGIN_API setProcessing (TBool state) overrid
     {
         retrorack::Vst3CallGate::Lease retroLease (retroCallGate);
         if (! retroLease) return kResultFalse;
+        if (! state && juceVST3EditController != nullptr)
+            juceVST3EditController->vst3IsPlaying = false;
         if (! state)]=])
 retro_replace_once([=[    tresult PLUGIN_API process (Vst::ProcessData& data) override
     {

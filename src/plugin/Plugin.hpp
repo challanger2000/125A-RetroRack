@@ -95,7 +95,7 @@ public:
     bool isHostValueRefresh()const noexcept{return hostRefreshOwner_==this;}
     void setEditorSize(int w,int h,unsigned expectedRecall,bool userResize);
     using Result=HostRuntime::Result;
-    template<class F> Result edit(F&& f,std::optional<unsigned> expected={},bool persistent=true){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted){refreshAutomationLocked();if(persistent)dirtyPending_=true;}return r;}
+    template<class F> Result edit(F&& f,std::optional<unsigned> expected={},bool persistent=true){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted){if(!refreshAutomationLocked())return Result::factoryFailed;if(persistent)dirtyPending_=true;}else runtime_->rollbackPrepared();return r;}
     std::optional<std::size_t> automationLane(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     bool bindAutomation(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});

@@ -2,7 +2,9 @@
 #include "QuantumStream.hpp"
 #include "RackState.hpp"
 #include "HostLaneBus.hpp"
+#include <algorithm>
 #include <atomic>
+#include <limits>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -103,9 +105,17 @@ public:
         if(next==triggerRead_.load(std::memory_order_acquire))return false;
         triggerQueue_[w]=key;triggerWrite_.store(next,std::memory_order_release);return true;
     }
+    struct Requests {std::array<std::uint64_t,64> values{};std::size_t triggerStop{};};
+    Requests readRequests()const noexcept {
+        Requests image;
+        for(std::size_t i=0;i<mirror_.count;++i)image.values[i]=requested(i);
+        image.triggerStop=triggerWrite_.load(std::memory_order_acquire);return image;
+    }
+    void captureRequests(const Requests& image)noexcept {quantumRequests_=image.values;quantumTriggerStop_=image.triggerStop;}
+    void captureRequests()noexcept {captureRequests(readRequests());}
     void drainTriggers() noexcept {
         auto r=triggerRead_.load(std::memory_order_relaxed);
-        const auto stop=triggerWrite_.load(std::memory_order_acquire);
+        const auto stop=quantumTriggerStop_;
         while(r!=stop){if(failed()||!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
     }
     bool hasPendingTriggers() const noexcept {return triggerWrite_.load(std::memory_order_acquire)!=triggerRead_.load(std::memory_order_acquire);}
@@ -117,7 +127,7 @@ public:
         // Requests racing the render-failure latch stay pending for recovery.
         if(failed())return;
         for(std::size_t i=0;i<mirror_.count;++i){
-            const auto next=requested(i);const auto seq=static_cast<std::uint32_t>(next>>32);
+            const auto next=quantumRequests_[i];const auto seq=static_cast<std::uint32_t>(next>>32);
             if(seq==mirror_.completed[i])continue;
             const float value=std::bit_cast<float>(static_cast<std::uint32_t>(next));
             const bool ok=applyControl(mirror_.values[i].key,value,changed);
@@ -153,6 +163,8 @@ private:
     ModuleValues mirror_{};
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
     std::array<std::atomic<std::uint64_t>,64> requests_{};
+    std::array<std::uint64_t,64> quantumRequests_{};
+    std::size_t quantumTriggerStop_=0;
     std::array<std::uint32_t,17> triggerQueue_{};
     std::atomic<std::size_t> triggerRead_{0},triggerWrite_{0};
     std::atomic<bool> triggerFailure_{false},parameterFailure_{false},renderFailure_{false};
@@ -160,7 +172,7 @@ private:
     float wet_ = 1.0f;
     bool initialized_ = false;
 };
-struct RackEntry { std::shared_ptr<RackModule> module; bool bypass = false; };
+struct RackEntry { std::shared_ptr<RackModule> module; bool bypass = false; RackModule::Requests requests{}; };
 struct RackGraph {
     std::vector<RackEntry> entries;
     float masterWet = 1.0f;
@@ -186,8 +198,13 @@ public:
     // Not a native DAW realtime guarantee. Codec retains legacy larger states.
     static constexpr std::size_t maxModules = rackCapacity;
     static constexpr unsigned retirementCapacity=8;
-    RackCore() : active_(new RackGraph) {}
-    ~RackCore() { collect();delete active_; delete pending_.load(); delete staged_; }
+    explicit RackCore(HostLaneBus* bus=nullptr) : active_(new RackGraph),hostBus_(bus) {
+        if(hostBus_){hostGraphs_[0].reset(active_);prepared_=published_=active_;hostActive_.store(active_);}
+    }
+    ~RackCore() { if(!hostBus_){collect();delete active_;delete pending_.load();delete staged_;} }
+    HostLaneBus::GraphStamp preparedStamp()const noexcept{return {automationEpoch_,prepared_?prepared_->generation:0,prepared_};}
+    void markPublished()noexcept{published_=prepared_;}
+    void discardPrepared()noexcept{if(hostBus_){prepared_=published_;collect();}}
     RackCore(const RackCore&) = delete;
     RackCore& operator=(const RackCore&) = delete;
     enum class Submit { accepted, invalid, busy };
@@ -203,7 +220,7 @@ public:
         return true;
     }
     Submit submit(std::unique_ptr<RackGraph>& graph) noexcept {
-        if (!graph || !valid(*graph)) return Submit::invalid;
+        if (hostBus_ || !graph || !valid(*graph)) return Submit::invalid;
         if (outstanding_>=retirementCapacity||pending_.load(std::memory_order_acquire)) return Submit::busy;
         if (lastSubmitted_ == UINT64_MAX) return Submit::invalid;
         // The audio owner may return an as-yet unauthorized candidate to
@@ -220,15 +237,48 @@ public:
     // The superseded pending graph was never audio-owned and is deleted here.
     Submit submitLatest(std::unique_ptr<RackGraph>& graph) noexcept {
         if(!graph||!valid(*graph)||lastSubmitted_==UINT64_MAX)return Submit::invalid;
+        if(hostBus_){
+            // Serialized control ownership. The bus publishes this exact graph
+            // together with routes/globals; audio pins it before releasing the token.
+            collect();
+            for(auto& slot:hostGraphs_)if(!slot){freezeRequests(*graph);graph->generation=++lastSubmitted_;prepared_=graph.get();slot=std::move(graph);return Submit::accepted;}
+            return Submit::busy;
+        }
         if(outstanding_>=retirementCapacity)return Submit::busy;
         ++outstanding_;graph->generation=++lastSubmitted_;
         if(auto* superseded=pending_.exchange(graph.release(),std::memory_order_acq_rel)){delete superseded;--outstanding_;}
         return Submit::accepted;
     }
+    // Non-RT UI request: allocate/reserve BEFORE touching the module mailbox.
+    // The exact immutable request image travels with graph/routes/globals.
+    // A published old cohort never reads a newer unbound value or trigger.
+    template<class Write> Submit publishRequest(Write&& write)noexcept {
+        if(!hostBus_)return write()?Submit::accepted:Submit::invalid;
+        if(!prepared_||prepared_!=published_)return Submit::busy;
+        if(lastSubmitted_==UINT64_MAX)return Submit::invalid;
+        collect();
+        for(auto& slot:hostGraphs_)if(!slot){
+            std::unique_ptr<RackGraph> next;
+            try{next=std::make_unique<RackGraph>(*prepared_);}catch(...){return Submit::busy;}
+            if(!write())return Submit::invalid;
+            freezeRequests(*next);next->generation=++lastSubmitted_;prepared_=next.get();slot=std::move(next);
+            hostBus_->publishGraph(preparedStamp());markPublished();return Submit::accepted;
+        }
+        return Submit::busy;
+    }
+    bool hosted()const noexcept{return hostBus_!=nullptr;}
     // Each accepted graph reserves one retirement credit BEFORE publication.
     // Replacing an unconsumed pending graph returns its credit immediately.
     // The audio consumer never waits for a GUI timer or destroys a graph.
     void collect() noexcept {
+        if(hostBus_){
+            // Read pin BEFORE active: the audio owner transfers pin protection
+            // to active before the next capture can replace its pin. The current
+            // published and not-yet-published graphs remain control-owned.
+            const auto* pin=hostBus_->pinnedGraph();const auto* active=hostActive_.load();
+            for(auto& g:hostGraphs_)if(g&&g.get()!=pin&&g.get()!=active&&g.get()!=prepared_&&g.get()!=published_)g.reset();
+            return;
+        }
         auto r=retireRead_;const auto stop=retireWrite_.load(std::memory_order_acquire);
         while(r!=stop){delete retired_[r];retired_[r]=nullptr;r=(r+1)%(retirementCapacity+1);--outstanding_;}
         retireRead_=r;
@@ -248,7 +298,22 @@ public:
     // a preset nor a new route may split the selected DSP group.
     void beginQuantum(HostLaneBus::GraphStamp stamp={})noexcept {
         if(quantumPrepared_)return;
-        quantumPrepared_=true;quantumFade_=Fade::none;quantumGraphChanged_=false;
+        selectQuantum(stamp);
+        for(const auto& entry:active_->entries){if(hostBus_)entry.module->captureRequests(entry.requests);else entry.module->captureRequests();}
+    }
+private:
+    void selectQuantum(HostLaneBus::GraphStamp stamp)noexcept {
+        quantumPrepared_=true;quantumFade_=Fade::none;quantumGraphChanged_=quantumTopologyChanged_=false;
+        if(hostBus_){
+            // No intermediate staged graph in the hosted path. Every accepted
+            // input quantum renders the graph published with its host values.
+            if(stamp.epoch==automationEpoch_&&stamp.graph&&stamp.graph!=active_){
+                const bool changedTopology=!sameTopology(*active_,*stamp.graph);
+                active_=stamp.graph;hostActive_.store(active_);quantumGraphChanged_=true;quantumTopologyChanged_=changedTopology;
+                if(rendered_&&changedTopology)quantumFade_=Fade::declick;
+            }
+            return;
+        }
         // Preserve the established two-quantum dry bridge, including the
         // intermediate generation already selected by the audio owner.
         if(staged_){activate(std::exchange(staged_,nullptr));quantumGraphChanged_=true;quantumFade_=Fade::in;return;}
@@ -264,14 +329,15 @@ public:
         if(rendered_&&!sameTopology(*active_,*next)){staged_=next;quantumFade_=Fade::out;}
         else{activate(next);quantumGraphChanged_=true;}
     }
+public:
     // A discarded partial input quantum has selected a graph already.
     // Retain its transition until a complete quantum actually renders.
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr) noexcept {
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr, std::optional<bool> hostBypass = {}) noexcept {
         beginQuantum(hostEvents?hostEvents->graph:HostLaneBus::GraphStamp{});
         const auto fade=quantumFade_;const bool graphChanged=quantumGraphChanged_;
         quantumPrepared_=false;bool valuesChanged=false;
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
-        if(graphChanged || tempo!=tempo_) {
+        if((graphChanged&&(!hostBus_||quantumTopologyChanged_)) || tempo!=tempo_) {
             for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
         }
         tempo_=tempo;
@@ -358,7 +424,7 @@ public:
         const auto dry = block;
         for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
         const float target = masterOverride && std::isfinite(*masterOverride) && *masterOverride>=0 && *masterOverride<=1 ? *masterOverride : active_->masterWet;
-        const float start = rendered_ ? masterWet_ : target;
+        const float start = rendered_ && fade != Fade::declick ? masterWet_ : target;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {
             const float t = static_cast<float>(frame + 1) / QuantumStream::frames;
             const float bridge = fade == Fade::out ? 1.0f - t : fade == Fade::in ? t : 1.0f;
@@ -369,12 +435,40 @@ public:
                 else if (w != 1.0f) block[i] = mixFinite(dry[i],block[i],w);
             }
         }
+        // Hosted bypass belongs to the same input cohort as graph/master. Mix
+        // before the 64-frame adapter delay, not against the preceding output.
+        const bool wasFullyDry=hostBypassWet_==0.f;
+        if(hostBypass){
+            const float targetWet=*hostBypass?0.f:1.f;
+            if(!rendered_)hostBypassWet_=targetWet;
+            for(std::size_t frame=0;frame<QuantumStream::frames;++frame){
+                if(hostBypassWet_<targetWet)hostBypassWet_=std::min(targetWet,hostBypassWet_+1.f/64);
+                else if(hostBypassWet_>targetWet)hostBypassWet_=std::max(targetWet,hostBypassWet_-1.f/64);
+                for(std::size_t ch=0;ch<2;++ch){const auto i=frame*2+ch;block[i]=mixFinite(dry[i],block[i],hostBypassWet_);}
+            }
+        }
+        // Crossfade the effect residual, not the dry waveform. Holding the
+        // previous absolute sample distorts even an identity/zero-wet graph.
+        // The dry signal remains continuous and a new graph renders immediately.
+        // Endpoint is exactly the new result, with no second DSP render.
+        if(fade==Fade::declick&&!(hostBypass&&*hostBypass&&wasFullyDry)){
+            constexpr double limit=std::numeric_limits<float>::max();
+            for(std::size_t frame=0;frame<QuantumStream::frames;++frame){
+                const float t=static_cast<float>(frame)/static_cast<float>(QuantumStream::frames-1);
+                for(std::size_t ch=0;ch<2;++ch){const auto i=frame*2+ch;
+                    const float prior=static_cast<float>(std::clamp(static_cast<double>(dry[i])+lastResidual_[ch],-limit,limit));
+                    block[i]=mixFinite(prior,block[i],t);
+                }
+            }
+        }
+        lastResidual_={static_cast<double>(block[block.size()-2])-dry[dry.size()-2],static_cast<double>(block.back())-dry.back()};
         masterWet_ = target;
         rendered_ = true;
         return report;
     }
 private:
     static_assert(std::atomic<RackGraph*>::is_always_lock_free);
+    static void freezeRequests(RackGraph& graph)noexcept {for(auto& e:graph.entries)e.requests=e.module->readRequests();}
     static bool sameTopology(const RackGraph& a, const RackGraph& b) noexcept {
         if (a.entries.size() != b.entries.size()) return false;
         for (std::size_t i = 0; i < a.entries.size(); ++i)
@@ -401,16 +495,23 @@ private:
     ValueMailbox values_;
     std::atomic<std::uint64_t> activated_{0};
     std::uint64_t lastSubmitted_ = 0;
-    enum class Fade {none,out,in};
+    enum class Fade {none,out,in,declick};
+    std::array<double,2> lastResidual_{};
     Fade quantumFade_=Fade::none;
-    bool quantumPrepared_=false,quantumGraphChanged_=false;
+    bool quantumPrepared_=false,quantumGraphChanged_=false,quantumTopologyChanged_=false;
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
     bool rendered_ = false;
     RackGraph* active_; // audio only until quiescent destruction
+    HostLaneBus* hostBus_{};
+    std::array<std::unique_ptr<RackGraph>,retirementCapacity> hostGraphs_{};
+    RackGraph* prepared_{}; // serialized control owner
+    RackGraph* published_{}; // serialized control owner
+    std::atomic<RackGraph*> hostActive_{nullptr};
     std::atomic<RackGraph*> pending_{nullptr};
     std::array<RackGraph*,retirementCapacity+1> retired_{};
     std::atomic<unsigned> retireWrite_{0};
     unsigned retireRead_=0,outstanding_=0; // control producer only
+    float hostBypassWet_ = 1.0f;
     float masterWet_ = 1.0f;
     float tempo_ = 120.0f;
 };

@@ -57,7 +57,7 @@ static void concurrentSave(bool grouped){Fixture f;HostLaneBus bus;HostRuntime h
     writer.join();stop=true;audio.join();std::printf("%s: %u coherent saves, %u busy, %u impossible pairs, %u audio callbacks\n",grouped?"grouped":"sequential",saved,busy,invalid,samples.load());
     check(!failed&&saved>=100&&samples>=100&&invalid==0,"coherent save during host writes");}
 static void bindPending(){Fixture f;HostLaneBus bus;HostRuntime h(f,48000,&bus);
-    check(h.append(0)==R::accepted,"append pending fixture");settle(h,2,2);
+    check(h.append(0)==R::accepted,"append pending fixture");RackState initial;check(h.bindingSnapshot(initial)&&h.syncAutomationBindings({},initial),"publish initial unbound graph");settle(h,2,2);
     RackState s;check(h.snapshot(s),"snapshot before assignment");const auto m=s.modules[0];LaneIdentity identity{m.id,m.type,m.imageHash,1};AutomationLanes lanes;
     check(h.parameter(m.id,1,8.f)==R::accepted,"optimistic invalid setter request");
     check(!h.bindingSnapshotFor(identity,s),"cannot bind unconfirmed optimistic value");

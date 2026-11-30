@@ -48,8 +48,9 @@ class HostRuntime final {
     }
 public:
     using Result=RackSession::Result;
-    explicit HostRuntime(Backend& backend,int rate,HostLaneBus* bus=nullptr):backend_(backend),rate_(rate),hostBus_(bus),stream_(rack_,bus){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
+    explicit HostRuntime(Backend& backend,int rate,HostLaneBus* bus=nullptr):backend_(backend),rate_(rate),rack_(bus),hostBus_(bus),stream_(rack_,bus){if(!backend_.supportsRate(rate))throw std::invalid_argument("unsupported sample rate");}
     void collect() noexcept {rack_.collect();}
+    void rollbackPrepared()noexcept{session_.rollbackPrepared();}
     // Structural/control snapshot for binding refresh, independent of host
     // write contention. Existing bindings retain their authoritative bus values.
     bool bindingSnapshot(RackState& state) noexcept {return session_.snapshot(state);}
@@ -74,7 +75,9 @@ public:
     bool snapshot(RackState& state) noexcept {
         HostLaneBus::Batch pending{};if(hostBus_&&!hostBus_->captureDesired(pending))return false;
         if(!session_.snapshot(state))return false;
-        overlayHostPending(state,pending);return true;
+        overlayHostPending(state,pending);
+        if(hostBus_&&pending.graph.epoch==rack_.automationEpoch())state.masterWet=pending.globals.master;
+        return true;
     }
     bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={},HostLaneBus::Globals* globals=nullptr) noexcept {
         // Pending requests are validated on disposable, unpublished instances.
@@ -144,24 +147,27 @@ public:
     // replayed through normalization. New incarnations invalidate old writes.
     bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<HostLaneBus::Globals> resetGlobals={}) noexcept {
         if(!hostBus_)return false;
-        if(!lanes.valid(state))return false;
+        const auto fail=[this]()noexcept{session_.rollbackPrepared();return false;};
+        if(!lanes.valid(state))return fail();
         HostLaneBus::Bindings bindings{};
         for(std::size_t i=0;i<lanes.lanes().size();++i){
             const auto& lane=lanes.lanes()[i];
             if(lane.status!=AutomationLanes::Status::active)continue;
             auto route=resolveAutomation(lane.identity,true);
-            if(!route)continue;
+            if(!route)return fail();
             for(const auto& m:state.modules)if(AutomationLanes::matches(lane.identity,m)){
                 for(const auto& value:m.parameters)if(value.key==lane.identity.key){
-                    auto seed=route->domain.toNormalized(value.value);if(!seed)return false;
+                    auto seed=route->domain.toNormalized(value.value);if(!seed)return fail();
                     const auto& t=route->target;
                     bindings[i]=HostLaneBus::Binding{{t.epoch,t.moduleId,t.incarnation,t.key},route->domain,static_cast<float>(*seed),value.value};
                     break;
                 }
                 break;
             }
+            if(!bindings[i])return fail();
         }
-        return hostBus_->publish(bindings,preserveRecoveryWrites,preserveAcrossEpoch,resetGlobals,HostLaneBus::GraphStamp{rack_.automationEpoch(),session_.generation()});
+        if(!hostBus_->publish(bindings,preserveRecoveryWrites,preserveAcrossEpoch,resetGlobals,rack_.preparedStamp()))return fail();
+        rack_.markPublished();session_.markPublished();return true;
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.
@@ -204,6 +210,11 @@ public:
             const auto count=std::min(remaining,frames-offset);
             for(std::size_t i=0;i<count;++i){wet[2*i]=left[offset+i];wet[2*i+1]=right[offset+i];}
             dry=wet;
+            if(hostGlobals&&hostBus_){
+                stream_.process(std::span(wet).first(count*2),bpm,master,quantum,quantumBypassed_);
+                for(std::size_t i=0;i<count;++i){left[offset+i]=wet[2*i];right[offset+i]=wet[2*i+1];}
+                offset+=count;continue;
+            }
             stream_.process(std::span(wet).first(count*2),bpm,master,quantum);
             dry_.process(std::span(dry).first(count*2),[](QuantumStream::Block&)noexcept{});
             for(std::size_t i=0;i<count;++i){

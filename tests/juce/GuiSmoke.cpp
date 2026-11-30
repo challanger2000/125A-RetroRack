@@ -3,6 +3,8 @@
 #include "../TransitionFixture.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <thread>
+#include <atomic>
 using namespace retrorack;
 using namespace retrorack::plugin;
 using namespace retrorack::plugin::presentation;
@@ -329,6 +331,44 @@ int main(){
         juce::MemoryBlock after;p.getStateInformation(after);check(after==saved,"stale queue did not change saved project");
         auto invalid=saved;static_cast<std::uint8_t*>(invalid.getData())[0]^=1;
         check(!p.restoreProjectState(invalid.getData(),static_cast<int>(invalid.getSize())),"invalid recall result propagated");
+    }
+    // Ordered A/B/C recalls with a single-quantum C pulse: the same public
+    // processor/state path used by the VST3 wrapper, including exact delay.
+    {
+        Processor tested(std::make_unique<retrorack::test::TransitionFixture>());
+        auto makeProject=[](std::uint64_t id,float gain,float master,bool bind){
+            retrorack::test::TransitionFixture fixture;RackState model;model.nextId=id+1;model.masterWet=master;
+            auto m=fixture.effects()[0].defaults();m.id=id;m.parameters[0].value=gain;model.modules.push_back(m);
+            AutomationLanes lanes;if(bind)check(lanes.bind({id,m.type,m.imageHash,1},model)==0,"cohort project lane");
+            std::vector<std::uint8_t> rack,project;check(RackStateCodec::encode(model,[&](const ModuleState& mod){return fixture.validates(mod);},rack)&&ProjectCodec::encode(920,600,false,rack,lanes,project),"cohort project encode");
+            return juce::MemoryBlock(project.data(),project.size());
+        };
+        auto a=makeProject(1,2,.25f,true),b=makeProject(2,3,.25f,true),c=makeProject(3,5,.75f,true);
+        auto recall=[&](const juce::MemoryBlock& bytes){check(tested.restoreProjectState(bytes.getData(),static_cast<int>(bytes.getSize())),"ordered recall accepted");};
+        juce::MidiBuffer midi;auto render=[&](int count){juce::AudioBuffer<float> pcm(2,count);for(int i=0;i<count;++i){pcm.setSample(0,i,1.f);pcm.setSample(1,i,-2.f);}tested.processBlock(pcm,midi);return pcm;};
+        auto exact=[](const juce::AudioBuffer<float>& pcm,float gain){for(int i=0;i<pcm.getNumSamples();++i)check(pcm.getSample(0,i)==gain&&pcm.getSample(1,i)==-2.f*gain,"cohort exact full PCM");};
+        recall(a);tested.prepareToPlay(48000,64);(void)render(64);exact(render(64),1.25f);
+        recall(b);exact(render(64),1.25f);recall(c);
+        struct Value{double v;};Value pulse{.875};auto read=[](void* context,int index,int& at,double& value)noexcept{if(index!=0)return false;at=0;value=static_cast<Value*>(context)->v;return true;};
+        auto timed=[&]{tested.beginVst3Block(64);check(tested.registerVst3Queue(2,{&pulse,1,read})&&tested.validateVst3Block(),"cohort timed pulse");auto pcm=render(64);check(tested.finishVst3Block(),"cohort timed accepted");return pcm;};
+        auto old=timed();check(old.getSample(0,63)==1.5f&&old.getSample(1,63)==-3.f,"B graph and B master");
+        juce::MemoryBlock saved;tested.getStateInformation(saved);ProjectState savedState;
+        check(ProjectCodec::decode(std::span(static_cast<const std::uint8_t*>(saved.getData()),saved.getSize()),savedState)&&savedState.rack.masterWet==.75f&&savedState.rack.modules[0].parameters[0].value==7.f,"C pulse saved");
+        pulse.v=.625;auto audible=timed();for(int i=0;i<64;++i){const float expected=mixFinite(1.5f,5.5f,static_cast<float>(i)/63.f);check(audible.getSample(0,i)==expected&&audible.getSample(1,i)==-2.f*expected,"C pulse full PCM envelope");}
+        exact(render(64),4.f);
+        // Both GUI and DAW-bound paths must use the same input boundary.
+        for(bool bound:{false,true}){
+            auto project=makeProject(4,2,1,bound);recall(project);for(int i=0;i<3;++i)(void)render(64);exact(render(64),2.f);
+            RackState model;juce::String status;unsigned epoch=0;check(tested.snapshot(model,status,&epoch),"cohort UI snapshot");
+            (void)render(32);check(tested.setModuleParameter(model.modules[0],1,6.f,nullptr,epoch)==Processor::Result::accepted,"midquantum GUI edit");(void)render(32);exact(render(64),2.f);exact(render(64),6.f);
+        }
+        // Actual Processor snapshot and serialized state use a single host
+        // group while the audio thread alternates two coherent tuples.
+        auto project=makeProject(5,2,.25f,true);recall(project);std::atomic<bool> done=false,failed=false;
+        std::thread writer([&]{for(int i=0;i<40000;++i){Value v{i%2?.75:.25};tested.beginVst3Block(0);if(!tested.registerVst3Queue(0,{&v,1,read})||!tested.registerVst3Queue(2,{&v,1,read})||!tested.finishVst3Block())failed=true;if(i%16==0)std::this_thread::yield();}done=true;});
+        unsigned reads=0,mixed=0;while(!done){RackState model;juce::String status;if(tested.snapshot(model,status)){++reads;if(model.modules[0].parameters[0].value!=8.f*model.masterWet)++mixed;}}
+        writer.join();check(!failed&&reads>0&&mixed==0,"coherent native Processor master/lane snapshot");
+        std::puts("NATIVE_COHORT_TRANSITIONS_PASS: ordered recall pulse, bound/unbound GUI, coherent snapshots");
     }
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }
