@@ -12,7 +12,7 @@ static std::vector<B> makeCatalog(){
     u(1);u(0);u(0);f(0);f(8);f(2);f(0);u(0);s("Gain");s("");u(0);
     u(1);s("Triple");u(1);u(0);f(3);return b;
 }
-struct Module{float gain;};
+struct Module{float gain;float tail=0;};
 extern "C" {
 __declspec(dllexport) U rr_version(){return 1;}
 __declspec(dllexport) const B* rr_catalog(U* n){static const auto bytes=makeCatalog();if(!n)return nullptr;*n=static_cast<U>(bytes.size());return bytes.data();}
@@ -21,5 +21,6 @@ __declspec(dllexport) void rr_destroy(void* p){delete static_cast<Module*>(p);}
 __declspec(dllexport) int rr_set(void* p,U key,float v){if(!p||key||!std::isfinite(v)||v<0||v>8)return 0;static_cast<Module*>(p)->gain=v;return 1;}
 __declspec(dllexport) int rr_trigger(void*,U){return 0;}
 __declspec(dllexport) void rr_tempo(void*,float){}
-__declspec(dllexport) int rr_render(void* p,float* b){if(!p||!b)return 0;if(b[0]==1234.f){b[0]=999.f;return 0;}for(int i=0;i<128;++i)b[i]*=static_cast<Module*>(p)->gain;return 1;}
+__declspec(dllexport) int rr_reset(const void*,void* p,U index){if(!p||index)return 0;static_cast<Module*>(p)->tail=0;return 1;}
+__declspec(dllexport) int rr_render(void* p,float* b){if(!p||!b)return 0;if(b[0]==1234.f){b[0]=999.f;return 0;}auto* m=static_cast<Module*>(p);if(b[0]==2345.f)m->tail=1;for(int i=0;i<128;++i)b[i]=b[i]*m->gain+m->tail;return 1;}
 }

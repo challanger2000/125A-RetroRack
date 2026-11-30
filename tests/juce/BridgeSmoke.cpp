@@ -14,6 +14,13 @@ int wmain(int argc,wchar_t** argv){
         std::vector<std::uint8_t> bytes;check(host.save(bytes),"save");HostRuntime fresh(*backend,48000);check(fresh.restore(bytes)==HostRuntime::Result::accepted,"restore");
         std::array<float,192> l{},r{},a{},b{};l.fill(1);r.fill(-2);a=l;b=r;host.process(l.data(),r.data(),192);fresh.process(a.data(),b.data(),13);fresh.process(a.data()+13,b.data()+13,179);
         for(std::size_t i=0;i<l.size();++i)check(l[i]==(i<64?0.f:3.f)&&r[i]==(i<64?0.f:-6.f)&&l[i]==a[i]&&r[i]==b[i],"bridge PCM");
+        l.fill(2345);r.fill(-2);host.process(l.data(),r.data(),64);
+        l.fill(0);r.fill(0);host.process(l.data(),r.data(),192);
+        check(l[191]==1&&r[191]==1,"fixture tail positive control");
+        host.resetAudioTimeline();l.fill(0);r.fill(0);host.process(l.data(),r.data(),192);
+        for(std::size_t i=0;i<l.size();++i)check(l[i]==0&&r[i]==0,"bridge reset must clear effect history");
+        l.fill(1);r.fill(-2);host.process(l.data(),r.data(),192);
+        check(l[191]==3&&r[191]==-6,"bridge reset preserves gain");
         check(host.parameter(1,0,9)==HostRuntime::Result::invalid,"invalid parameter");
         l.fill(1234);r.fill(-2);host.process(l.data(),r.data(),64);
         check(host.hasRenderFailure(),"engine failure status ignored");

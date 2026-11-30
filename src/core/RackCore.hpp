@@ -134,10 +134,16 @@ public:
             mirror_.completed[i]=seq;mirror_.rejected[i]=!ok;changed=true;
         }
     }
+    // Only the exclusive audio owner changes timeline state.
+    void ensureTimeline(std::uint64_t timeline) noexcept {
+        if(timeline_==timeline)return;
+        if(dirty_&&!failed()&&!resetDSP())markRenderFailure();
+        timeline_=timeline;dirty_=false;initialized_=false;
+    }
     void process(QuantumStream::Block& block, bool bypass, bool freshTimeline=false) noexcept {
         const auto dry = block;
         if(!failed()){
-            render(block); // state stays warm even at zero wet
+            dirty_=true;render(block); // state stays warm even at zero wet
             for(float sample:block)if(!std::isfinite(sample)){markRenderFailure();break;}
         }
         if(failed())block=dry;
@@ -157,6 +163,7 @@ public:
     }
 protected:
     void markRenderFailure() noexcept {renderFailure_.store(true,std::memory_order_release);}
+    virtual bool resetDSP() noexcept {return true;} // override for stateful DSP
     virtual void render(QuantumStream::Block&) noexcept = 0;
 private:
     const std::uint64_t id_;
@@ -170,7 +177,8 @@ private:
     std::atomic<bool> triggerFailure_{false},parameterFailure_{false},renderFailure_{false};
     static_assert(std::atomic<std::size_t>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     float wet_ = 1.0f;
-    bool initialized_ = false;
+    bool initialized_ = false,dirty_=false;
+    std::uint64_t timeline_=0;
 };
 struct RackEntry { std::shared_ptr<RackModule> module; bool bypass = false; RackModule::Requests requests{}; };
 struct RackGraph {
@@ -304,6 +312,8 @@ public:
         quantumPrepared_=quantumGraphChanged_=quantumTopologyChanged_=false;
         quantumFade_=Fade::none;lastResidual_={};rendered_=false;
         masterWet_=hostBypassWet_=1.f;
+        ++timeline_;if(!timeline_)++timeline_;
+        for(const auto& entry:active_->entries)entry.module->ensureTimeline(timeline_);
     }
     void beginQuantum(HostLaneBus::GraphStamp stamp={})noexcept {
         if(quantumPrepared_)return;
@@ -346,6 +356,8 @@ public:
         const auto fade=quantumFade_;const bool graphChanged=quantumGraphChanged_||active_->generation!=activated_.load(std::memory_order_relaxed);
         const bool freshTimeline=!rendered_;
         quantumPrepared_=false;bool valuesChanged=false;
+        // A retained renderer selected after stop must not reuse old history.
+        for(const auto& entry:active_->entries)entry.module->ensureTimeline(timeline_);
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
         if(freshTimeline || (graphChanged&&(!hostBus_||quantumTopologyChanged_)) || tempo!=tempo_) {
             for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
@@ -511,6 +523,7 @@ private:
     bool quantumPrepared_=false,quantumGraphChanged_=false,quantumTopologyChanged_=false;
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
     bool rendered_ = false;
+    std::uint64_t timeline_=1;
     RackGraph* active_; // audio only until quiescent destruction
     HostLaneBus* hostBus_{};
     std::array<std::unique_ptr<RackGraph>,retirementCapacity> hostGraphs_{};

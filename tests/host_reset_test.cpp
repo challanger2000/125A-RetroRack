@@ -33,10 +33,11 @@ static void streamReset(bool warm){
 }
 #ifndef RR_OLD_STREAM_ONLY
 // A stateful fixture distinguishes an old renderer's tail from wrapper history.
-// A newly recalled renderer is fresh; a same-project reset does not invent an
-// unavailable reset API for the underlying effect.
+// Same-project reset clears the stateful effect without reconstruction.
 struct TailGain final:RackModule {
     float gain;std::array<float,2> memory{};
+    unsigned resets=0;
+    bool resetDSP()noexcept override{++resets;memory={};return true;}
     explicit TailGain(const ModuleState& model):RackModule(model.id),gain(model.parameters[0].value){}
     bool setParameter(std::uint32_t key,float v)noexcept override{if(key!=1)return false;gain=v;return true;}
     void render(QuantumStream::Block& pcm)noexcept override{for(std::size_t i=0;i<pcm.size();++i){auto& m=memory[i%2];const float in=pcm[i];pcm[i]=gain*in+m;m=.984375f*m+.015625f*in;}}
@@ -44,9 +45,10 @@ struct TailGain final:RackModule {
 struct TailBackend final:Backend {
     std::vector<EffectDescription> list;
     unsigned created=0;
+    std::weak_ptr<TailGain> last;
     TailBackend(){EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Tail gain";e.parameters.push_back({{1,ParameterKind::continuous,0,8,2,0,0},"Gain","",{}});list.push_back(e);}
     const std::vector<EffectDescription>& effects()const noexcept override{return list;}
-    std::shared_ptr<RackModule> create(const ModuleState& model,int)override{++created;return std::make_shared<TailGain>(model);}
+    std::shared_ptr<RackModule> create(const ModuleState& model,int)override{++created;auto m=std::make_shared<TailGain>(model);last=m;return m;}
     bool supportsRate(int rate)const noexcept override{return rate==48000;}
 };
 struct Rig {
@@ -81,6 +83,18 @@ static void stopRecall(){
     }
     std::puts("260 stateful stop/recall cases: exact fresh-B silence, PCM, state and PDC");
 }
+static void sameProject(){
+    for(std::size_t phase=0;phase<=64;++phase)for(bool bypass:{false,true}){
+        Rig old,fresh;old.recall(1,2,.75f,bypass);fresh.recall(1,2,.75f,bypass);
+        (void)old.render(128,.375f);(void)old.render(phase,.375f);
+        old.reset();old.reset();
+        auto retained=old.backend.last.lock();check(retained&&retained->resets==1,"dirty renderer reset exactly once");
+        for(int i=0;i<2;++i){const auto silent=old.render(128,0);check(silent==Rig::Samples{}&&silent==fresh.render(128,0),"same-project reset leaked DSP tail");}
+        for(float input:{.125f,-.0625f,0.f})check(old.render(128,input)==fresh.render(128,input),"same-project reset PCM/PDC differs from fresh");
+        old.state(1,2,.75f,bypass);
+    }
+    std::puts("130 stateful same-project stop/start cases: exact silence, PCM, state and PDC");
+}
 static void acceptedControls(){
     // Reset must not erase already accepted persistent automation, even when
     // it has not yet been consumed by a complete input quantum.
@@ -97,6 +111,7 @@ static void acceptedControls(){
 int main(int argc,char** argv){const auto mode=argc>1?std::string_view(argv[1]):std::string_view("all");if(mode=="all"||mode=="cold")streamReset(false);if(mode=="all"||mode=="warm")streamReset(true);
 #ifndef RR_OLD_STREAM_ONLY
     if(mode=="all"||mode=="stop")stopRecall();
+    if(mode=="all"||mode=="same")sameProject();
     if(mode=="all"||mode=="controls")acceptedControls();
 #endif
 }
