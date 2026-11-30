@@ -25,7 +25,7 @@ public:
         auto parsed=presentation::parseValue(text.toStdString(),"%",0,100);
         return parsed?static_cast<float>(*parsed/100):getValue();
     }
-    bool setFromGui(float normalized){if(!bus_->set(lane_,normalized))return false;sendValueChangedMessageToListeners(normalized);return true;}
+    bool setFromGui(float normalized){if(!bus_->setControlValue(lane_,normalized))return false;sendValueChangedMessageToListeners(normalized);return true;}
     bool consumeWriteFailure()noexcept{return writeFailed_.exchange(false,std::memory_order_acq_rel);}
 };
 // Same public VST3 IDs, ranges, defaults and boolean step metadata. Both
@@ -34,6 +34,7 @@ public:
 class Processor::GlobalParameter final:public juce::RangedAudioParameter {
     std::shared_ptr<HostLaneBus> bus_;
     bool bypass_;
+    std::atomic<bool> writeFailed_{false};
     const juce::NormalisableRange<float> range_;
     std::size_t slot()const noexcept{return bypass_?HostLaneBus::bypassSlot:HostLaneBus::masterSlot;}
 public:
@@ -41,7 +42,9 @@ public:
       :juce::RangedAudioParameter(juce::ParameterID{bypass?"host_bypass":"master_mix",1},bypass?"Host Bypass":"Master Mix",juce::AudioProcessorParameterWithIDAttributes().withLabel(bypass?"":"%")),
        bus_(std::move(bus)),bypass_(bypass),range_(0.f,bypass?1.f:100.f,bypass?1.f:0.f){}
     float getValue()const override{return bus_->get(slot());}
-    void setValue(float normalized)override{bus_->setHostValue(slot(),normalized);}
+    void setValue(float normalized)override{if(!bus_->setHostValue(slot(),normalized))writeFailed_.store(true,std::memory_order_release);}
+    bool setFromGui(float normalized){if(!bus_->setControlValue(slot(),normalized))return false;sendValueChangedMessageToListeners(normalized);return true;}
+    bool consumeWriteFailure()noexcept{return writeFailed_.exchange(false,std::memory_order_acq_rel);}
     float getDefaultValue()const override{return bypass_?0.f:1.f;}
     int getNumSteps()const override{return bypass_?2:juce::AudioProcessorParameterWithID::getNumSteps();}
     bool isDiscrete()const override{return bypass_;}
@@ -76,8 +79,9 @@ void Processor::timerCallback(){
         if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";
     }
     if(timedError_.exchange(false))status_="Host automation queue or binding transition rejected";
+    if(static_cast<GlobalParameter*>(master_)->consumeWriteFailure()||static_cast<GlobalParameter*>(bypass_)->consumeWriteFailure()){status_="Global parameter write rejected";hostRefreshPending_=true;}
     for(std::size_t i=0;i<laneParameters_.size();++i){
-        if(laneParameters_[i]->consumeWriteFailure())status_="Automation value rejected during binding transition";
+        if(laneParameters_[i]->consumeWriteFailure()){status_="Automation value rejected during binding transition";hostRefreshPending_=true;}
         const bool correction=automationBus_->consumeCorrection(i);
         if(std::exchange(automationNotify_[i],false)||correction)hostRefreshPending_=true;
     }
@@ -139,13 +143,27 @@ Processor::Result Processor::setModuleParameter(const ModuleState& m,std::uint32
     auto result=runtime_->parameter(m.id,key,value);
     status_=result==Result::accepted?juce::String{}:juce::String("Change rejected; previous value retained");if(result==Result::accepted)dirtyPending_=true;return result;
 }
-void Processor::prepareToPlay(double sampleRate,int){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
+bool Processor::setControllerParameter(int index,float normalized)noexcept {
+    if(index<0||static_cast<std::size_t>(index)>=TimedHostBlock::capacity)return false;
+    // VST3 controller UI-thread entry only; the audio queue never calls this.
+    const juce::ScopedLock l(control_);
+    return automationBus_->setControlValue(hostSlot(static_cast<std::size_t>(index)),normalized);
+}
+bool Processor::setMasterFromGui(float normalized,unsigned expected,bool openGesture){
+    const juce::ScopedLock l(control_);if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0)return false;
+    if(!openGesture)master_->beginChangeGesture();
+    const bool ok=static_cast<GlobalParameter*>(master_)->setFromGui(normalized);
+    if(!openGesture)master_->endChangeGesture();
+    return ok;
+}
+void Processor::prepareToPlay(double sampleRate,int maxBlock){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
+    if(!timedBlock_.configure(std::max(1,maxBlock))){status_="Unsupported host block maximum - delayed dry";return;}
     if(!std::isfinite(sampleRate)||sampleRate<1||sampleRate>384000||std::floor(sampleRate)!=sampleRate||!backend_->supportsRate(static_cast<int>(sampleRate))){status_="Unsupported sample rate - delayed dry";return;}
     try{std::vector<std::uint8_t> bytes;HostLaneBus::Globals globals;if(!runtime_||!runtime_->save(bytes,{},&globals)){status_="Cannot save previous rack";return;}auto candidate=std::make_unique<HostRuntime>(*backend_,static_cast<int>(sampleRate),automationBus_.get());if(candidate->restore(bytes)!=Result::accepted){status_="Original rack could not be prepared - delayed dry";return;}const bool rejected=runtime_->consumeSaveRollback(),deferred=runtime_->consumeSaveDeferred();runtime_=std::move(candidate);ready_=true;if(pendingProject_.getSize()!=0){auto pending=pendingProject_;applyProjectLocked(pending.getData(),static_cast<int>(pending.getSize()));}else{if(deferred)status_="Deferred parameter state restored";else if(rejected)status_="Unconfirmed parameter rejected; previous value restored";else status_.clear();if(!refreshAutomationLocked(true,true)){ready_=false;status_="Automation migration rejected - delayed dry";}}}catch(...){status_="Prepare failed - delayed dry";}
 }
 void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
 void Processor::beginVst3Block(int frames)noexcept {
-    timedBlockFailed_=!timedBlock_.begin(frames);
+    timedBlockFailed_=!timedBlock_.begin(frames,ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames());
     // BEFORE the host's queue enumeration/read callbacks: old queues must
     // never acquire a fresh binding revision after a concurrent recall.
     timedInputValid_=automationBus_->captureInput(timedInput_);
@@ -167,6 +185,7 @@ bool Processor::applyTimedChanges(std::span<const TimedHostBlock::Change> change
     return true;
 }
 bool Processor::finishVst3Block()noexcept {
+    if(timedBlockFailed_)timedBlock_.reset();
     if(!timedBlock_.finish([this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);}))timedBlockFailed_=true;
     if(timedBlockFailed_)timedError_.store(true);
     return !timedBlockFailed_;
@@ -184,6 +203,7 @@ void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
             for(int i=0;i<count;++i){const auto k=static_cast<std::size_t>(2*i);l[start+offset+i]=scratch[k];r[start+offset+i]=scratch[k+1];}offset+=count;
         }
     };
+    if(timedBlockFailed_){timedBlock_.reset();processPart(0,n);return;}
     if(timedBlock_.hasPoints()){
         auto remaining=[this]()noexcept{return ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames();};
         auto apply=[this](std::span<const TimedHostBlock::Change> changes)noexcept{return applyTimedChanges(changes);};

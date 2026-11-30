@@ -19,7 +19,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pri
     juce::Viewport viewport_;
     juce::TextButton add_{"+ Add Effect"},save_{"Save Chain"},load_{"Load Chain"};
     juce::Slider master_;
-    std::unique_ptr<juce::SliderParameterAttachment> masterAttachment_;
+    std::optional<unsigned> masterGestureEpoch_;
     juce::Label status_;
     juce::TextButton recover_{"Recover"};
     unsigned seenRecallEpoch_=0,visibleEpoch_=0;

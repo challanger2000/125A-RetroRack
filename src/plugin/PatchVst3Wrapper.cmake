@@ -119,6 +119,35 @@ private:
 
 private:
     /*  FL's Patcher]=])
+# Controller's cache updates (including recall and GUI gesture echo) must not
+# replay writes. The public UI-thread entry is the explicit second producer.
+retro_replace_once([=[                if (! owner.vst3IsPlaying)
+                    setValueAndNotifyIfChanged (param, (float) v);]=]
+[=[                if (! owner.vst3IsPlaying && dynamic_cast<retrorack::plugin::Processor*> (owner.getPluginInstance()) == nullptr)
+                    setValueAndNotifyIfChanged (param, (float) v);]=])
+retro_replace_once([=[    tresult PLUGIN_API setComponentState (IBStream*) override]=]
+[=[    tresult PLUGIN_API setParamNormalized (Vst::ParamID id, Vst::ParamValue value) override
+    {
+        if (auto* retro = dynamic_cast<retrorack::plugin::Processor*> (getPluginInstance()); retro != nullptr && audioProcessor != nullptr)
+        {
+            if (auto* p = audioProcessor->getParamForVSTParamID (id))
+            {
+                if (! std::isfinite (value) || value < 0.0 || value > 1.0)
+                    return kInvalidArgument;
+                if (! vst3IsPlaying && ! retro->setControllerParameter (p->getParameterIndex(), (float) value))
+                    return kResultFalse;
+                return EditController::setParamNormalized (id, value);
+            }
+        }
+        return EditController::setParamNormalized (id, value);
+    }
+
+    tresult PLUGIN_API setComponentState (IBStream*) override]=])
+retro_replace_once([=[                setParamNormalized (vstParamId, paramValue);]=]
+[=[                if (dynamic_cast<retrorack::plugin::Processor*> (pluginInstance) != nullptr)
+                    EditController::setParamNormalized (vstParamId, paramValue);
+                else
+                    setParamNormalized (vstParamId, paramValue);]=])
 set(retro_generated_wrapper "${CMAKE_CURRENT_BINARY_DIR}/RetroRackPinnedVst3Wrapper.cpp")
 file(WRITE "${retro_generated_wrapper}" "${retro_source}")
 get_target_property(retro_wrapper_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)

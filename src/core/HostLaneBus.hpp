@@ -31,15 +31,24 @@ private:
     struct Cell {std::atomic<std::uint64_t> desired{},acknowledged{};std::atomic<bool> corrected{false};};
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<unsigned>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     std::array<Cell,hostCapacity> cells_{};
-    // Multiple nonblocking writers; snapshots are accepted only if no writer
-    // overlaps the entire read. A host point group can use one transaction.
+    // A group has ONE commit interval, also with competing producers.
+    // Audio uses a single try-acquire (never waits); the non-RT publisher
+    // may wait for the bounded in-memory writer. No external callbacks occur
+    // under this guard. A rejected group has no side effects.
     std::atomic<unsigned> writers_{0};
     std::atomic<std::uint64_t> version_{0};
     class WriteScope final {
         HostLaneBus& bus_;
+        bool acquired_=false;
     public:
-        explicit WriteScope(HostLaneBus& bus)noexcept:bus_(bus){bus_.writers_.fetch_add(1);}
-        ~WriteScope(){bus_.version_.fetch_add(1);bus_.writers_.fetch_sub(1);}
+        explicit WriteScope(HostLaneBus& bus,bool wait=false)noexcept:bus_(bus){
+            do{unsigned idle=0;acquired_=bus_.writers_.compare_exchange_strong(idle,1);
+                if(acquired_||!wait)break;
+                std::this_thread::yield(); // only the serialized non-RT publisher
+            }while(true);
+        }
+        explicit operator bool()const noexcept{return acquired_;}
+        ~WriteScope(){if(acquired_){bus_.version_.fetch_add(1);bus_.writers_.store(0);}}
         WriteScope(const WriteScope&)=delete;
         WriteScope& operator=(const WriteScope&)=delete;
     };
@@ -87,14 +96,14 @@ private:
         }
         batch.count=0;return false;
     }
-    // Host writers: bounded CAS, never cross a control-side binding revision.
-    bool setOne(std::size_t lane,float normalized,std::uint64_t expected=anyRevision)noexcept {
-        if(lane>=hostCapacity||!std::isfinite(normalized)||normalized<0||normalized>1)return false;
-        auto& cell=cells_[lane].desired;auto old=cell.load();const auto rev=revision(old);
-        if(expected!=anyRevision&&expected!=rev)return false;
-        for(unsigned tries=0;tries<4;++tries){if(revision(old)!=rev)return false;
-            if(cell.compare_exchange_weak(old,pack(rev,normalized)))return true;}
-        return false;
+    // Only the exclusive writer may change desired values. All validation
+    // precedes stores, so nothing can invalidate a partially written batch.
+    static bool validWrite(const Write& w)noexcept {
+        return w.lane<hostCapacity&&std::isfinite(w.normalized)&&w.normalized>=0&&w.normalized<=1;
+    }
+    void storeOne(const Write& w)noexcept {
+        auto& desired=cells_[w.lane].desired;
+        desired.store(pack(revision(desired.load()),w.normalized));
     }
 public:
     HostLaneBus()noexcept{cells_[masterSlot].desired.store(pack(1,1.f));cells_[bypassSlot].desired.store(pack(1,0.f));}
@@ -105,18 +114,26 @@ public:
         for(std::size_t i=0;i<hostCapacity;++i){const auto w=cells_[i].desired.load();input.values[i]=value(w);input.revisions[i]=revision(w);}
         return writers_.load()==0&&version_.load()==v;
     }
-    bool setHostValue(std::size_t slot,float normalized)noexcept {WriteScope transaction(*this);return setOne(slot,normalized);}
+    bool setHostValue(std::size_t slot,float normalized)noexcept {
+        const Write w{slot,normalized};if(!validWrite(w))return false;
+        WriteScope transaction(*this);if(!transaction)return false;
+        storeOne(w);return true;
+    }
+    // UI/controller path only; no waiting in process or parameter setValue.
+    bool setControlValue(std::size_t slot,float normalized)noexcept {
+        const Write w{slot,normalized};if(!validWrite(w))return false;
+        WriteScope transaction(*this,true);storeOne(w);return true;
+    }
     bool set(std::size_t lane,float normalized)noexcept {return lane<capacity&&setHostValue(lane,normalized);}
     // All values belonging to a host event group are published together for
     // snapshot purposes. A rejected write is reported, not silently hidden.
     bool setBatch(std::span<const Write> writes)noexcept {
         if(writes.size()>hostCapacity)return false;
-        for(const auto& w:writes)if(w.lane>=hostCapacity||!std::isfinite(w.normalized)||w.normalized<0||w.normalized>1)return false;
-        WriteScope transaction(*this);
+        for(const auto& w:writes)if(!validWrite(w))return false;
+        WriteScope transaction(*this);if(!transaction)return false;
         for(const auto& w:writes)if(w.expectedRevision!=anyRevision&&bindingRevision(w.lane)!=w.expectedRevision)return false;
-        bool ok=true;
-        for(const auto& w:writes)if(!setOne(w.lane,w.normalized,w.expectedRevision))ok=false;
-        return ok;
+        for(const auto& w:writes)storeOne(w);
+        return true;
     }
     std::uint32_t bindingRevision(std::size_t lane)const noexcept{return lane<hostCapacity?revision(cells_[lane].desired.load()):0;}
     float get(std::size_t lane)const noexcept{return lane<hostCapacity?value(cells_[lane].desired.load(std::memory_order_acquire)):0.f;}
@@ -128,7 +145,7 @@ public:
         for(std::size_t i=0;i<capacity;++i){if(bindings[i]&&!valid(*bindings[i]))return false;
             if(!same(control_[i].binding,bindings[i])){if(control_[i].revision==UINT32_MAX)return false;changed=true;}}
         if(!changed)return true;
-        WriteScope transaction(*this);
+        WriteScope transaction(*this,true);
         if(resetGlobals){
             cells_[masterSlot].desired.store(pack(bindingRevision(masterSlot)+1,resetGlobals->master));
             cells_[bypassSlot].desired.store(pack(bindingRevision(bypassSlot)+1,resetGlobals->bypass));
@@ -143,8 +160,7 @@ public:
             if(preserve){
                 // Non-RT publication: carry forward the last accepted write,
                 // including writes racing construction of the replacement.
-                auto old=desired.load();
-                while(!desired.compare_exchange_strong(old,pack(route.revision,value(old)))){}
+                desired.store(pack(route.revision,value(desired.load())));
             }else desired.store(seed);
         }
         tables_[write_]=control_;write_=middle_.exchange(write_|dirty,std::memory_order_acq_rel)&mask;return true;
@@ -177,6 +193,9 @@ public:
             if(auto normalized=route.binding->domain.toNormalized(*rejectedActual)){
                 auto expected=event.word;const auto corrected=pack(route.revision,static_cast<float>(*normalized));
                 WriteScope transaction(*this);
+                // Leave this rejected request unacknowledged on contention;
+                // the next quantum retries it rather than storing a stale value.
+                if(!transaction)return;
                 if(cell.desired.compare_exchange_strong(expected,corrected)){word=corrected;cell.corrected.store(true,std::memory_order_release);}
             }
         }

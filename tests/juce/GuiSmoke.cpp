@@ -54,7 +54,7 @@ int main(){
         auto& canvas=required(*editor,"rr-canvas");auto& row=required(*editor,"rr-module-1");auto& knob=slider(row,"rr-control-0");auto& next=slider(row,"rr-control-6");
         const auto before=knob.getBounds(),second=next.getBounds();check(second.getY()>before.getY()&&before.getX()==second.getX(),"fixed grid");
         check(required(row,"rr-label-5").getHeight()>=30,"two-line label bounds");
-        auto& master=slider(*editor,"rr-master");check(master.getTextFromValue(100)=="100 %","master display");
+        auto& master=slider(*editor,"rr-master");check(master.getTextFromValue(100)=="100 %","master display");master.setValue(25,juce::sendNotificationSync);check(p.masterParameter().getValue()==.25f,"master GUI write");master.setValue(100,juce::sendNotificationSync);check(p.masterParameter().getValue()==1.f,"master GUI reset");
         check(knob.getTextFromValue(50)=="50 %","percent");check(slider(row,"rr-control-1").getTextFromValue(50)=="50 ms","milliseconds");
         check(slider(row,"rr-control-2").getTextFromValue(.5)=="0.50","dimensionless");check(slider(row,"rr-control-3").getTextFromValue(4)=="4:1","ratio");
         check(slider(row,"rr-control-4").getTextFromValue(99.9)=="99.9 %","fractional feedback");check(slider(row,"rr-control-6").getTextFromValue(-12)=="-12 dB","signed");
@@ -159,7 +159,7 @@ int main(){
             Processor timed(std::make_unique<FixtureBackend>());
             check(timed.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"timed fixture");
             RackState model;juce::String status;check(timed.snapshot(model,status)&&timed.bindAutomation(model.modules[0],0),"timed bind");
-            timed.prepareToPlay(48000,256);std::array<float,640> pcm{};int pos=0;std::size_t block=0;
+            timed.prepareToPlay(48000,512);std::array<float,640> pcm{};int pos=0;std::size_t block=0;
             while(pos<320){const int n=std::min(partitions[block++%partitions.size()],320-pos);std::vector<Point> points;
                 if(ramp)points.push_back({n-1,curve(pos+n-1,true)});
                 else for(int k=0;k<n;++k){const auto at=pos+k;const auto v=curve(at,false);if(k==0||k==n-1||v!=curve(at-1,false)||v!=curve(at+1,false))points.push_back({k,v});}
@@ -197,6 +197,9 @@ int main(){
         check(p.edit([](HostRuntime& h){return h.remove(1);},epoch)==Processor::Result::invalid,"stale row delete rejected");
         check(p.setModuleParameter(old,0,75.f,nullptr,epoch)==Processor::Result::invalid&&!p.bindAutomation(old,1,epoch),"stale controls/menu rejected");
         check(p.snapshot(model,status)&&model.modules.size()==1&&model.modules[0].parameters[0].value==50.f,"stale actions leave fresh project unchanged");
+        check(p.setControllerParameter(0,.5f)&&p.masterParameter().getValue()==.5f&&spy.values==0,"controller update is not user gesture");
+        check(p.setMasterFromGui(.75f,p.uiEpoch(),false)&&p.masterParameter().getValue()==.75f&&spy.values==1,"accepted master GUI edit reported");
+        check(!p.setMasterFromGui(.25f,epoch,false)&&p.masterParameter().getValue()==.75f&&spy.values==1,"stale master GUI edit rejected");
         p.removeListener(&spy);
     }
     // A real Processor queue reader can re-enter recall before registration

@@ -79,6 +79,9 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
     bool restoreProjectState(const void*,int);
+    // Explicit non-RT VST3 controller and GUI paths; never called by process.
+    bool setControllerParameter(int index,float normalized)noexcept;
+    bool setMasterFromGui(float normalized,unsigned expected,bool openGesture);
     const auto& effects() const noexcept{return backend_->effects();}
     const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
     bool snapshot(RackState& state,juce::String& status,unsigned* epoch=nullptr);
