@@ -185,6 +185,9 @@ public:
     Result preset(std::uint64_t id,std::size_t presetIndex) noexcept {
         collect();try{for(const auto& m:session_.state().modules)if(m.id==id){const auto* e=backend_.find(m);if(!e||presetIndex>=e->presets.size())return Result::invalid;return session_.replaceParameters(id,e->presets[presetIndex].values,catalog(),factory());}return Result::invalid;}catch(...){return Result::factoryFailed;}
     }
+    // Host lifecycle has excluded concurrent audio calls. Reset the adapter
+    // and mix timeline, not persistent parameter values or opaque DSP instances.
+    void resetAudioTimeline()noexcept {stream_.reset();dry_.reset();bypassWet_=1.f;quantumBypassed_=false;}
     std::size_t remainingFrames()const noexcept{return stream_.remainingFrames();}
     // Host bypass retains identical adapter delay and keeps DSP warm. The
     // bypass ramp advances in sample time, independent of host partitioning.

@@ -163,7 +163,7 @@ bool Processor::setMasterFromGui(float normalized,unsigned expected,bool openGes
     return ok;
 }
 void Processor::prepareToPlay(double sampleRate,int maxBlock){
-    const juce::ScopedLock l(control_);ready_=false;fallback_.reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
+    const juce::ScopedLock l(control_);ready_=false;reset();setLatencySamples(static_cast<int>(QuantumStream::frames));
     if(!timedBlock_.configure(maxBlock)){status_="Unsupported host block maximum - delayed dry";return;}
     if(!std::isfinite(sampleRate)||sampleRate<1||sampleRate>384000||std::floor(sampleRate)!=sampleRate||!backend_->supportsRate(static_cast<int>(sampleRate))){status_="Unsupported sample rate - delayed dry";return;}
     try{
@@ -187,7 +187,14 @@ void Processor::prepareToPlay(double sampleRate,int maxBlock){
         else status_.clear();
     }catch(...){ready_=false;status_="Prepare failed - delayed dry";}
 }
-void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
+void Processor::reset() noexcept {
+    // VST3 setProcessing(false) holds the component call gate. This is a
+    // bounded audio-owner reset, not a control-thread graph reconstruction.
+    discardVst3Block();timedInput_={};timedCapture_={};timedInputValid_=false;
+    timedSeen_.fill(false);timedPrior_.fill(0.0);timedPriorRevision_.fill(0);
+    fallback_.reset();if(runtime_)runtime_->resetAudioTimeline();
+}
+void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;reset();if(runtime_)runtime_->collect();}
 void Processor::beginVst3Block(int frames)noexcept {
     timedCaptureValid_=timedValidated_=false;timedSeen_.fill(false);
     timedBlockFailed_=!timedBlock_.begin(frames,ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames());

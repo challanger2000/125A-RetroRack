@@ -29,5 +29,32 @@ int main(){
     {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1000&&editor->getHeight()==retrorack::plugin::presentation::scaledHeight(1000),"editor restored dimensions");editor->setSize(1200,retrorack::plugin::presentation::scaledHeight(1200));check(editor->getWidth()==1200&&fresh.width.load()==1200,"editor resize");}
     {std::unique_ptr<juce::AudioProcessorEditor> editor(fresh.createEditor());check(editor&&editor->getWidth()==1200&&editor->getHeight()==retrorack::plugin::presentation::scaledHeight(1200),"editor reopen");}
     fresh.releaseResources();
+    // The exported VST3 stop path invokes AudioProcessor::reset virtually.
+    // Simulate that same call without deactivating or preparing a new runtime.
+    check(p.edit([](HostRuntime& h){return h.parameter(1,0,5);})==R::accepted,"reset target gain");
+    p.masterParameter().setValueNotifyingHost(.75f);
+    juce::MemoryBlock resetProject;p.getStateInformation(resetProject);check(!resetProject.isEmpty(),"reset target save");
+    for(int phase:{13,64})for(bool recallFirst:{false,true}){
+        Processor resetter(retrorack::plugin::createSyntheticTestBackend());
+        check(resetter.restoreProjectState(project.getData(),static_cast<int>(project.getSize())),"reset source recall");
+        resetter.prepareToPlay(48000,192);fill(b);resetter.processBlock(b,midi);exact(b,64,192,2,-4);
+        juce::AudioBuffer<float> marker(2,phase);fill(marker);resetter.processBlock(marker,midi);
+        auto recallTarget=[&]{check(resetter.restoreProjectState(resetProject.getData(),static_cast<int>(resetProject.getSize())),"reset target recall");};
+        if(recallFirst)recallTarget();
+        static_cast<juce::AudioProcessor&>(resetter).reset();
+        if(!recallFirst)recallTarget();
+        juce::MemoryBlock afterReset;resetter.getStateInformation(afterReset);check(afterReset==resetProject,"reset preserves target project bytes");
+        juce::AudioBuffer<float> silent(2,128);
+        for(int repeat=0;repeat<2;++repeat){silent.clear();resetter.processBlock(silent,midi);exact(silent,0,128,0,0);}
+        fill(b);resetter.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,4,-8);
+        check(resetter.getLatencySamples()==64,"unchanged reset PDC");
+        resetter.releaseResources();
+    }
+    // Unsupported-rate fallback has its own delayed-dry adapter; it too
+    // must discard a filled or partially accumulated buffer on reset.
+    fresh.prepareToPlay(88200,192);fill(b);fresh.processBlock(b,midi);exact(b,64,192,1,-2);
+    juce::AudioBuffer<float> fallbackMarker(2,13);fill(fallbackMarker);fresh.processBlock(fallbackMarker,midi);
+    static_cast<juce::AudioProcessor&>(fresh).reset();b.clear();fresh.processBlock(b,midi);exact(b,0,192,0,0);fresh.releaseResources();
+    std::puts("NATIVE_RESET_TIMELINE_PASS: stop/recall, partial and full quantum, silent restart, PDC and fallback");
     std::puts("SYNTHETIC_SHELL_SMOKE_PASS: master/bypass/state, original-value request, lifecycle, exact PCM, editor create/resize/reopen; NOT original DSP or VST3 host validation");
 }

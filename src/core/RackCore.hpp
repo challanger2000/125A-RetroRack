@@ -134,7 +134,7 @@ public:
             mirror_.completed[i]=seq;mirror_.rejected[i]=!ok;changed=true;
         }
     }
-    void process(QuantumStream::Block& block, bool bypass) noexcept {
+    void process(QuantumStream::Block& block, bool bypass, bool freshTimeline=false) noexcept {
         const auto dry = block;
         if(!failed()){
             render(block); // state stays warm even at zero wet
@@ -142,7 +142,7 @@ public:
         }
         if(failed())block=dry;
         const float target = bypass ? 0.0f : 1.0f;
-        if (!initialized_) { wet_ = target; initialized_ = true; }
+        if (!initialized_ || freshTimeline) { wet_ = target; initialized_ = true; }
         const float start = wet_;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {
             const float w = frame + 1 == QuantumStream::frames ? target :
@@ -296,6 +296,15 @@ public:
     // prepared before its routing publication; only the generation captured
     // with the host values authorizes activation. During the quantum neither
     // a preset nor a new route may split the selected DSP group.
+    // Quiesced audio owner only. Discard input selection and output history
+    // together; the next input quantum captures the latest published graph.
+    // Keep active/pinned graph ownership and accepted requests intact. No DSP
+    // destruction, allocation, control lock or bus publication on reset.
+    void resetAudioTimeline()noexcept {
+        quantumPrepared_=quantumGraphChanged_=quantumTopologyChanged_=false;
+        quantumFade_=Fade::none;lastResidual_={};rendered_=false;
+        masterWet_=hostBypassWet_=1.f;
+    }
     void beginQuantum(HostLaneBus::GraphStamp stamp={})noexcept {
         if(quantumPrepared_)return;
         selectQuantum(stamp);
@@ -334,10 +343,11 @@ public:
     // Retain its transition until a complete quantum actually renders.
     ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr, std::optional<bool> hostBypass = {}) noexcept {
         beginQuantum(hostEvents?hostEvents->graph:HostLaneBus::GraphStamp{});
-        const auto fade=quantumFade_;const bool graphChanged=quantumGraphChanged_;
+        const auto fade=quantumFade_;const bool graphChanged=quantumGraphChanged_||active_->generation!=activated_.load(std::memory_order_relaxed);
+        const bool freshTimeline=!rendered_;
         quantumPrepared_=false;bool valuesChanged=false;
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
-        if((graphChanged&&(!hostBus_||quantumTopologyChanged_)) || tempo!=tempo_) {
+        if(freshTimeline || (graphChanged&&(!hostBus_||quantumTopologyChanged_)) || tempo!=tempo_) {
             for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
         }
         tempo_=tempo;
@@ -422,7 +432,7 @@ public:
         if(graphChanged) activated_.store(active_->generation,std::memory_order_release);
         for(auto& sample:block)sample=finiteSample(sample);
         const auto dry = block;
-        for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass);
+        for (const auto& entry : active_->entries) entry.module->process(block, entry.bypass, freshTimeline);
         const float target = masterOverride && std::isfinite(*masterOverride) && *masterOverride>=0 && *masterOverride<=1 ? *masterOverride : active_->masterWet;
         const float start = rendered_ && fade != Fade::declick ? masterWet_ : target;
         for (std::size_t frame = 0; frame < QuantumStream::frames; ++frame) {

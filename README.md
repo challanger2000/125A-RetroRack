@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.12 (unified input cohort and transactional publication following V0.1.11 NO-GO); no final release. Local portable checks passed; native V0.1.12 qualification outstanding.
+Private development candidate v0.1.13 (complete adapter timeline reset following V0.1.12 NO-GO); no final release. Local portable checks passed; native qualification outstanding.
 
 ## Owner-approved design
 

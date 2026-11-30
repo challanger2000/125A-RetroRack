@@ -76,6 +76,7 @@ public:
     void discardVst3Block()noexcept{timedBlock_.reset();timedBlockFailed_=timedValidated_=timedCaptureValid_=false;}
     void prepareToPlay(double,int) override;
     void releaseResources() override;
+    void reset() noexcept override;
     void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,false);}
     void processBlockBypassed(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) override{midi.clear();render(b,true);}
     juce::AudioProcessorParameter* getBypassParameter() const override{return bypass_;}
