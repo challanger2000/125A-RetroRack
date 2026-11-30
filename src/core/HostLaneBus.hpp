@@ -24,16 +24,23 @@ public:
     };
     struct Binding {Target target;ParameterDomain domain;float seed{};std::optional<float> nativeSeed{};};
     using Bindings=std::array<std::optional<Binding>,capacity>;
-    struct Event {Target target;float value{};std::size_t lane{};std::uint64_t word{};};
-    struct Batch {std::array<Event,capacity> events{};std::size_t count{};Globals globals{};};
+    struct GraphStamp {std::uint64_t epoch{},generation{};bool operator==(const GraphStamp&)const=default;};
+    struct Event {Target target;float value{};std::size_t lane{};std::uint64_t word{},request{};};
+    struct Batch {std::array<Event,capacity> events{};std::size_t count{};Globals globals{};GraphStamp graph{};};
     static constexpr std::uint64_t anyRevision=UINT64_MAX;
     struct Write {std::size_t lane{};float normalized{};std::uint64_t expectedRevision=anyRevision;};
-    enum class Commit {accepted,stale,invalid,wrongOwner};
+    enum class Commit {accepted,partial,stale,invalid,wrongOwner};
 private:
     struct Route {std::optional<Binding> binding;std::uint32_t revision{};};
-    using Table=std::array<Route,capacity>;
-    using Words=std::array<std::uint64_t,hostCapacity>;
-    struct Slot {std::array<std::atomic<std::uint64_t>,hostCapacity> words{};};
+    struct Table {std::array<Route,capacity> lanes{};GraphStamp graph{};
+        Route& operator[](std::size_t i)noexcept{return lanes[i];}
+        const Route& operator[](std::size_t i)const noexcept{return lanes[i];}
+    };
+    struct Words {std::array<std::uint64_t,hostCapacity> values{},requests{};
+        std::uint64_t& operator[](std::size_t i)noexcept{return values[i];}
+        std::uint64_t operator[](std::size_t i)const noexcept{return values[i];}
+    };
+    struct Slot {std::array<std::atomic<std::uint64_t>,hostCapacity> words{},requests{};};
     struct Ack {std::atomic<std::uint64_t> word{};std::atomic<bool> corrected{false};};
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     // token: bits 0-1 value slot, bit 2 route table, bit 3 audio reservation,
@@ -74,8 +81,8 @@ private:
         AudioScope(const AudioScope&)=delete;
         AudioScope& operator=(const AudioScope&)=delete;
     };
-    void readWords(std::uint64_t t,Words& words)const noexcept {for(std::size_t i=0;i<hostCapacity;++i)words[i]=slots_[slot(t)].words[i].load();}
-    void writeWords(std::size_t s,const Words& words)noexcept {for(std::size_t i=0;i<hostCapacity;++i)slots_[s].words[i].store(words[i]);}
+    void readWords(std::uint64_t t,Words& words)const noexcept {for(std::size_t i=0;i<hostCapacity;++i){words[i]=slots_[slot(t)].words[i].load();words.requests[i]=slots_[slot(t)].requests[i].load();}}
+    void writeWords(std::size_t s,const Words& words)noexcept {for(std::size_t i=0;i<hostCapacity;++i){slots_[s].words[i].store(words[i]);slots_[s].requests[i].store(words.requests[i]);}}
     // Control holds the route-table guard; it can safely retry if an audio
     // publication reused a value slot during the copy. A reservation without
     // publication does not invalidate a read of the immutable current slot.
@@ -99,20 +106,20 @@ private:
     }
     static std::uint64_t seed(const Route& r)noexcept{return pack(r.revision,r.binding?r.binding->seed:0.f);}
     void captureTable(const Table& table,const Words& words,Batch& batch,bool all=false)const noexcept {
-        batch.count=0;batch.globals={value(words[masterSlot]),value(words[bypassSlot])};
+        batch.count=0;batch.globals={value(words[masterSlot]),value(words[bypassSlot])};batch.graph=table.graph;
         for(std::size_t i=0;i<capacity;++i){const auto& route=table[i];if(!route.binding)continue;
             const auto word=words[i];if(revision(word)!=route.revision)continue;
             if(!all){const auto ack=acknowledgements_[i].word.load();if(word==(revision(ack)==route.revision?ack:seed(route)))continue;}
-            if(auto v=native(*route.binding,word))batch.events[batch.count++]={route.binding->target,*v,i,word};
+            if(auto v=native(*route.binding,word))batch.events[batch.count++]={route.binding->target,*v,i,word,words.requests[i]};
         }
     }
     static bool validWrite(const Write& w)noexcept{return w.lane<hostCapacity&&std::isfinite(w.normalized)&&w.normalized>=0&&w.normalized<=1;}
     static bool validWrites(std::span<const Write> writes)noexcept{if(writes.size()>hostCapacity)return false;for(const auto& w:writes)if(!validWrite(w))return false;return true;}
-    static bool apply(Words& words,std::span<const Write> writes)noexcept{
-        for(const auto& w:writes)if(w.expectedRevision!=anyRevision&&revision(words[w.lane])!=w.expectedRevision)return false;
-        for(const auto& w:writes)words[w.lane]=pack(revision(words[w.lane]),w.normalized);
-        return true;
+    static bool matches(const Words& words,const Write& w)noexcept{return w.expectedRevision==anyRevision||revision(words[w.lane])==w.expectedRevision;}
+    static void apply(Words& words,const Write& w,std::uint64_t request)noexcept{
+        words[w.lane]=pack(revision(words[w.lane]),w.normalized);words.requests[w.lane]=request;
     }
+    static std::uint64_t requestId(std::uint64_t t)noexcept{return (t&~lowMask)+generation;}
     // Non-RT producer prepares a whole inactive candidate, then CAS commits
     // only if the audio owner has not reserved or replaced the source token.
     // A preempted control producer cannot obstruct or reject audio commits.
@@ -121,7 +128,8 @@ private:
         ControlScope guard(*this,wait);if(!guard)return false;
         do{auto t=token_.load();if(!(t&busy)){
                 Words words{};readWords(t,words);
-                if(token_.load()==t){if(!apply(words,writes))return false;
+                if(token_.load()==t){for(const auto& w:writes)if(!matches(words,w))return false;
+                    for(const auto& w:writes)apply(words,w,requestId(t));
                     const auto s=nextControlSlot(t);writeWords(s,words);
                     if(token_.compare_exchange_strong(t,nextToken(t,s,routeIndex(t))))return true;
                 }
@@ -146,23 +154,29 @@ public:
     bool set(std::size_t lane,float normalized)noexcept{return lane<capacity&&setControlValue(lane,normalized);}
     // One coherent audio transaction, with optional simultaneous DSP capture.
     // Only stale routing/invalid input/wrong audio owner can reject a group.
-    Commit commitAudio(std::span<const Write> writes,Batch* captured=nullptr,std::uint64_t projectRevision=anyRevision)noexcept {
+    // Strict batch for callers requiring all-or-nothing; timed host curves may
+    // cancel only obsolete targets, never unrelated still-valid writes.
+    Commit commitAudio(std::span<const Write> writes,Batch* captured=nullptr,std::uint64_t projectRevision=anyRevision,std::array<bool,hostCapacity>* applied=nullptr)noexcept {
+        if(applied)applied->fill(false);
         if(!validWrites(writes))return Commit::invalid;
         AudioScope guard(*this);if(!guard)return Commit::wrongOwner;
         Words words{};readWords(guard.start,words);
         if(projectRevision!=anyRevision&&revision(words[masterSlot])!=projectRevision)return Commit::stale;
-        if(!apply(words,writes))return Commit::stale;
+        bool partial=false;
+        for(const auto& w:writes)if(!matches(words,w)){if(!applied)return Commit::stale;partial=true;}
+        for(const auto& w:writes)if(matches(words,w)){apply(words,w,requestId(guard.start));if(applied)(*applied)[w.lane]=true;}
         if(captured)captureTable(routes_[routeIndex(guard.start)],words,*captured);
-        const auto s=nextAudioSlot(guard.start);writeWords(s,words);guard.publish(nextToken(guard.start,s,routeIndex(guard.start)));return Commit::accepted;
+        const auto s=nextAudioSlot(guard.start);writeWords(s,words);guard.publish(nextToken(guard.start,s,routeIndex(guard.start)));return partial?Commit::partial:Commit::accepted;
     }
     bool setBatch(std::span<const Write> writes)noexcept{return commitAudio(writes)==Commit::accepted;}
     std::uint32_t bindingRevision(std::size_t lane)const noexcept{return revision(readWord(lane));}
     float get(std::size_t lane)const noexcept{return value(readWord(lane));}
-    bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<Globals> resetGlobals={})noexcept {
+    bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<Globals> resetGlobals={},std::optional<GraphStamp> graph={})noexcept {
         ControlScope guard(*this,true);
         const auto r=routeIndex(token_.load());const auto& old=routes_[r];auto& next=routes_[1-r];next=old;
         if(resetGlobals&&(!std::isfinite(resetGlobals->master)||resetGlobals->master<0||resetGlobals->master>1||!std::isfinite(resetGlobals->bypass)||resetGlobals->bypass<0||resetGlobals->bypass>1))return false;
         std::array<bool,capacity> changed{},preserve{};bool any=resetGlobals.has_value();
+        if(graph&&*graph!=old.graph){next.graph=*graph;any=true;}
         for(std::size_t i=0;i<capacity;++i){if(bindings[i]&&!valid(*bindings[i]))return false;
             if(same(old[i].binding,bindings[i]))continue;
             if(old[i].revision==UINT32_MAX)return false;
@@ -176,7 +190,7 @@ public:
             Words words{};readWords(t,words);if(token_.load()!=t)continue;
             if(resetGlobals){if(revision(words[masterSlot])==UINT32_MAX||revision(words[bypassSlot])==UINT32_MAX)return false;
                 words[masterSlot]=pack(revision(words[masterSlot])+1,resetGlobals->master);words[bypassSlot]=pack(revision(words[bypassSlot])+1,resetGlobals->bypass);}
-            for(std::size_t i=0;i<capacity;++i)if(changed[i])words[i]=preserve[i]?pack(next[i].revision,value(words[i])):seed(next[i]);
+            for(std::size_t i=0;i<capacity;++i)if(changed[i]){words[i]=preserve[i]?pack(next[i].revision,value(words[i])):seed(next[i]);words.requests[i]=requestId(t);}
             const auto s=nextControlSlot(t);writeWords(s,words);
             if(token_.compare_exchange_strong(t,nextToken(t,s,1-r)))return true;
         }
@@ -206,12 +220,18 @@ public:
         if(revision(currentWord)!=revision(event.word))return;
         auto word=event.word;auto& ack=acknowledgements_[event.lane];
         const auto& route=routes_[routeIndex(guard.start)][event.lane];
-        if(rejectedActual&&route.binding&&currentWord==event.word){
-            if(auto normalized=route.binding->domain.toNormalized(*rejectedActual)){
-                word=pack(route.revision,static_cast<float>(*normalized));Words words{};readWords(guard.start,words);words[event.lane]=word;
-                const auto s=nextAudioSlot(guard.start);writeWords(s,words);ack.word.store(word);ack.corrected.store(true);
-                guard.publish(nextToken(guard.start,s,routeIndex(guard.start)));return;
+        if(rejectedActual){
+            if(!route.binding)return;
+            const auto normalized=route.binding->domain.toNormalized(*rejectedActual);if(!normalized)return;
+            // A rejection confirms the OLD actual value, never the failed
+            // request. Correct desired state only if this exact write survives.
+            word=pack(route.revision,static_cast<float>(*normalized));ack.word.store(word);
+            if(currentWord==event.word&&slots_[slot(guard.start)].requests[event.lane].load()==event.request){
+                Words words{};readWords(guard.start,words);words[event.lane]=word;words.requests[event.lane]=requestId(guard.start);
+                const auto s=nextAudioSlot(guard.start);writeWords(s,words);ack.corrected.store(true);
+                guard.publish(nextToken(guard.start,s,routeIndex(guard.start)));
             }
+            return;
         }
         ack.word.store(word);
     }

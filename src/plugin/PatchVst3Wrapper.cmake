@@ -54,6 +54,24 @@ retro_replace_once([=[        midiBuffer.clear();
         retrorack::plugin::Vst3BlockScope retroScope (retroProcessor, data.numSamples);
         if (data.inputParameterChanges != nullptr)
             processParameterChanges (*data.inputParameterChanges, retroProcessor);]=])
+# Publish transport only after queue and host input validation.
+retro_replace_once([=[        if (data.processContext != nullptr)
+        {
+            processContext = *data.processContext;
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = (processContext.state & Vst::ProcessContext::kPlaying) != 0;
+        }
+        else
+        {
+            zerostruct (processContext);
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = false;
+        }
+
+]=]
+[=[]=])
 # Malformed or stale-before-render input never advances the quantum adapter.
 retro_replace_once([=[        // If all of these are zero, the host is attempting to flush parameters without processing audio.]=]
 [=[        if (retroProcessor != nullptr && ! retroProcessor->validateVst3Block())
@@ -61,6 +79,21 @@ retro_replace_once([=[        // If all of these are zero, the host is attemptin
             (void) retroScope.finish();
             return kResultFalse;
         }
+        if (data.processContext != nullptr)
+        {
+            processContext = *data.processContext;
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = (processContext.state & Vst::ProcessContext::kPlaying) != 0;
+        }
+        else
+        {
+            zerostruct (processContext);
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = false;
+        }
+
         // If all of these are zero, the host is attempting to flush parameters without processing audio.]=])
 retro_replace_once([=[        if (auto* changes = data.outputParameterChanges)]=]
 [=[        const bool retroAutomationOk = retroScope.finish();

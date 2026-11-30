@@ -1,5 +1,6 @@
 #include "Plugin.hpp"
 #include "GuiPresentation.hpp"
+#include "../TransitionFixture.hpp"
 #include <cstdio>
 #include <cstdlib>
 using namespace retrorack;
@@ -221,6 +222,51 @@ int main(){
         for(bool ramp:{false,true}){const auto whole=run({320},ramp);const auto irregular=run({128,1,63,7,121},ramp);check(whole==irregular,"actual Processor host partition equivalence");
         for(int i=0;i<320;++i){float expected=0;if(i>=64){const auto boundary=((i-64)/64)*64;expected=static_cast<float>(curve(boundary,ramp));}
             check(whole[static_cast<std::size_t>(2*i)]==expected&&whole[static_cast<std::size_t>(2*i+1)]==-2.f*expected,"actual Processor timed PCM oracle");}}
+    }
+    // Actual Processor timed queue path under deterministic preset and setter
+    // interleavings, using the same fixture as the independent core PCM test.
+    for(int scenario=0;scenario<3;++scenario){
+        auto backend=std::make_unique<retrorack::test::TransitionFixture>();auto* fixture=backend.get();
+        Processor tested(std::move(backend));
+        const int moduleCount=scenario==2?1:2;
+        for(int i=0;i<moduleCount;++i)check(tested.edit([](HostRuntime& h){return h.append(0);})==Processor::Result::accepted,"transition append");
+        RackState model;juce::String status;check(tested.snapshot(model,status),"transition snapshot");
+        for(const auto& m:model.modules)check(tested.bindAutomation(m,1),"transition bind");
+        if(scenario==1)check(tested.setControllerParameter(0,.25f),"transition master initial");
+        tested.prepareToPlay(48000,192);
+        juce::MidiBuffer midi;
+        auto render=[&](int count){juce::AudioBuffer<float> audio(2,count);for(int i=0;i<count;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}tested.processBlock(audio,midi);return audio;};
+        auto exact=[&](const juce::AudioBuffer<float>& audio,float gain){for(int i=0;i<audio.getNumSamples();++i)check(audio.getSample(0,i)==gain&&audio.getSample(1,i)==-2.f*gain,"transition exact stereo PCM");};
+        for(int i=0;i<5;++i)(void)render(64);
+        exact(render(64),scenario==0?4.f:scenario==1?1.75f:2.f);
+        auto preset=[&]{check(tested.edit([](HostRuntime& h){return h.preset(2,0);})==Processor::Result::accepted,"transition preset B");};
+        struct Point{int offset;double value;};
+        auto read=[](void* context,int index,int& at,double& value)noexcept{auto& points=*static_cast<std::vector<Point>*>(context);if(index<0||static_cast<std::size_t>(index)>=points.size())return false;at=points[static_cast<std::size_t>(index)].offset;value=points[static_cast<std::size_t>(index)].value;return true;};
+        std::vector<Point> points=scenario==1?std::vector<Point>{{0,.25},{63,.25},{64,.75},{191,.75}}:std::vector<Point>{{0,.75}};
+        if(scenario==0)fixture->onSetter=[&]{preset();return true;};
+        else if(scenario==1)fixture->onRender=preset;
+        else fixture->onSetter=[&]{check(tested.setControllerParameter(2,.5f)&&tested.setControllerParameter(2,.75f),"ABA newer controller writes");return false;};
+        const int count=scenario==1?192:64;
+        tested.beginVst3Block(count);
+        if(scenario==1)check(tested.registerVst3Queue(0,{&points,static_cast<int>(points.size()),read}),"master queue");
+        // The rejected-setter scenario uses a one-shot controller write:
+        // no later endpoint may accidentally re-send the rejected value.
+        if(scenario==2){tested.discardVst3Block();check(tested.setControllerParameter(2,.75f),"ABA initial write");}
+        else{
+            for(int i=0;i<moduleCount;++i)check(tested.registerVst3Queue(i+2,{&points,static_cast<int>(points.size()),read}),"transition gain queue");
+            check(tested.validateVst3Block(),"transition preflight");
+        }
+        (void)render(count);
+        if(scenario!=2)check(tested.finishVst3Block(),"accepted timed block");
+        if(scenario==0)exact(render(64),36.f);
+        if(scenario==2){check(tested.getParameters()[2]->getValue()==.75f,"ABA newer equal request retained");exact(render(64),2.f);exact(render(64),6.f);}
+        for(int i=0;i<5;++i)(void)render(64);
+        exact(render(64),scenario==0?18.f:scenario==1?13.75f:6.f);
+        check(tested.snapshot(model,status)&&model.modules[0].parameters[0].value==6.f,"transition actual A state");
+        if(scenario!=2)check(model.modules[1].parameters[0].value==3.f,"transition actual B preset");
+        check(model.masterWet==(scenario==1?.75f:1.f),"transition master state");
+        juce::MemoryBlock stored;tested.getStateInformation(stored);ProjectState restored;
+        check(ProjectCodec::decode(std::span(static_cast<const std::uint8_t*>(stored.getData()),stored.getSize()),restored)&&restored.rack==model,"transition saved state equals live state");
     }
     // Actual Processor listener callbacks: persistent edits dirty the project;
     // restoring the same state does not emit a synthetic parameter gesture.

@@ -41,7 +41,7 @@ public:
                 quantumBpm_=latestBpm_;quantumMaster_=master;
                 currentCount_=pendingCount_;pendingCount_=0;
                 std::copy_n(pending_.begin(),currentCount_,current_.begin());
-                if(hostBus_){if(captured){hostEvents_=*captured;captured=nullptr;}else if(!hostBus_->capture(hostEvents_))return false;}
+                if(hostBus_){if(captured){hostEvents_=*captured;captured=nullptr;}else if(!hostBus_->capture(hostEvents_))return false; rack_.beginQuantum(hostEvents_.graph);}
             }
             const auto samples=std::min(remaining*2,stereo.size()-pos);
             if(!stream_.process(stereo.subspan(pos,samples),[this](QuantumStream::Block& b) noexcept {

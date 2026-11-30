@@ -206,9 +206,14 @@ public:
         if (!graph || !valid(*graph)) return Submit::invalid;
         if (outstanding_>=retirementCapacity||pending_.load(std::memory_order_acquire)) return Submit::busy;
         if (lastSubmitted_ == UINT64_MAX) return Submit::invalid;
-        ++outstanding_;graph->generation = ++lastSubmitted_;
-        // Only this producer can publish; consumer can only clear the slot.
-        pending_.store(graph.release(), std::memory_order_release);
+        // The audio owner may return an as-yet unauthorized candidate to
+        // this same mailbox. Use CAS so neither owner overwrites the other.
+        graph->generation=lastSubmitted_+1;
+        auto* raw=graph.release();RackGraph* empty=nullptr;
+        if(!pending_.compare_exchange_strong(empty,raw,std::memory_order_acq_rel)){
+            graph.reset(raw);graph->generation=0;return Submit::busy;
+        }
+        ++outstanding_;++lastSubmitted_;
         return Submit::accepted;
     }
     // Latest accepted graph wins while no audio callback has taken it.
@@ -237,22 +242,34 @@ public:
     std::uint64_t automationEpoch() const noexcept { return automationEpoch_; }
     // Provisional tested domain, not the host's unrestricted tempo range.
     static bool validTempo(double bpm) noexcept { return std::isfinite(bpm)&&bpm>=20&&bpm<=400; }
-    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr) noexcept {
-        enum class Fade { none, out, in };
-        auto fade = Fade::none;
-        bool graphChanged=false, valuesChanged=false;
-        if (staged_) {
-            activate(std::exchange(staged_, nullptr));
-            graphChanged=true;
-            fade = Fade::in;
-        } else {
-            if (auto* next = pending_.exchange(nullptr, std::memory_order_acq_rel)) {
-                if (rendered_ && !sameTopology(*active_, *next)) {
-                    staged_ = next;
-                    fade = Fade::out;
-                } else { activate(next); graphChanged=true; }
-            }
+    // Select the graph once at the INPUT quantum boundary. A graph may be
+    // prepared before its routing publication; only the generation captured
+    // with the host values authorizes activation. During the quantum neither
+    // a preset nor a new route may split the selected DSP group.
+    void beginQuantum(HostLaneBus::GraphStamp stamp={})noexcept {
+        if(quantumPrepared_)return;
+        quantumPrepared_=true;quantumFade_=Fade::none;quantumGraphChanged_=false;
+        // Preserve the established two-quantum dry bridge, including the
+        // intermediate generation already selected by the audio owner.
+        if(staged_){activate(std::exchange(staged_,nullptr));quantumGraphChanged_=true;quantumFade_=Fade::in;return;}
+        auto* next=pending_.exchange(nullptr,std::memory_order_acq_rel);
+        if(next&&stamp.epoch&&(stamp.epoch!=automationEpoch_||next->generation>stamp.generation)){
+            // Return to the existing mailbox, or retire if superseded. No
+            // second queue and no waiting for the control publisher.
+            RackGraph* empty=nullptr;
+            if(!pending_.compare_exchange_strong(empty,next,std::memory_order_acq_rel))retire(next);
+            next=nullptr;
         }
+        if(!next)return;
+        if(rendered_&&!sameTopology(*active_,*next)){staged_=next;quantumFade_=Fade::out;}
+        else{activate(next);quantumGraphChanged_=true;}
+    }
+    // A discarded partial input quantum has selected a graph already.
+    // Retain its transition until a complete quantum actually renders.
+    ControlReport renderQuantum(QuantumStream::Block& block, std::span<const ControlPoint> controls = {}, std::optional<double> bpm = {}, std::optional<float> masterOverride = {}, std::span<const AutomationPoint> automation = {}, ControlReport* automationResult = nullptr, HostLaneBus* hostBus = nullptr, const HostLaneBus::Batch* hostEvents = nullptr) noexcept {
+        beginQuantum(hostEvents?hostEvents->graph:HostLaneBus::GraphStamp{});
+        const auto fade=quantumFade_;const bool graphChanged=quantumGraphChanged_;
+        quantumPrepared_=false;bool valuesChanged=false;
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
         if(graphChanged || tempo!=tempo_) {
             for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
@@ -305,7 +322,9 @@ public:
         std::array<std::optional<float>,HostLaneBus::capacity> rejectedActual{};
         if(hostBus&&hostEvents&&hostEvents->count<=HostLaneBus::capacity)for(std::size_t i=0;i<hostEvents->count;++i){
             const auto& event=hostEvents->events[i];const auto& t=event.target;
-            if(t.epoch!=automationEpoch_||!hostBus->current(event))continue;
+            // The captured route and selected graph are immutable for this
+            // quantum. A later route publication cannot revoke one setter.
+            if(t.epoch!=automationEpoch_)continue;
             for(const auto& entry:active_->entries){auto& m=*entry.module;
                 if(m.id()!=t.id||m.incarnation()!=t.incarnation)continue;
                 // A failed renderer cannot accept a setter. Keep the latest
@@ -362,12 +381,11 @@ private:
             if (a.entries[i].module.get() != b.entries[i].module.get()) return false;
         return true;
     }
-    void activate(RackGraph* next) noexcept {
-        auto* old = std::exchange(active_, next);
+    void retire(RackGraph* old)noexcept {
         const auto w=retireWrite_.load(std::memory_order_relaxed);retired_[w]=old;
         retireWrite_.store((w+1)%(retirementCapacity+1),std::memory_order_release);
-
     }
+    void activate(RackGraph* next) noexcept {retire(std::exchange(active_,next));}
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
     // Non-RT construction only. Do not reuse tokens across runtime rebuilds or
     // independent plugin instances; fail closed if the token space is exhausted.
@@ -383,6 +401,9 @@ private:
     ValueMailbox values_;
     std::atomic<std::uint64_t> activated_{0};
     std::uint64_t lastSubmitted_ = 0;
+    enum class Fade {none,out,in};
+    Fade quantumFade_=Fade::none;
+    bool quantumPrepared_=false,quantumGraphChanged_=false;
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
     bool rendered_ = false;
     RackGraph* active_; // audio only until quiescent destruction

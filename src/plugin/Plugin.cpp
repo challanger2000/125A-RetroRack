@@ -66,6 +66,8 @@ Processor::Processor(std::unique_ptr<Backend> backend):AudioProcessor(BusesPrope
     bypass_=new GlobalParameter(automationBus_,true);
     addParameter(bypass_);
     for(std::size_t i=0;i<laneParameters_.size();++i){laneParameters_[i]=new LaneParameter(automationBus_,i);addParameter(laneParameters_[i]);}
+    // Publish the initial empty graph/routing generation before the first edit.
+    refreshAutomationLocked();
     setLatencySamples(static_cast<int>(QuantumStream::frames));startTimerHz(20);
 }
 Processor::~Processor(){stopTimer();}
@@ -167,7 +169,7 @@ void Processor::prepareToPlay(double sampleRate,int maxBlock){const juce::Scoped
 }
 void Processor::releaseResources(){const juce::ScopedLock l(control_);ready_=false;fallback_.reset();if(runtime_)runtime_->collect();}
 void Processor::beginVst3Block(int frames)noexcept {
-    timedCaptureValid_=timedValidated_=false;timedTouched_.fill(false);timedSeen_.fill(false);
+    timedCaptureValid_=timedValidated_=false;timedSeen_.fill(false);
     timedBlockFailed_=!timedBlock_.begin(frames,ready_&&runtime_?runtime_->remainingFrames():fallback_.remainingFrames());
     // BEFORE the host's queue enumeration/read callbacks: old queues must
     // never acquire a fresh binding revision after a concurrent recall.
@@ -181,7 +183,6 @@ bool Processor::registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noex
     const auto current=timedInput_.values[slot];
     const double initial=timedPriorRevision_[slot]==timedInput_.revisions[slot]&&static_cast<float>(timedPrior_[slot])==current?timedPrior_[slot]:static_cast<double>(current);
     if(!timedBlock_.add(index,queue,initial)){timedBlockFailed_=true;return false;}
-    else if(queue.count>0)timedTouched_[slot]=true;
     return true;
 }
 bool Processor::validateVst3Block()noexcept {
@@ -192,7 +193,6 @@ bool Processor::validateVst3Block()noexcept {
     HostLaneBus::Input now{};
     if(!automationBus_->captureInput(now)){timedBlockFailed_=true;return false;}
     if(now.revisions[HostLaneBus::masterSlot]!=timedInput_.revisions[HostLaneBus::masterSlot]){timedBlockFailed_=true;return false;}
-    for(std::size_t i=0;i<timedTouched_.size();++i)if(timedTouched_[i]&&now.revisions[i]!=timedInput_.revisions[i]){timedBlockFailed_=true;return false;}
     return true;
 }
 bool Processor::applyTimedChanges(std::span<const TimedHostBlock::Change> changes)noexcept {
@@ -200,14 +200,15 @@ bool Processor::applyTimedChanges(std::span<const TimedHostBlock::Change> change
     for(auto c:changes){if(c.parameter>=TimedHostBlock::capacity)return false;const auto slot=hostSlot(c.parameter);writes[count++]={slot,c.normalized,timedInput_.revisions[slot]};}
     timedCaptureValid_=false;
     auto* capture=ready_&&runtime_&&runtime_->remainingFrames()==QuantumStream::frames?&timedCapture_:nullptr;
-    const auto result=automationBus_->commitAudio(std::span(writes).first(count),capture,timedInput_.revisions[HostLaneBus::masterSlot]);
+    std::array<bool,HostLaneBus::hostCapacity> applied{};
+    const auto result=automationBus_->commitAudio(std::span(writes).first(count),capture,timedInput_.revisions[HostLaneBus::masterSlot],&applied);
     // A project/route change AFTER validation cancels the obsolete group.
     // Do not return an ABI process failure after audio has already advanced.
     // A valid current-generation group never loses arbitration to control.
     if(result==HostLaneBus::Commit::stale){timedError_.store(true);return true;}
-    if(result!=HostLaneBus::Commit::accepted)return false;
+    if(result!=HostLaneBus::Commit::accepted&&result!=HostLaneBus::Commit::partial)return false;
     timedCaptureValid_=capture!=nullptr;
-    for(auto c:changes){const auto slot=hostSlot(c.parameter);timedPrior_[slot]=c.precise;timedPriorRevision_[slot]=timedInput_.revisions[slot];}
+    for(auto c:changes){const auto slot=hostSlot(c.parameter);if(applied[slot]){timedPrior_[slot]=c.precise;timedPriorRevision_[slot]=timedInput_.revisions[slot];}}
     return true;
 }
 bool Processor::finishVst3Block()noexcept {

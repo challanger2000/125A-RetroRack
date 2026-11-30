@@ -161,7 +161,7 @@ public:
                 break;
             }
         }
-        return hostBus_->publish(bindings,preserveRecoveryWrites,preserveAcrossEpoch,resetGlobals);
+        return hostBus_->publish(bindings,preserveRecoveryWrites,preserveAcrossEpoch,resetGlobals,HostLaneBus::GraphStamp{rack_.automationEpoch(),session_.generation()});
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.

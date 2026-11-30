@@ -25,7 +25,7 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     std::array<double,HostLaneBus::hostCapacity> timedPrior_{};
     std::array<std::uint32_t,HostLaneBus::hostCapacity> timedPriorRevision_{};
     bool timedInputValid_=false,timedBlockFailed_=false,timedValidated_=false;
-    std::array<bool,HostLaneBus::hostCapacity> timedTouched_{},timedSeen_{};
+    std::array<bool,HostLaneBus::hostCapacity> timedSeen_{};
     static constexpr std::size_t hostSlot(std::size_t index)noexcept{return index==0?HostLaneBus::masterSlot:index==1?HostLaneBus::bypassSlot:index-2;}
     std::atomic<bool> timedError_{false};
     bool applyTimedChanges(std::span<const TimedHostBlock::Change>)noexcept;
