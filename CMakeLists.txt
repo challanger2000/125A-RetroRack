@@ -214,6 +214,7 @@ if(BUILD_TESTING)
     target_compile_options(retrorack_host_lane_bus_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
   endif()
   add_test(NAME host_lane_bus COMMAND retrorack_host_lane_bus_test)
+  set_tests_properties(host_lane_bus PROPERTIES TIMEOUT 120)
 endif()
 
 if(BUILD_TESTING)
