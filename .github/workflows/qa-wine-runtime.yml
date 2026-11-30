@@ -1,0 +1,114 @@
+name: Private QA runtime transport (public dependencies only)
+on:
+  push:
+    branches: ['qa/wine-runtime-trixie']
+    paths: ['.github/workflows/qa-wine-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Fetch signed Debian packages and public Python runtime
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$PWD/runtime" "$PWD/parts"
+          docker run --rm -v "$PWD/runtime:/out" debian:trixie bash -ec 'apt-get update; apt-get install -y --download-only --no-install-recommends wine wine64; cp /var/cache/apt/archives/*.deb /out/; apt-cache policy wine wine64 libwine > /out/DEBIAN-POLICY.txt'
+          curl --fail --location --retry 2 https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip -o runtime/python-3.11.9-embed-amd64.zip
+          (cd runtime; sha256sum * > SHA256SUMS)
+          tar -cf runtime.tar -C runtime .
+          sha256sum runtime.tar > parts/runtime.tar.sha256
+          split -d -a 2 -b 24M runtime.tar parts/runtime.part.
+          ls -lh parts
+          test ! -f parts/runtime.part.12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine-runtime-manifest
+          path: parts/runtime.tar.sha256
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.00') != '' }}
+        with:
+          name: wine-runtime-part-00
+          path: parts/runtime.part.00
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.01') != '' }}
+        with:
+          name: wine-runtime-part-01
+          path: parts/runtime.part.01
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.02') != '' }}
+        with:
+          name: wine-runtime-part-02
+          path: parts/runtime.part.02
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.03') != '' }}
+        with:
+          name: wine-runtime-part-03
+          path: parts/runtime.part.03
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.04') != '' }}
+        with:
+          name: wine-runtime-part-04
+          path: parts/runtime.part.04
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.05') != '' }}
+        with:
+          name: wine-runtime-part-05
+          path: parts/runtime.part.05
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.06') != '' }}
+        with:
+          name: wine-runtime-part-06
+          path: parts/runtime.part.06
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.07') != '' }}
+        with:
+          name: wine-runtime-part-07
+          path: parts/runtime.part.07
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.08') != '' }}
+        with:
+          name: wine-runtime-part-08
+          path: parts/runtime.part.08
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.09') != '' }}
+        with:
+          name: wine-runtime-part-09
+          path: parts/runtime.part.09
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.10') != '' }}
+        with:
+          name: wine-runtime-part-10
+          path: parts/runtime.part.10
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/runtime.part.11') != '' }}
+        with:
+          name: wine-runtime-part-11
+          path: parts/runtime.part.11
+          compression-level: 0
+          retention-days: 7
