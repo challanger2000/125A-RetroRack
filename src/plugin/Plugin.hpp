@@ -9,6 +9,7 @@
 namespace retrorack::plugin {
 class Processor final : public juce::AudioProcessor, private juce::Timer {
     class LaneParameter;
+    class GlobalParameter;
     std::shared_ptr<HostLaneBus> automationBus_=std::make_shared<HostLaneBus>();
     AutomationLanes automationLanes_;
     std::array<LaneParameter*,AutomationLanes::capacity> laneParameters_{};
@@ -18,7 +19,11 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     inline static thread_local const Processor* hostRefreshOwner_=nullptr;
     bool currentUiEpoch(std::optional<unsigned> expected)const noexcept{return !expected||*expected==uiEpoch_.load();}
     TimedHostBlock timedBlock_;
-    std::array<std::uint32_t,HostLaneBus::capacity> timedRevisions_{};
+    HostLaneBus::Input timedInput_{};
+    std::array<double,HostLaneBus::hostCapacity> timedPrior_{};
+    std::array<std::uint32_t,HostLaneBus::hostCapacity> timedPriorRevision_{};
+    bool timedInputValid_=false,timedBlockFailed_=false;
+    static constexpr std::size_t hostSlot(std::size_t index)noexcept{return index==0?HostLaneBus::masterSlot:index==1?HostLaneBus::bypassSlot:index-2;}
     std::atomic<bool> timedError_{false};
     bool applyTimedChanges(std::span<const TimedHostBlock::Change>)noexcept;
     std::unique_ptr<Backend> backend_;
@@ -29,12 +34,12 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     juce::String status_;
     juce::MemoryBlock pendingProject_; // opaque CRC-valid project, retained on failed recall
     bool applyProjectLocked(const void*,int);
-    juce::AudioParameterFloat* master_=nullptr;
-    juce::AudioParameterBool* bypass_=nullptr;
+    juce::RangedAudioParameter* master_=nullptr;
+    juce::RangedAudioParameter* bypass_=nullptr;
     void timerCallback() override;
     void render(juce::AudioBuffer<float>&,bool bypassed) noexcept;
-    bool loadLocked(const void*,std::size_t);
-    bool refreshAutomationLocked(bool preserveRecoveryWrites=false);
+    bool loadLocked(const void*,std::size_t,float& master);
+    bool refreshAutomationLocked(bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<HostLaneBus::Globals> resetGlobals={});
     void disableAutomationLocked() noexcept;
     static LaneIdentity laneIdentity(const ModuleState& m,std::uint32_t key)noexcept{return {m.id,m.type,m.imageHash,key};}
 public:
@@ -59,9 +64,9 @@ public:
     void changeProgramName(int,const juce::String&) override{}
     bool isBusesLayoutSupported(const BusesLayout& l) const override{return l.getMainInputChannelSet()==juce::AudioChannelSet::stereo()&&l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();}
     // Borrowed VST3 queues are confined to the wrapper process-call scope.
-    void beginVst3Block(int frames)noexcept{if(!timedBlock_.begin(frames))timedError_.store(true);}
+    void beginVst3Block(int frames)noexcept;
     bool registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept;
-    void finishVst3Block()noexcept;
+    bool finishVst3Block()noexcept;
     void discardVst3Block()noexcept{timedBlock_.reset();}
     void prepareToPlay(double,int) override;
     void releaseResources() override;
@@ -73,6 +78,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
+    bool restoreProjectState(const void*,int);
     const auto& effects() const noexcept{return backend_->effects();}
     const EffectDescription* description(const ModuleState& m) const noexcept{return backend_->find(m);}
     bool snapshot(RackState& state,juce::String& status,unsigned* epoch=nullptr);
@@ -85,7 +91,7 @@ public:
     bool bindAutomation(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     Result setModuleParameter(const ModuleState&,std::uint32_t,float,juce::AudioProcessorParameter* openGesture=nullptr,std::optional<unsigned> expected={});
-    bool chainSave(juce::MemoryBlock&,std::optional<unsigned> expected={});
+    bool chainSave(juce::MemoryBlock&,std::optional<unsigned> expected={},HostLaneBus::Globals* globals=nullptr);
     bool needsRecovery();
     bool projectRecoveryPending();
     void retryRecovery();

@@ -47,7 +47,7 @@ retro_replace_once([=[        midiBuffer.clear();
         if (data.inputParameterChanges != nullptr)
             processParameterChanges (*data.inputParameterChanges, retroProcessor);]=])
 retro_replace_once([=[        if (auto* changes = data.outputParameterChanges)]=]
-[=[        retroScope.finish();
+[=[        const bool retroAutomationOk = retroScope.finish();
 
         if (auto* changes = data.outputParameterChanges)]=])
 # JUCE normally appends a private trailer even to empty product state. An
@@ -72,6 +72,53 @@ retro_replace_once([=[void audioProcessorChanged (AudioProcessor*, const ChangeD
                         view->Vst::Parameter::setNormalized (actual->getValue());
             flags |= Vst::kParamValuesChanged;
         }]=])
+# Direct RetroRack state path: bounded partial-read accumulation, exact
+# trailer validation, real product restore result, checked write count.
+retro_replace_once([=[        FUnknownPtr<IBStream> stateRefHolder (state); // just in case the caller hasn't properly ref-counted the stream object]=]
+[=[        FUnknownPtr<IBStream> stateRefHolder (state); // just in case the caller hasn't properly ref-counted the stream object
+        if (auto* retro = dynamic_cast<retrorack::plugin::Processor*> (pluginInstance))
+        {
+            if (state->seek (0, IBStream::kIBSeekSet, nullptr) != kResultTrue)
+                return kResultFalse;
+            bool unusedState = false;
+            auto& flagToSet = juceVST3EditController != nullptr ? juceVST3EditController->inSetState : unusedState;
+            const ScopedValueSetter<bool> scope (flagToSet, true);
+            const bool ok = retrorack::ProjectStream::read ([&] (void* data, int requested, int& received)
+            {
+                Steinberg::int32 count = 0;
+                const auto status = state->read (data, requested, &count);
+                received = count;
+                return status == kResultTrue || (status == kResultFalse && count == 0);
+            }, [&] (std::span<const std::uint8_t> raw)
+            {
+                return retro->restoreProjectState (raw.data(), static_cast<int> (raw.size()));
+            });
+            return ok ? kResultTrue : kResultFalse;
+        }]=])
+retro_replace_once([=[        return state->write (mem.getData(), (Steinberg::int32) mem.getSize());]=]
+[=[        if (dynamic_cast<retrorack::plugin::Processor*> (pluginInstance) != nullptr)
+        {
+            const bool ok = retrorack::ProjectStream::write (std::span (static_cast<std::uint8_t*> (mem.getData()), mem.getSize()),
+                [&] (void* data, int requested, int& written)
+                {
+                    Steinberg::int32 count = 0;
+                    const auto status = state->write (data, requested, &count);
+                    written = count;
+                    return status == kResultTrue;
+                });
+            return ok ? kResultTrue : kResultFalse;
+        }
+        return state->write (mem.getData(), (Steinberg::int32) mem.getSize());]=])
+retro_replace_once([=[        return kResultTrue;
+    }
+
+private:
+    /*  FL's Patcher]=]
+[=[        return retroAutomationOk ? kResultTrue : kResultFalse;
+    }
+
+private:
+    /*  FL's Patcher]=])
 set(retro_generated_wrapper "${CMAKE_CURRENT_BINARY_DIR}/RetroRackPinnedVst3Wrapper.cpp")
 file(WRITE "${retro_generated_wrapper}" "${retro_source}")
 get_target_property(retro_wrapper_sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)

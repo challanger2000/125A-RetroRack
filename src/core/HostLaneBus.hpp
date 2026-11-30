@@ -11,6 +11,9 @@ namespace retrorack {
 class HostLaneBus final {
 public:
     static constexpr std::size_t capacity=144;
+    static constexpr std::size_t masterSlot=capacity,bypassSlot=capacity+1,hostCapacity=capacity+2;
+    struct Globals {float master=1.f,bypass=0.f;};
+    struct Input {std::array<float,hostCapacity> values{};std::array<std::uint32_t,hostCapacity> revisions{};};
     struct Target {
         std::uint64_t epoch{},id{},incarnation{};
         std::uint32_t key{};
@@ -19,14 +22,15 @@ public:
     struct Binding {Target target;ParameterDomain domain;float seed{};std::optional<float> nativeSeed{};};
     using Bindings=std::array<std::optional<Binding>,capacity>;
     struct Event {Target target;float value{};std::size_t lane{};std::uint64_t word{};};
-    struct Batch {std::array<Event,capacity> events{};std::size_t count{};};
-    struct Write {std::size_t lane{};float normalized{};std::optional<std::uint32_t> expectedRevision{};};
+    struct Batch {std::array<Event,capacity> events{};std::size_t count{};Globals globals{};};
+    static constexpr std::uint64_t anyRevision=UINT64_MAX;
+    struct Write {std::size_t lane{};float normalized{};std::uint64_t expectedRevision=anyRevision;};
 private:
     struct Route {std::optional<Binding> binding;std::uint32_t revision{};};
     using Table=std::array<Route,capacity>;
     struct Cell {std::atomic<std::uint64_t> desired{},acknowledged{};std::atomic<bool> corrected{false};};
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<unsigned>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
-    std::array<Cell,capacity> cells_{};
+    std::array<Cell,hostCapacity> cells_{};
     // Multiple nonblocking writers; snapshots are accepted only if no writer
     // overlaps the entire read. A host point group can use one transaction.
     std::atomic<unsigned> writers_{0};
@@ -60,6 +64,7 @@ private:
     }
     void captureTable(const Table& table,Batch& batch,bool all=false)const noexcept {
         batch.count=0;
+        batch.globals={get(masterSlot),get(bypassSlot)};
         for(std::size_t i=0;i<capacity;++i){const auto& route=table[i];if(!route.binding)continue;
             const auto word=cells_[i].desired.load();
             if(revision(word)!=route.revision)continue;
@@ -83,37 +88,53 @@ private:
         batch.count=0;return false;
     }
     // Host writers: bounded CAS, never cross a control-side binding revision.
-    bool setOne(std::size_t lane,float normalized,std::optional<std::uint32_t> expected={})noexcept {
-        if(lane>=capacity||!std::isfinite(normalized)||normalized<0||normalized>1)return false;
+    bool setOne(std::size_t lane,float normalized,std::uint64_t expected=anyRevision)noexcept {
+        if(lane>=hostCapacity||!std::isfinite(normalized)||normalized<0||normalized>1)return false;
         auto& cell=cells_[lane].desired;auto old=cell.load();const auto rev=revision(old);
-        if(expected&&*expected!=rev)return false;
+        if(expected!=anyRevision&&expected!=rev)return false;
         for(unsigned tries=0;tries<4;++tries){if(revision(old)!=rev)return false;
             if(cell.compare_exchange_weak(old,pack(rev,normalized)))return true;}
         return false;
     }
 public:
-    bool set(std::size_t lane,float normalized)noexcept {WriteScope transaction(*this);return setOne(lane,normalized);}
+    HostLaneBus()noexcept{cells_[masterSlot].desired.store(pack(1,1.f));cells_[bypassSlot].desired.store(pack(1,0.f));}
+    // Capture values AND target revisions before invoking any host queue method.
+    // One bounded attempt on the audio thread; a busy generation is rejected.
+    bool captureInput(Input& input)const noexcept {
+        const auto v=version_.load();if(writers_.load()!=0)return false;
+        for(std::size_t i=0;i<hostCapacity;++i){const auto w=cells_[i].desired.load();input.values[i]=value(w);input.revisions[i]=revision(w);}
+        return writers_.load()==0&&version_.load()==v;
+    }
+    bool setHostValue(std::size_t slot,float normalized)noexcept {WriteScope transaction(*this);return setOne(slot,normalized);}
+    bool set(std::size_t lane,float normalized)noexcept {return lane<capacity&&setHostValue(lane,normalized);}
     // All values belonging to a host event group are published together for
     // snapshot purposes. A rejected write is reported, not silently hidden.
     bool setBatch(std::span<const Write> writes)noexcept {
-        if(writes.size()>capacity)return false;
-        for(const auto& w:writes)if(w.lane>=capacity||!std::isfinite(w.normalized)||w.normalized<0||w.normalized>1)return false;
-        WriteScope transaction(*this);bool ok=true;
+        if(writes.size()>hostCapacity)return false;
+        for(const auto& w:writes)if(w.lane>=hostCapacity||!std::isfinite(w.normalized)||w.normalized<0||w.normalized>1)return false;
+        WriteScope transaction(*this);
+        for(const auto& w:writes)if(w.expectedRevision!=anyRevision&&bindingRevision(w.lane)!=w.expectedRevision)return false;
+        bool ok=true;
         for(const auto& w:writes)if(!setOne(w.lane,w.normalized,w.expectedRevision))ok=false;
         return ok;
     }
-    std::uint32_t bindingRevision(std::size_t lane)const noexcept{return lane<capacity?revision(cells_[lane].desired.load()):0;}
-    float get(std::size_t lane)const noexcept{return lane<capacity?value(cells_[lane].desired.load(std::memory_order_acquire)):0.f;}
+    std::uint32_t bindingRevision(std::size_t lane)const noexcept{return lane<hostCapacity?revision(cells_[lane].desired.load()):0;}
+    float get(std::size_t lane)const noexcept{return lane<hostCapacity?value(cells_[lane].desired.load(std::memory_order_acquire)):0.f;}
     // Control owner only. Seeds do not generate DSP events; exact native state
     // is preserved (normalization can otherwise introduce round-trip error).
-    bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false)noexcept {
-        bool changed=false;
+    bool publish(const Bindings& bindings,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<Globals> resetGlobals={})noexcept {
+        if(resetGlobals&&(!std::isfinite(resetGlobals->master)||resetGlobals->master<0||resetGlobals->master>1||!std::isfinite(resetGlobals->bypass)||resetGlobals->bypass<0||resetGlobals->bypass>1||bindingRevision(masterSlot)==UINT32_MAX||bindingRevision(bypassSlot)==UINT32_MAX))return false;
+        bool changed=resetGlobals.has_value();
         for(std::size_t i=0;i<capacity;++i){if(bindings[i]&&!valid(*bindings[i]))return false;
             if(!same(control_[i].binding,bindings[i])){if(control_[i].revision==UINT32_MAX)return false;changed=true;}}
         if(!changed)return true;
         WriteScope transaction(*this);
+        if(resetGlobals){
+            cells_[masterSlot].desired.store(pack(bindingRevision(masterSlot)+1,resetGlobals->master));
+            cells_[bypassSlot].desired.store(pack(bindingRevision(bypassSlot)+1,resetGlobals->bypass));
+        }
         for(std::size_t i=0;i<capacity;++i){auto& route=control_[i];if(same(route.binding,bindings[i]))continue;
-            const bool preserve=preserveRecoveryWrites&&route.binding&&bindings[i]&&route.binding->target.epoch==bindings[i]->target.epoch&&route.binding->target.id==bindings[i]->target.id&&route.binding->target.key==bindings[i]->target.key;
+            const bool preserve=preserveRecoveryWrites&&route.binding&&bindings[i]&&(preserveAcrossEpoch||route.binding->target.epoch==bindings[i]->target.epoch)&&route.binding->target.id==bindings[i]->target.id&&route.binding->target.key==bindings[i]->target.key;
             ++route.revision;route.binding=bindings[i];const auto seed=pack(route.revision,route.binding?route.binding->seed:0.f);
             // Old in-flight events cannot acknowledge a new revision.
             cells_[i].corrected.store(false,std::memory_order_release);

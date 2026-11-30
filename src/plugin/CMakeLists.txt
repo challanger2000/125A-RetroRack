@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(RetroRackPlugin VERSION 0.1.7 LANGUAGES C CXX)
+project(RetroRackPlugin VERSION 0.1.8 LANGUAGES C CXX)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "RetroRack plugin target requires Windows x64")
 endif()

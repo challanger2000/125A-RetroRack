@@ -76,7 +76,7 @@ public:
         if(!session_.snapshot(state))return false;
         overlayHostPending(state,pending);return true;
     }
-    bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={}) noexcept {
+    bool save(std::vector<std::uint8_t>& bytes,std::optional<float> master={},HostLaneBus::Globals* globals=nullptr) noexcept {
         // Pending requests are validated on disposable, unpublished instances.
         // On rejection retain the last acknowledged values, not an unrestorable patch.
         try{
@@ -98,8 +98,11 @@ public:
                 }catch(...){valid=false;}
                 if(!valid){wanted.parameters=prior.parameters;saveRollback_=true;}
             }
-            if(master)state.masterWet=*master;
-            return RackStateCodec::encode(state,catalog(),bytes);
+            if(globals&&hostBus_)state.masterWet=pending.globals.master;
+            else if(master)state.masterWet=*master;
+            if(!RackStateCodec::encode(state,catalog(),bytes))return false;
+            if(globals&&hostBus_)*globals=pending.globals;
+            return true;
         }catch(...){return false;}
     }
     Result restore(std::span<const std::uint8_t> bytes) noexcept {collect();return session_.restore(bytes,catalog(),factory());}
@@ -139,7 +142,7 @@ public:
     }
     // Control owner only. Seeds use the exact saved/native value and are not
     // replayed through normalization. New incarnations invalidate old writes.
-    bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state,bool preserveRecoveryWrites=false) noexcept {
+    bool syncAutomationBindings(const AutomationLanes& lanes,const RackState& state,bool preserveRecoveryWrites=false,bool preserveAcrossEpoch=false,std::optional<HostLaneBus::Globals> resetGlobals={}) noexcept {
         if(!hostBus_)return false;
         if(!lanes.valid(state))return false;
         HostLaneBus::Bindings bindings{};
@@ -158,7 +161,7 @@ public:
                 break;
             }
         }
-        return hostBus_->publish(bindings,preserveRecoveryWrites);
+        return hostBus_->publish(bindings,preserveRecoveryWrites,preserveAcrossEpoch,resetGlobals);
     }
     // Audio owner only, no control lock. Caller must check rejection and obtain
     // a fresh binding after graph replacement. No queue survives runtime rebuild.

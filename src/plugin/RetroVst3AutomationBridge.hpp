@@ -1,5 +1,6 @@
 #pragma once
 #include "Plugin.hpp"
+#include "ProjectStream.hpp"
 // Included only by the generated, pinned JUCE VST3 wrapper translation unit,
 // after the Steinberg interfaces are declared. No private DSP dependency.
 namespace retrorack::plugin {
@@ -8,7 +9,7 @@ class Vst3BlockScope final {
 public:
     Vst3BlockScope(Processor* p,int frames)noexcept:processor_(p){if(p)p->beginVst3Block(frames);}
     ~Vst3BlockScope(){if(processor_)processor_->discardVst3Block();}
-    void finish()noexcept{if(processor_){processor_->finishVst3Block();processor_=nullptr;}}
+    bool finish()noexcept{if(!processor_)return true;const bool ok=processor_->finishVst3Block();processor_=nullptr;return ok;}
     Vst3BlockScope(const Vst3BlockScope&)=delete;
     Vst3BlockScope& operator=(const Vst3BlockScope&)=delete;
 };

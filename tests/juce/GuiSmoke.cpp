@@ -154,23 +154,25 @@ int main(){
             const auto& p=points[static_cast<std::size_t>(index)];offset=p.offset;value=p.value;return true;
         };
         const std::vector<Point> events{{0,.5},{63,.25},{64,.75},{129,1.},{192,.125}};
-        auto run=[&](const std::vector<int>& partitions){
+        auto curve=[&](int at,bool ramp){if(ramp)return .5+static_cast<double>(at+1)/1024.;double v=.5;for(auto p:events)if(p.offset<=at)v=p.value;return v;};
+        auto run=[&](const std::vector<int>& partitions,bool ramp){
             Processor timed(std::make_unique<FixtureBackend>());
             check(timed.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"timed fixture");
             RackState model;juce::String status;check(timed.snapshot(model,status)&&timed.bindAutomation(model.modules[0],0),"timed bind");
             timed.prepareToPlay(48000,256);std::array<float,640> pcm{};int pos=0;std::size_t block=0;
             while(pos<320){const int n=std::min(partitions[block++%partitions.size()],320-pos);std::vector<Point> points;
-                for(auto p:events)if(p.offset>=pos&&p.offset<pos+n)points.push_back({p.offset-pos,p.value});
+                if(ramp)points.push_back({n-1,curve(pos+n-1,true)});
+                else for(int k=0;k<n;++k){const auto at=pos+k;const auto v=curve(at,false);if(k==0||k==n-1||v!=curve(at-1,false)||v!=curve(at+1,false))points.push_back({k,v});}
                 timed.beginVst3Block(n);check(timed.registerVst3Queue(2,{&points,static_cast<int>(points.size()),read}),"timed queue registered");
                 juce::AudioBuffer<float> audio(2,n);juce::MidiBuffer midi;for(int i=0;i<n;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}
-                timed.processBlock(audio,midi);timed.finishVst3Block();
+                timed.processBlock(audio,midi);check(timed.finishVst3Block(),"timed queue applied");
                 for(int i=0;i<n;++i){pcm[static_cast<std::size_t>(2*(pos+i))]=audio.getSample(0,i);pcm[static_cast<std::size_t>(2*(pos+i)+1)]=audio.getSample(1,i);}pos+=n;
             }
-            check(timed.getParameters()[2]->getValue()==.125f,"timed last value");return pcm;
+            check(timed.getParameters()[2]->getValue()==static_cast<float>(curve(319,ramp)),"timed last value");return pcm;
         };
-        const auto whole=run({320});const auto irregular=run({128,1,63,7,121});check(whole==irregular,"actual Processor host partition equivalence");
-        for(int i=0;i<320;++i){float expected=0;if(i>=64){expected=.5f;const auto boundary=((i-64)/64)*64;for(auto p:events)if(p.offset<=boundary)expected=static_cast<float>(p.value);}
-            check(whole[static_cast<std::size_t>(2*i)]==expected&&whole[static_cast<std::size_t>(2*i+1)]==-2.f*expected,"actual Processor timed PCM oracle");}
+        for(bool ramp:{false,true}){const auto whole=run({320},ramp);const auto irregular=run({128,1,63,7,121},ramp);check(whole==irregular,"actual Processor host partition equivalence");
+        for(int i=0;i<320;++i){float expected=0;if(i>=64){const auto boundary=((i-64)/64)*64;expected=static_cast<float>(curve(boundary,ramp));}
+            check(whole[static_cast<std::size_t>(2*i)]==expected&&whole[static_cast<std::size_t>(2*i+1)]==-2.f*expected,"actual Processor timed PCM oracle");}}
     }
     // Actual Processor listener callbacks: persistent edits dirty the project;
     // restoring the same state does not emit a synthetic parameter gesture.
@@ -196,6 +198,29 @@ int main(){
         check(p.setModuleParameter(old,0,75.f,nullptr,epoch)==Processor::Result::invalid&&!p.bindAutomation(old,1,epoch),"stale controls/menu rejected");
         check(p.snapshot(model,status)&&model.modules.size()==1&&model.modules[0].parameters[0].value==50.f,"stale actions leave fresh project unchanged");
         p.removeListener(&spy);
+    }
+    // A real Processor queue reader can re-enter recall before registration
+    // returns. Its block's original revision must remain the only authority.
+    {
+        Processor p(std::make_unique<FixtureBackend>());
+        check(p.edit([](HostRuntime& h){return h.append(0);})==Processor::Result::accepted,"stale queue append");
+        RackState model;juce::String status;check(p.snapshot(model,status)&&p.bindAutomation(model.modules[0],0),"stale queue bind");
+        p.getParameters()[2]->setValue(.375f);juce::MemoryBlock saved;p.getStateInformation(saved);
+        check(saved.getSize()>0,"stale queue save");p.prepareToPlay(48000,64);
+        struct Recall {Processor* p;juce::MemoryBlock* saved;bool fired=false;bool restored=false;} recall{&p,&saved};
+        auto read=[](void* context,int index,int& at,double& value)noexcept {
+            auto& x=*static_cast<Recall*>(context);if(index!=0)return false;
+            if(!x.fired){x.fired=true;try{x.restored=x.p->restoreProjectState(x.saved->getData(),static_cast<int>(x.saved->getSize()));}catch(...){return false;}}
+            at=0;value=.75;return x.restored;
+        };
+        p.beginVst3Block(64);check(p.registerVst3Queue(2,{&recall,1,read})&&recall.restored,"recall during old host queue");
+        juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;audio.clear();p.processBlock(audio,midi);
+        check(!p.finishVst3Block()&&p.getParameters()[2]->getValue()==.375f,"old queue rejected, recalled lane retained");
+        for(int k=0;k<5;++k){for(int i=0;i<64;++i){audio.setSample(0,i,1.f);audio.setSample(1,i,-2.f);}p.processBlock(audio,midi);}
+        for(int i=0;i<64;++i)check(audio.getSample(0,i)==.375f&&audio.getSample(1,i)==-.75f,"stale queue did not affect recalled PCM");
+        juce::MemoryBlock after;p.getStateInformation(after);check(after==saved,"stale queue did not change saved project");
+        auto invalid=saved;static_cast<std::uint8_t*>(invalid.getData())[0]^=1;
+        check(!p.restoreProjectState(invalid.getData(),static_cast<int>(invalid.getSize())),"invalid recall result propagated");
     }
     std::puts("NATIVE_GUI_SMOKE_PASS: fixed canvas, all unit families, transformed hit testing, scrolling, project zoom recall, unchanged chain state");
 }
