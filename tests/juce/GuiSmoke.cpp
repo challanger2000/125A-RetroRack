@@ -116,6 +116,29 @@ int main(){
     {
         std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());editor->setVisible(true);check(editor->getWidth()==1000&&editor->getHeight()==scaledHeight(1000),"old free-form state migration");
         auto& canvas=required(*editor,"rr-canvas");auto& row=required(*editor,"rr-module-1");auto& knob=slider(row,"rr-control-0");auto& next=slider(row,"rr-control-6");
+        // Sample actual painted surfaces in unobstructed logical strips,
+        // not a separately generated reference tile. Detect flat fill,
+        // incorrect direction, excessive contrast and over-bright panels.
+        auto verifyMetal=[](const juce::Image& im,int x,int y,int minRed,int maxRed){
+            int lo=255,hi=0;
+            for(int i=0;i<12;++i){
+                const auto c=im.getPixelAt(x,y+i);
+                const int v=c.getRed();lo=std::min(lo,v);hi=std::max(hi,v);
+                check(c.getAlpha()==255&&c.getBlue()>=v&&c.getBlue()-v<=8,"metal dark neutral palette");
+                check(c==im.getPixelAt(x+1,y+i-1),"metal diagonal pitch");
+                check(c==im.getPixelAt(x,y+i+12),"metal seamless pitch");
+            }
+            check(lo>=minRed&&hi<=maxRed&&hi-lo>=9&&hi-lo<=15,"metal visible but subdued");
+        };
+        // paint() alone avoids transforms, children and host screen capture.
+        juce::Image face(juce::Image::RGB,row.getWidth(),row.getHeight(),true);
+        {juce::Graphics g(face);row.paint(g);}
+        verifyMetal(face,8,56,28,44);
+        juce::Image whole(juce::Image::RGB,baseWidth,baseHeight,true);
+        {juce::Graphics g(whole);canvas.paint(g);}
+        verifyMetal(whole,150,12,28,44);
+        verifyMetal(whole,150,150,16,31);
+        std::puts("NATIVE_METAL_SURFACE_PASS: actual row/header/body paint, diagonal pitch, seamless tile and dark contrast");
         const auto before=knob.getBounds(),second=next.getBounds();check(second.getY()>before.getY()&&before.getX()==second.getX(),"fixed grid");
         check(required(row,"rr-label-5").getHeight()>=30,"two-line label bounds");
         auto& master=slider(*editor,"rr-master");check(master.getTextFromValue(100)=="100 %","master display");master.setValue(25,juce::sendNotificationSync);check(p.masterParameter().getValue()==.25f,"master GUI write");master.setValue(100,juce::sendNotificationSync);check(p.masterParameter().getValue()==1.f,"master GUI reset");

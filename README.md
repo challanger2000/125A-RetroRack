@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.18 (factory preset origin, navigation arrows, momentary sync feedback; unchanged original DSP); no final release. Candidate native qualification pending.
+Private development candidate v0.1.19 (subtle diagonal machined-metal surfaces; unchanged V0.1.18 controls, state and original DSP); no final release. Candidate native qualification pending.
 
 Original DSP operates at 44.1, 48 and 96 kHz. At other rates the existing 64-sample delayed-dry fallback is used and the editor reports an unsupported sample rate; original effect processing is not supported there.
 
