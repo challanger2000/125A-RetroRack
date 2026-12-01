@@ -43,7 +43,7 @@ jobs:
       - name: Compile external-engine client and isolated synthetic fixture
         shell: pwsh
         run: |
-          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e -DRETRO_RESET_SHA256=e7b510ae2be07883a6ff7bae920fdceb4f6a983834bc8f0d6f4b2d88af0222ad
+          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e -DRETRO_RESET_SHA256=e7b510ae2be07883a6ff7bae920fdceb4f6a983834bc8f0d6f4b2d88af0222ad -DRETRO_ARCHIVE_SHA256=547ea1de9e1ea50201f046d5d6b9d760430fe5b8f178c15e71404a41007c55b1
           if ($LASTEXITCODE -ne 0) { throw 'Client configure failed' }
           cmake --build build-shell --config Release --target RetroRackBridgeFixture RetroRackBridgeSmoke RetroRackGuiSmoke RetroRackShellSmoke RetroRack_VST3 --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'Client compilation failed' }
@@ -63,7 +63,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Synthetic shell smoke failed' }
           $bundle = @(Get-ChildItem build-shell/RetroRack_artefacts -Recurse -Directory -Filter '125A RetroRack.vst3')
           if ($bundle.Count -ne 1) { throw 'Missing or ambiguous VST3 bundle' }
-          if (@(Get-ChildItem $bundle[0].FullName -Recurse -Filter RetroRackEngine.dll).Count) { throw 'Fixture must never enter bundle' }
+          if (@(Get-ChildItem $bundle[0].FullName -Recurse -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -eq 'RetroRack.dat' }).Count) { throw 'Private or fixture payload must never enter public bundle' }
           New-Item -ItemType Directory -Path stage -Force | Out-Null
           Copy-Item -LiteralPath $bundle[0].FullName -Destination stage -Recurse
           Get-ChildItem stage -Recurse -File | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize

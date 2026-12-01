@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.16 (transactional rejection of unresolved project recalls following the V0.1.15 independent audit); no final release. Candidate native qualification pending.
+Private development candidate v0.1.17 (packed original resources; unchanged V0.1.16 DSP); no final release. Candidate native qualification pending.
 
 Original DSP operates at 44.1, 48 and 96 kHz. At other rates the existing 64-sample delayed-dry fallback is used and the editor reports an unsupported sample rate; original effect processing is not supported there.
 
@@ -21,6 +21,8 @@ Original DSP operates at 44.1, 48 and 96 kHz. At other rates the existing 64-sam
 ## Local dependencies and distribution
 
 Third-party proprietary runtime modules, installers, factory presets, raw analysis and private test fixtures are not part of this repository. Store authorized local assets under `private/`. Do not upload them to public CI, artifacts, releases or Git history. Public tests must use independently created fixtures or test doubles. The owner's assembled package is for private use; public repository visibility is not a license to publish proprietary assets.
+
+The private VST3 bundle must contain `RetroRackEngine.dll`, `RetroRackReset.dll` and the exact hash-pinned `RetroRack.dat` (ZIP container with all 23 unchanged original effect DLLs) under `Contents/Resources`. Install the entire outer VST3 bundle, not just its PE module. The loader verifies the container before extracting to a randomly named per-process shared temporary directory, keeps staged images read-locked while in use, and attempts cleanup after the last engine reference is released. Extraction occurs at backend construction, never in the audio callback. After an abnormal termination, temporary files may remain. This is packaging/visibility only, not encryption, copy protection, or redistribution authorization. Loose OriginalFX is only used by the synthetic fixture path.
 
 ## Next technical gates
 

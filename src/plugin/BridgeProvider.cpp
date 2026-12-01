@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <stdexcept>
+#include "PackedOriginals.hpp"
 namespace retrorack::plugin {
 namespace {
 struct VerifiedLibrary final {
@@ -40,6 +41,9 @@ struct VerifiedLibrary final {
 };
 struct Api final {
     using U=std::uint32_t;
+    // Last member destroyed: keep staged originals until the engine and
+    // all reset/module handles have been released.
+    std::shared_ptr<archive::PackedOriginals> originals;
     VerifiedLibrary image;
     std::unique_ptr<VerifiedLibrary> resetImage;
     int (*reset)(const void*,const void*,U)=nullptr;
@@ -52,7 +56,7 @@ struct Api final {
     int (*trigger)(void*,U);
     void (*tempo)(void*,float);
     int (*render)(void*,float*);
-    Api(const std::filesystem::path& p,std::string_view hash,std::string_view resetHash):image(p,hash),
+    Api(const std::filesystem::path& p,std::string_view hash,std::string_view resetHash,std::string_view archiveHash):image(p,hash),
       version(image.proc<decltype(version)>("rr_version")),catalog(image.proc<decltype(catalog)>("rr_catalog")),create(image.proc<decltype(create)>("rr_create")),destroy(image.proc<decltype(destroy)>("rr_destroy")),set(image.proc<decltype(set)>("rr_set")),trigger(image.proc<decltype(trigger)>("rr_trigger")),tempo(image.proc<decltype(tempo)>("rr_tempo")),render(image.proc<decltype(render)>("rr_render")){
         if(version()!=1)throw std::runtime_error("engine ABI version");
         if(resetHash.empty()){
@@ -64,6 +68,7 @@ struct Api final {
             if(v()!=2)throw std::runtime_error("reset ABI version");
             reset=resetImage->proc<decltype(reset)>("rr_reset");
             originalImage=resetImage->proc<decltype(originalImage)>("rr_reset_image");
+            originals=archive::PackedOriginals::open(p.parent_path()/L"RetroRack.dat",archiveHash);
         }
     }
     std::unique_ptr<VerifiedLibrary> verifyOriginal(void* handle,U index,const std::array<std::uint8_t,32>& hash){
@@ -99,7 +104,7 @@ public:
 class BridgeBackend final:public Backend {
     std::shared_ptr<Api> api_;std::filesystem::path dir_;std::vector<EffectDescription> list_;
 public:
-    BridgeBackend(const std::filesystem::path& resources,std::string_view hash,std::string_view resetHash):api_(std::make_shared<Api>(resources/L"RetroRackEngine.dll",hash,resetHash)),dir_(resources/L"OriginalFX"){
+    BridgeBackend(const std::filesystem::path& resources,std::string_view hash,std::string_view resetHash,std::string_view archiveHash):api_(std::make_shared<Api>(resources/L"RetroRackEngine.dll",hash,resetHash,archiveHash)),dir_(api_->originals?api_->originals->directory():resources/L"OriginalFX"){
         std::uint32_t n=0;const auto* p=api_->catalog(&n);if(!p||!n||n>1048576)throw std::runtime_error("engine catalog unavailable");list_=bridge::parseCatalog({p,n});
     }
     const std::vector<EffectDescription>& effects()const noexcept override{return list_;}
@@ -126,6 +131,6 @@ std::filesystem::path resourceDirectory(){
     std::vector<wchar_t> path(32768);auto n=GetModuleFileNameW(self,path.data(),static_cast<DWORD>(path.size()));if(!n||n>=path.size())throw std::runtime_error("plugin path unavailable");
     return std::filesystem::path(path.data()).parent_path().parent_path()/L"Resources";
 }
-std::unique_ptr<Backend> loadBridgeBackend(const std::filesystem::path& resources,std::string_view sha,std::string_view resetSha){return std::make_unique<BridgeBackend>(resources,sha,resetSha);}
-std::unique_ptr<Backend> createBackend(){try{return loadBridgeBackend(resourceDirectory(),RETRO_ENGINE_SHA256,RETRO_RESET_SHA256);}catch(const std::exception& e){return std::make_unique<UnavailableBackend>(e.what());}}
+std::unique_ptr<Backend> loadBridgeBackend(const std::filesystem::path& resources,std::string_view sha,std::string_view resetSha,std::string_view archiveSha){return std::make_unique<BridgeBackend>(resources,sha,resetSha,archiveSha);}
+std::unique_ptr<Backend> createBackend(){try{return loadBridgeBackend(resourceDirectory(),RETRO_ENGINE_SHA256,RETRO_RESET_SHA256,RETRO_ARCHIVE_SHA256);}catch(const std::exception& e){return std::make_unique<UnavailableBackend>(e.what());}}
 }
