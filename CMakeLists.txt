@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(RetroRackCore VERSION 0.1.0 LANGUAGES CXX)
+project(RetroRackCore VERSION 1.0.0 LANGUAGES CXX)
 include(CTest)
 if(BUILD_TESTING)
   add_executable(retrorack_quantum_test tests/quantum_test.cpp)
