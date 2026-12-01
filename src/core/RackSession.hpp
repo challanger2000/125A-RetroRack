@@ -145,7 +145,7 @@ public:
         if(i==state_.modules.size())return Result::invalid;
         if(instances_[i]->failed())return Result::factoryFailed;
         try {if(!validate(state_.modules[i],key))return Result::invalid;
-            const auto submitted=core_.publishRequest([&]()noexcept{return instances_[i]->requestTrigger(key);});
+            const auto submitted=core_.publishRequest([&]()noexcept{return instances_[i]->requestTrigger(key,core_.triggerTimeline());});
             if(submitted!=RackCore::Submit::accepted)return Result::busy;
             if(core_.hosted())generation_=core_.lastSubmitted();
             return Result::accepted;

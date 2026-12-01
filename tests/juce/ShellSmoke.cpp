@@ -4,7 +4,7 @@
 #include <cstdlib>
 using namespace retrorack;
 using retrorack::plugin::Processor;
-namespace retrorack::plugin {std::unique_ptr<Backend> createSyntheticTestBackend();}
+namespace retrorack::plugin {std::unique_ptr<Backend> createSyntheticTestBackend();std::unique_ptr<Backend> createTempoTestBackend();}
 static void check(bool b,const char* why){if(!b){std::fprintf(stderr,"%s\n",why);std::exit(1);}}
 static void fill(juce::AudioBuffer<float>& b){for(int i=0;i<b.getNumSamples();++i){b.setSample(0,i,1);b.setSample(1,i,-2);}}
 static void exact(const juce::AudioBuffer<float>& b,int first,int last,float l,float r){for(int i=first;i<last;++i)check(b.getSample(0,i)==l&&b.getSample(1,i)==r,"stereo PCM mismatch");}
@@ -55,6 +55,16 @@ int main(){
     fresh.prepareToPlay(88200,192);fill(b);fresh.processBlock(b,midi);exact(b,64,192,1,-2);
     juce::AudioBuffer<float> fallbackMarker(2,13);fill(fallbackMarker);fresh.processBlock(fallbackMarker,midi);
     static_cast<juce::AudioProcessor&>(fresh).reset();b.clear();fresh.processBlock(b,midi);exact(b,0,192,0,0);fresh.releaseResources();
+    // A processor-side zero-frame tempo transaction must not consume samples
+    // or change the current partial quantum. The VST3 export is tested separately.
+    Processor tempo(retrorack::plugin::createTempoTestBackend());
+    check(tempo.edit([](HostRuntime& h){return h.append(0);})==R::accepted,"tempo fixture");
+    tempo.prepareToPlay(48000,192);tempo.acceptVst3FlushTempo(90);fill(b);tempo.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,3,-6);
+    juce::AudioBuffer<float> partial(2,13);fill(partial);tempo.processBlock(partial,midi);exact(partial,0,13,3,-6);
+    tempo.acceptVst3FlushTempo(150);tempo.acceptVst3FlushTempo(401);tempo.acceptVst3FlushTempo(std::numeric_limits<double>::quiet_NaN());
+    juce::AudioBuffer<float> follow(2,179);fill(follow);tempo.processBlock(follow,midi);exact(follow,0,115,3,-6);exact(follow,115,179,5,-10);
+    tempo.reset();fill(b);tempo.processBlock(b,midi);exact(b,0,64,0,0);exact(b,64,192,4,-8);tempo.releaseResources();
+    std::puts("NATIVE_TEMPO_FLUSH_PASS: direct processor, partial quantum, invalid context and restart");
     std::puts("NATIVE_RESET_TIMELINE_PASS: stop/recall, partial and full quantum, silent restart, PDC and fallback");
     std::puts("SYNTHETIC_SHELL_SMOKE_PASS: master/bypass/state, original-value request, lifecycle, exact PCM, editor create/resize/reopen; NOT original DSP or VST3 host validation");
 }

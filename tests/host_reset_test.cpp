@@ -36,17 +36,19 @@ static void streamReset(bool warm){
 // Same-project reset clears the stateful effect without reconstruction.
 struct TailGain final:RackModule {
     float gain;std::array<float,2> memory{};
-    unsigned resets=0;
-    bool resetDSP()noexcept override{++resets;memory={};return true;}
+    unsigned resets=0, triggers=0;
+    bool latched=false;
+    bool trigger(std::uint32_t key)noexcept override{if(key!=2)return false;++triggers;latched=true;return true;}
+    bool resetDSP()noexcept override{++resets;memory={};latched=false;return true;}
     explicit TailGain(const ModuleState& model):RackModule(model.id),gain(model.parameters[0].value){}
     bool setParameter(std::uint32_t key,float v)noexcept override{if(key!=1)return false;gain=v;return true;}
-    void render(QuantumStream::Block& pcm)noexcept override{for(std::size_t i=0;i<pcm.size();++i){auto& m=memory[i%2];const float in=pcm[i];pcm[i]=gain*in+m;m=.984375f*m+.015625f*in;}}
+    void render(QuantumStream::Block& pcm)noexcept override{for(std::size_t i=0;i<pcm.size();++i){auto& m=memory[i%2];const float in=pcm[i];pcm[i]=gain*in+m+(latched?(i%2?-2.f:1.f):0.f);m=.984375f*m+.015625f*in;}}
 };
 struct TailBackend final:Backend {
     std::vector<EffectDescription> list;
     unsigned created=0;
     std::weak_ptr<TailGain> last;
-    TailBackend(){EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Tail gain";e.parameters.push_back({{1,ParameterKind::continuous,0,8,2,0,0},"Gain","",{}});list.push_back(e);}
+    TailBackend(){EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Tail gain";e.parameters.push_back({{1,ParameterKind::continuous,0,8,2,0,0},"Gain","",{}});e.parameters.push_back({{2,ParameterKind::trigger,0,1,0,0,0},"Sync","",{}});list.push_back(e);}
     const std::vector<EffectDescription>& effects()const noexcept override{return list;}
     std::shared_ptr<RackModule> create(const ModuleState& model,int)override{++created;auto m=std::make_shared<TailGain>(model);last=m;return m;}
     bool supportsRate(int rate)const noexcept override{return rate==48000;}
@@ -95,6 +97,39 @@ static void sameProject(){
     }
     std::puts("130 stateful same-project stop/start cases: exact silence, PCM, state and PDC");
 }
+static void triggerReset(){
+    // Same rack, including graph publications not yet captured by audio.
+    for(std::size_t phase:{0u,13u,63u})for(bool before:{false,true})for(bool after:{false,true}){
+        Rig old;old.recall(1,2,1,false);(void)old.render(128,0);(void)old.render(phase,0);
+        auto m=old.backend.last.lock();check(bool(m),"trigger instance");
+        if(before)check(old.runtime.trigger(1,2)==HostRuntime::Result::accepted,"pre-stop trigger");
+        check(old.bus.set(0,.75f),"persistent gain accepted before stop");
+        old.reset();old.reset();
+        if(after)check(old.runtime.trigger(1,2)==HostRuntime::Result::accepted,"post-stop trigger");
+        auto first=old.render(64,0),second=old.render(64,0),third=old.render(64,0);
+        check(first==Rig::Samples{},"restart PDC");
+        for(std::size_t i=0;i<64;++i)check(second[2*i]==(after?1.f:0.f)&&second[2*i+1]==(after?-2.f:0.f)&&third[2*i]==second[2*i]&&third[2*i+1]==second[2*i+1],"stale trigger or lost new trigger");
+        check(m->triggers==unsigned(after),"only new trigger executed");old.state(1,6,1,false);
+    }
+    // Full old ring must be discarded; newly accepted events use freed capacity.
+    Rig full;full.recall(1,2,1,false);(void)full.render(64,0);
+    auto m=full.backend.last.lock();for(int i=0;i<16;++i)check(full.runtime.trigger(1,2)==HostRuntime::Result::accepted,"fill trigger queue");
+    full.reset();check(full.runtime.trigger(1,2)==HostRuntime::Result::accepted,"new trigger after full cancelled ring");
+    (void)full.render(128,0);check(m->triggers==1,"old full ring must never replay");
+    // A published but unselected graph also has its pre-stop triggers fenced.
+    Rig pending;pending.recall(1,2,1,false);auto n=pending.backend.last.lock();for(int i=0;i<16;++i)check(pending.runtime.trigger(1,2)==HostRuntime::Result::accepted,"unselected full ring");pending.reset();check(pending.runtime.trigger(1,2)==HostRuntime::Result::accepted,"unselected new trigger");(void)pending.render(128,0);check(n->triggers==1,"unselected graph stale trigger");
+    // An obsolete cutoff must not wrap into a newer event after reclamation.
+    auto module=std::make_shared<TailGain>(pending.backend.effects()[0].defaults());
+    for(std::uint64_t epoch=1;epoch<=128;++epoch){
+        for(int i=0;i<16;++i)check(module->requestTrigger(2,epoch*2-1),"fill old epoch");
+        const auto stale=module->readRequests();
+        module->ensureTimeline(epoch*2);
+        check(module->requestTrigger(2,epoch*2),"reclaim stale capacity");
+        module->captureRequests(stale);module->drainTriggers();check(module->triggers==epoch-1,"stale cutoff replay");
+        module->captureRequests();module->drainTriggers();check(module->triggers==epoch,"new trigger after stale cutoff");
+    }
+    std::puts("trigger reset: 12 exact phase/old/new cases, active/unselected full rings and 128 stale cutoff/reuse rounds");
+}
 static void acceptedControls(){
     // Reset must not erase already accepted persistent automation, even when
     // it has not yet been consumed by a complete input quantum.
@@ -113,5 +148,6 @@ int main(int argc,char** argv){const auto mode=argc>1?std::string_view(argv[1]):
     if(mode=="all"||mode=="stop")stopRecall();
     if(mode=="all"||mode=="same")sameProject();
     if(mode=="all"||mode=="controls")acceptedControls();
+    if(mode=="all"||mode=="triggers")triggerReset();
 #endif
 }

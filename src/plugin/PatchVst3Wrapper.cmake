@@ -96,6 +96,9 @@ retro_replace_once([=[        // If all of these are zero, the host is attemptin
         // If all of these are zero, the host is attempting to flush parameters without processing audio.]=])
 retro_replace_once([=[        if (auto* changes = data.outputParameterChanges)]=]
 [=[        const bool retroAutomationOk = retroScope.finish();
+        if (retroAutomationOk && retroProcessor != nullptr && data.numSamples == 0
+            && data.processContext != nullptr && (processContext.state & Vst::ProcessContext::kTempoValid) != 0)
+            retroProcessor->acceptVst3FlushTempo (processContext.tempo);
 
         if (auto* changes = data.outputParameterChanges)]=])
 # JUCE normally appends a private trailer even to empty product state. An

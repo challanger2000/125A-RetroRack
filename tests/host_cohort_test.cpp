@@ -77,7 +77,7 @@ static void triggerBoundary(){
     RackCore core;RackStream stream(core);auto module=std::make_shared<TriggerModule>();
     check(module->initializeValues(1,{}),"trigger module identity");auto graph=std::make_unique<RackGraph>();graph->entries.push_back({module,false});check(core.submit(graph)==RackCore::Submit::accepted,"trigger fixture graph");
     auto render=[&](std::size_t n){QuantumStream::Block b{};for(std::size_t i=0;i<n;++i){b[2*i]=1;b[2*i+1]=-2;}check(stream.process(std::span(b).first(2*n)),"trigger stream");return b;};
-    (void)render(64);(void)render(64);(void)render(32);check(module->requestTrigger(2),"trigger mid quantum");(void)render(32);
+    (void)render(64);(void)render(64);(void)render(32);check(module->requestTrigger(2,core.triggerTimeline()),"trigger mid quantum");(void)render(32);
     auto first=render(64),next=render(64);for(std::size_t i=0;i<64;++i)check(first[2*i]==2&&first[2*i+1]==-4&&next[2*i]==6&&next[2*i+1]==-12,"trigger not retroactive");std::puts("trigger midquantum: 2 then 6");
 }
 static void pinnedUnbound(){

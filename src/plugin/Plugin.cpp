@@ -246,6 +246,12 @@ bool Processor::finishVst3Block()noexcept {
     if(!ok)timedError_.store(true);
     discardVst3Block();return ok;
 }
+void Processor::acceptVst3FlushTempo(double bpm)noexcept {
+    // The wrapper calls this only after a successful zero-frame transaction.
+    // No audio or automation advances; RackStream latches valid BPM for the
+    // next input quantum, including when a partial quantum is outstanding.
+    if(ready_&&runtime_&&RackCore::validTempo(bpm))runtime_->processHost(nullptr,nullptr,0,bpm);
+}
 void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
     juce::ScopedNoDenormals noDenormals;
     if(b.getNumChannels()!=2){b.clear();return;}const auto n=b.getNumSamples();std::optional<double> bpm;

@@ -73,6 +73,7 @@ public:
     bool registerVst3Queue(int parameter,TimedHostBlock::Queue queue)noexcept;
     bool validateVst3Block()noexcept;
     bool finishVst3Block()noexcept;
+    void acceptVst3FlushTempo(double bpm)noexcept;
     void discardVst3Block()noexcept{timedBlock_.reset();timedBlockFailed_=timedValidated_=timedCaptureValid_=false;}
     void prepareToPlay(double,int) override;
     void releaseResources() override;

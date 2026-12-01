@@ -98,14 +98,21 @@ public:
         return false;
     }
     std::uint64_t requested(std::size_t index) const noexcept {return requests_[index].load(std::memory_order_acquire);}
-    bool requestTrigger(std::uint32_t key) noexcept {
+    bool requestTrigger(std::uint32_t key,std::uint64_t epoch) noexcept {
         if(failed())return false;
         const auto w=triggerWrite_.load(std::memory_order_relaxed);
-        const auto next=(w+1)%triggerQueue_.size();
-        if(next==triggerRead_.load(std::memory_order_acquire))return false;
-        triggerQueue_[w]=key;triggerWrite_.store(next,std::memory_order_release);return true;
+        if(w==UINT64_MAX)return false;
+        if(w-triggerRead_.load(std::memory_order_acquire)>=triggerQueue_.size()-1){
+            // A not-yet-selected graph can still contain a cancelled ring.
+            // Reclaim only older epochs, never another live action.
+            discardOldTriggers(epoch);
+            if(w-triggerRead_.load(std::memory_order_acquire)>=triggerQueue_.size()-1)return false;
+        }
+        auto& slot=triggerQueue_[w%triggerQueue_.size()];
+        slot.key.store(key,std::memory_order_relaxed);slot.epoch.store(epoch,std::memory_order_relaxed);
+        triggerWrite_.store(w+1,std::memory_order_release);return true;
     }
-    struct Requests {std::array<std::uint64_t,64> values{};std::size_t triggerStop{};};
+    struct Requests {std::array<std::uint64_t,64> values{};std::uint64_t triggerStop{};};
     Requests readRequests()const noexcept {
         Requests image;
         for(std::size_t i=0;i<mirror_.count;++i)image.values[i]=requested(i);
@@ -116,7 +123,25 @@ public:
     void drainTriggers() noexcept {
         auto r=triggerRead_.load(std::memory_order_relaxed);
         const auto stop=quantumTriggerStop_;
-        while(r!=stop){if(failed()||!trigger(triggerQueue_[r]))triggerFailure_.store(true,std::memory_order_release);r=(r+1)%triggerQueue_.size();triggerRead_.store(r,std::memory_order_release);}
+        // An older immutable graph cutoff can precede the consumed cursor.
+        // Absolute cursors prevent a stale cutoff from wrapping into new data.
+        while(r<stop){const auto& slot=triggerQueue_[r%triggerQueue_.size()];
+            const auto epoch=slot.epoch.load(std::memory_order_relaxed);
+            const auto key=slot.key.load(std::memory_order_relaxed);
+            // The producer can reclaim cancelled entries. If it advanced
+            // this cursor, discard the speculative read, never execute it.
+            if(!triggerRead_.compare_exchange_strong(r,r+1,std::memory_order_acq_rel))continue;
+            ++r;
+            if(epoch==timeline_&&(failed()||!trigger(key)))triggerFailure_.store(true,std::memory_order_release);
+        }
+    }
+    void discardOldTriggers(std::uint64_t epoch)noexcept {
+        auto r=triggerRead_.load(std::memory_order_relaxed);
+        const auto stop=triggerWrite_.load(std::memory_order_acquire);
+        while(r<stop){
+            if(triggerQueue_[r%triggerQueue_.size()].epoch.load(std::memory_order_relaxed)>=epoch)break;
+            if(triggerRead_.compare_exchange_strong(r,r+1,std::memory_order_acq_rel))++r;
+        }
     }
     bool hasPendingTriggers() const noexcept {return triggerWrite_.load(std::memory_order_acquire)!=triggerRead_.load(std::memory_order_acquire);}
     bool triggerFailed()const noexcept{return triggerFailure_.load(std::memory_order_acquire);}
@@ -171,9 +196,10 @@ private:
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
     std::array<std::atomic<std::uint64_t>,64> requests_{};
     std::array<std::uint64_t,64> quantumRequests_{};
-    std::size_t quantumTriggerStop_=0;
-    std::array<std::uint32_t,17> triggerQueue_{};
-    std::atomic<std::size_t> triggerRead_{0},triggerWrite_{0};
+    std::uint64_t quantumTriggerStop_=0;
+    struct TriggerEvent {std::atomic<std::uint32_t> key{0};std::atomic<std::uint64_t> epoch{0};};
+    std::array<TriggerEvent,17> triggerQueue_{};
+    std::atomic<std::uint64_t> triggerRead_{0},triggerWrite_{0};
     std::atomic<bool> triggerFailure_{false},parameterFailure_{false},renderFailure_{false};
     static_assert(std::atomic<std::size_t>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     float wet_ = 1.0f;
@@ -308,12 +334,13 @@ public:
     // together; the next input quantum captures the latest published graph.
     // Keep active/pinned graph ownership and accepted requests intact. No DSP
     // destruction, allocation, control lock or bus publication on reset.
+    std::uint64_t triggerTimeline()const noexcept{return timeline_.load(std::memory_order_acquire);}
     void resetAudioTimeline()noexcept {
         quantumPrepared_=quantumGraphChanged_=quantumTopologyChanged_=false;
         quantumFade_=Fade::none;lastResidual_={};rendered_=false;
         masterWet_=hostBypassWet_=1.f;
-        ++timeline_;if(!timeline_)++timeline_;
-        for(const auto& entry:active_->entries)entry.module->ensureTimeline(timeline_);
+        const auto epoch=timeline_.fetch_add(1,std::memory_order_acq_rel)+1;
+        for(const auto& entry:active_->entries){entry.module->discardOldTriggers(epoch);entry.module->ensureTimeline(epoch);}
     }
     void beginQuantum(HostLaneBus::GraphStamp stamp={})noexcept {
         if(quantumPrepared_)return;
@@ -357,7 +384,7 @@ public:
         const bool freshTimeline=!rendered_;
         quantumPrepared_=false;bool valuesChanged=false;
         // A retained renderer selected after stop must not reuse old history.
-        for(const auto& entry:active_->entries)entry.module->ensureTimeline(timeline_);
+        for(const auto& entry:active_->entries)entry.module->ensureTimeline(triggerTimeline());
         const float tempo = bpm && validTempo(*bpm) ? static_cast<float>(*bpm) : tempo_;
         if(freshTimeline || (graphChanged&&(!hostBus_||quantumTopologyChanged_)) || tempo!=tempo_) {
             for(const auto& entry:active_->entries)if(!entry.module->failed())entry.module->setTempo(tempo);
@@ -523,7 +550,7 @@ private:
     bool quantumPrepared_=false,quantumGraphChanged_=false,quantumTopologyChanged_=false;
     RackGraph* staged_ = nullptr; // audio only; reserved retirement slot while staged
     bool rendered_ = false;
-    std::uint64_t timeline_=1;
+    std::atomic<std::uint64_t> timeline_{1};
     RackGraph* active_; // audio only until quiescent destruction
     HostLaneBus* hostBus_{};
     std::array<std::unique_ptr<RackGraph>,retirementCapacity> hostGraphs_{};
