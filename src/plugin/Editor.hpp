@@ -11,6 +11,10 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer, pri
         void paint(juce::Graphics& g) override {owner_.paintCanvas(g);}
     };
     Processor& proc_;
+    // Owned by this editor, destroyed after its child components and before
+    // JUCE's window system is released. Never retain a process-static image.
+    const juce::Image bodyTile_,faceTile_;
+    void fillMetal(juce::Graphics&,bool faceplate) const;
     Canvas content_{*this};
     void paintCanvas(juce::Graphics&);
     std::unique_ptr<KnobLook> look_;

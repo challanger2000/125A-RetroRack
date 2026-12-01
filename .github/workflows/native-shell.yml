@@ -12,6 +12,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: retrorack-shell-${{ github.ref }}
   cancel-in-progress: true
@@ -68,6 +69,68 @@ jobs:
           Copy-Item -LiteralPath $bundle[0].FullName -Destination stage -Recurse
           Get-ChildItem stage -Recurse -File | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
           Write-Host 'EXTERNAL_CLIENT_BUILD_PASS; NO PRIVATE ENGINE OR ORIGINAL DSP IN PUBLIC ARTIFACT'
+      # Independent native VST3 host, exactly the tester revision that
+      # reported the owner's timeout. No private payload in either client.
+      - name: Pinned independent editor lifecycle probe
+        uses: actions/checkout@v4
+        with:
+          repository: challanger2000/125A-Plugin-Tester-Final
+          ref: 2b118955bf409cb7f1484c80009fe94e5f9409e2
+          path: deps/PluginTester
+          persist-credentials: false
+      - name: Download preserved V1.0 client for negative control
+        uses: actions/download-artifact@v4
+        with:
+          name: RetroRack-Windows-x64-CLIENT-ONLY
+          run-id: 46719752944
+          github-token: ${{ github.token }}
+          path: baseline-client
+      - name: Native editor lifecycle and actual process exit comparison
+        shell: pwsh
+        run: |
+          cmake -S deps/PluginTester -B build-independent-probe -G "Visual Studio 17 2022" -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Independent probe configure failed' }
+          cmake --build build-independent-probe --config Release --target PluginTester125AEditorLifecycleProbe --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Independent probe compile failed' }
+          $probe = @(Get-ChildItem build-independent-probe -Recurse -File -Filter 125A_Plugin_Tester_EditorLifecycleProbe.exe)
+          if ($probe.Count -ne 1) { throw 'Missing or ambiguous independent editor probe' }
+          $before = @(Get-ChildItem baseline-client -Recurse -Directory -Filter '125A RetroRack.vst3')
+          $after = @(Get-ChildItem stage -Recurse -Directory -Filter '125A RetroRack.vst3')
+          if ($before.Count -ne 1 -or $after.Count -ne 1) { throw 'Missing client bundle' }
+          $oldPE = @(Get-ChildItem $before[0].FullName -Recurse -File -Filter '*.vst3')
+          if ($oldPE.Count -ne 1 -or (Get-FileHash $oldPE[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne '566e8b2decfa5bf00cad6611e07b3f9484ec1f66ccc6caf8f8bb97aff4c05c47') { throw 'Baseline binary identity mismatch' }
+          New-Item -ItemType Directory -Path shutdown-evidence -Force | Out-Null
+          function Invoke-ExitProbe($name,$plugin) {
+            $out = Join-Path $pwd "shutdown-evidence/$name.stdout.txt"
+            $err = Join-Path $pwd "shutdown-evidence/$name.stderr.txt"
+            $process = Start-Process -FilePath $probe[0].FullName -ArgumentList ('"' + $plugin + '"') -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+            if (-not $process.WaitForExit(60000)) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+              $process.WaitForExit()
+              Write-Host "$name TIMEOUT (actual host process failed to exit)"
+              return 124
+            }
+            $rc = $process.ExitCode
+            if ($rc -eq 0 -and -not (Select-String -Path $out -SimpleMatch '[PASS] Editor lifecycle / GUI runtime')) { return 125 }
+            Write-Host "$name EXIT=$rc"
+            return $rc
+          }
+          $old = Invoke-ExitProbe baseline $before[0].FullName
+          if ($old -eq 0) { Write-Host 'BASELINE_HANG_NOT_REPRODUCED on this runner' }
+          elseif ($old -eq 124) { Write-Host 'BASELINE_PROCESS_EXIT_TIMEOUT on this runner' }
+          else { Write-Host "BASELINE_NONZERO $old (not equivalent to reported hang)" }
+          for ($i=1; $i -le 3; $i++) {
+            $rc = Invoke-ExitProbe "candidate-$i" $after[0].FullName
+            if ($rc -ne 0) { throw "Candidate host exit probe $i failed: $rc" }
+          }
+          Write-Host 'NATIVE_CLIENT_EDITOR_PROCESS_EXIT_PASS: three actual processes exited with code zero; no proprietary payload'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RetroRack-Shutdown-Evidence
+          path: shutdown-evidence/
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: RetroRack-Windows-x64-CLIENT-ONLY

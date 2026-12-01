@@ -21,21 +21,13 @@ void styleValueSlider(juce::Slider& s){
 juce::Image metalTile(juce::Colour base){
     constexpr int pitch=12;
     constexpr int profile[pitch]={-5,-3,-2,-1,0,1,2,3,5,7,0,-6};
-    juce::Image tile(juce::Image::RGB,pitch,pitch,false);
+    juce::Image tile(juce::Image::RGB,pitch,pitch,false,juce::SoftwareImageType{});
     for(int y=0;y<pitch;++y)for(int x=0;x<pitch;++x){
         const int d=profile[(x+y)%pitch];
         const auto channel=[d](int c){return static_cast<juce::uint8>(juce::jlimit(0,255,c+d));};
         tile.setPixelAt(x,y,juce::Colour(channel(base.getRed()),channel(base.getGreen()),channel(base.getBlue())));
     }
     return tile;
-}
-const juce::Image& metalSurface(bool faceplate){
-    static const auto body=metalTile(juce::Colour(0xff17191c));
-    static const auto face=metalTile(juce::Colour(0xff242629));
-    return faceplate?face:body;
-}
-void metalFill(juce::Graphics& g,bool faceplate){
-    g.setTiledImageFill(metalSurface(faceplate),0,0,1.f);
 }
 juce::String formatted(double v,std::string_view unit,bool fixed=false){return juce::String::fromUTF8(presentation::formatValue(v,unit,fixed).c_str());}
 }
@@ -191,12 +183,13 @@ public:
             }
             c.label->setText(labelText,juce::dontSendNotification);c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
     }
-    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);metalFill(g,true);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,prevPreset_.getX()-46),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
+    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);editor_.fillMetal(g,true);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,prevPreset_.getX()-46),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
     void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);auto presetArea=head.removeFromRight(232);prevPreset_.setBounds(presetArea.removeFromLeft(26));presetArea.removeFromLeft(3);nextPreset_.setBounds(presetArea.removeFromRight(26));presetArea.removeFromRight(3);preset_.setBounds(presetArea);if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(presentation::labelHeight));const int fw=std::min(presentation::fieldWidth,area.getWidth());const auto field=juce::Rectangle<int>(area.getX()+(area.getWidth()-fw)/2,area.getBottom()-presentation::fieldHeight,fw,presentation::fieldHeight);if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(field);if(c.trigger)c.trigger->setBounds(field);}}
     bool isInterestedInDragSource(const SourceDetails& d)override{auto id=presentation::parseId(d.description.toString().toStdString());if(!id||epoch_!=proc_.uiEpoch())return false;for(auto& row:editor_.rows_)if(row->epoch_==epoch_&&row->id()==*id&&d.sourceComponent.get()==row.get())return true;return false;}
     void itemDropped(const SourceDetails& d)override{if(!isInterestedInDragSource(d))return;const auto id=*presentation::parseId(d.description.toString().toStdString());for(std::size_t i=0;i<editor_.rows_.size();++i)if(editor_.rows_[i].get()==this){proc_.edit([&](HostRuntime& h){return h.reorder(id,i);},epoch_);break;}}
 };
-Editor::Editor(Processor& p):AudioProcessorEditor(p),proc_(p),look_(std::make_unique<KnobLook>()){
+void Editor::fillMetal(juce::Graphics& g,bool faceplate) const{g.setTiledImageFill(faceplate?faceTile_:bodyTile_,0,0,1.f);}
+Editor::Editor(Processor& p):AudioProcessorEditor(p),proc_(p),bodyTile_(metalTile(juce::Colour(0xff17191c))),faceTile_(metalTile(juce::Colour(0xff242629))),look_(std::make_unique<KnobLook>()){
     setLookAndFeel(look_.get());
 #if RETRO_EXTERNAL_BACKEND
     try {const auto path=resourceDirectory()/L"125A_Logo_Master_FINAL.svg";juce::File file(juce::String(path.c_str()));if(file.existsAsFile()&&file.getSize()==30602)logo_=juce::Drawable::createFromSVGFile(file);}catch(...){}
@@ -220,7 +213,7 @@ Editor::~Editor(){proc_.projectChanges.removeChangeListener(this);stopTimer();ch
 void Editor::paint(juce::Graphics& g){g.fillAll(bg);}
 void Editor::paintCanvas(juce::Graphics& g){
     constexpr int w=presentation::baseWidth;
-    metalFill(g,false);g.fillRect(0,0,w,presentation::baseHeight);metalFill(g,true);g.fillRect(0,0,w,presentation::headerHeight);g.setColour(edge);g.drawHorizontalLine(presentation::headerHeight,0.f,static_cast<float>(w));
+    fillMetal(g,false);g.fillRect(0,0,w,presentation::baseHeight);fillMetal(g,true);g.fillRect(0,0,w,presentation::headerHeight);g.setColour(edge);g.drawHorizontalLine(presentation::headerHeight,0.f,static_cast<float>(w));
     if(logo_)logo_->drawWithin(g,juce::Rectangle<float>(14,10,110,84),juce::RectanglePlacement::centred,1);
     g.setColour(text);g.setFont(juce::FontOptions(27.f,juce::Font::bold));g.drawText("RETRORACK",w/2-220,8,440,34,juce::Justification::centred);
     g.setFont(juce::FontOptions(13.f));
