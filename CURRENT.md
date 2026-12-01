@@ -6,7 +6,7 @@ Product version: **1.0** (internal 1.0.0). Platform: Windows x64 VST3. Publisher
 - Baseline native run: 46711206052, 30/30 core tests, uniform field and other native fixture checks passed.
 - Baseline private tests: 47/47 validator, 417/417 exact PCM comparisons, 23 original modules × 3 zoom levels; visual review used substitute font under Wine. Owner accepted the GUI and requested no logo changes.
 - Planned private ZIP: `125A-RetroRack-V1.0-Windows-x64.zip` with complete VST3 and bilingual PDF manual.
-- Version 1.0 build and private package validation: PASS for the scoped checks below. Independent audit and public release approval: NOT VERIFIED.
+- Version 1.0 build and private package validation: PASS for the scoped checks below. Independent audit and public release approval: BLOCKED — owner-reproduced host shutdown failure.
 - No third-party proprietary assets are uploaded to public CI or repository.
 - Earlier development branches and handoff records are historical, not competing current baselines.
 
@@ -17,3 +17,6 @@ Product version: **1.0** (internal 1.0.0). Platform: Windows x64 VST3. Publisher
 - Private final-version package `125A-RetroRack-V1.0-Windows-x64.zip`, 5,417,736 bytes, SHA-256 `b948bf5e8417a630404397f93f2af518cea0c95d771f71a21596716abd6b5f34`. Exact resource hashes checked, 23 original payloads, seven files including six-page DE/EN manual, ZIP CRC and byte-by-byte archive contents verified. Internal moduleinfo version 1.0.0 throughout. No public proprietary binary upload.
 - Actual assembled PE under Wine: 139 original PCM checks per supported rate (44.1/48/96 kHz), all 417/417 exact and equal to V0.1.20 result hashes; 3/3 twelve-module offline chains; Steinberg validator 47/47. All four processes returned zero. Native Windows CI checks use fixtures; real original PCM and validator executed under Wine.
 - Version-only build; owner accepted previous GUI and elected unchanged logo. Independent audit, 125A Tester and exact final-version DAW acceptance remain NOT VERIFIED. Redistribution permissions for original components and JUCE license eligibility are not established by this package. Private handoff only, not public release approval. Main and historical branches retained; no branch deletion capability verified. Earlier development records historical.
+
+## Release blocker — 2026-12-01
+Owner reports repeated Studio Pro process remaining in Task Manager after DAW close with RetroRack V1.0, only plugin loaded, 2–3 effect modules. Release blocked; preserve the exact baseline package and build. Local Wine VST3 headless probe: empty and 23 single-effect instances closed; a stronger 23 three-effect chain test with the harness's engine DLL reference released before creating the plugin confirmed actual engine/reset DLL unload after each close and normal test-process exit (exit 0). Connected controller/editor probe timed out during editor startup under Wine, not a reproduction of the reported DAW shutdown. Root cause NOT VERIFIED; no speculative product change. Native stuck-process thread stacks / wait-chain evidence needed.
