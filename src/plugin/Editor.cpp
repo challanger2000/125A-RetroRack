@@ -7,6 +7,14 @@
 #include <map>
 namespace retrorack::plugin {
 namespace {const auto bg=juce::Colour(0xff17191c), panel=juce::Colour(0xff292d31), edge=juce::Colour(0xff454b50), text=juce::Colour(0xffe6e9eb), accent=juce::Colour(0xffce5143);
+const auto fieldBg=juce::Colour(0xff111315);
+// Set the value-box colours on the slider before JUCE creates its label.
+// Labels can be created before the row inherits its parent look-and-feel.
+void styleValueSlider(juce::Slider& s){
+    s.setColour(juce::Slider::textBoxBackgroundColourId,fieldBg);
+    s.setColour(juce::Slider::textBoxOutlineColourId,edge);
+    s.setColour(juce::Slider::textBoxTextColourId,text);
+}
 // Fine machined-metal grooves, not a photographic or fabric pattern.
 // Cached opaque tiles in logical canvas coordinates; no per-repaint pixel
 // generation or resource I/O. Fixed pitch follows the existing GUI zoom.
@@ -33,8 +41,33 @@ juce::String formatted(double v,std::string_view unit,bool fixed=false){return j
 }
 class Editor::KnobLook final:public juce::LookAndFeel_V4 {
 public:
-    KnobLook(){setColour(juce::Slider::textBoxTextColourId,text);setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(0xff111315));setColour(juce::Slider::textBoxOutlineColourId,edge);setColour(juce::TextButton::buttonColourId,panel);setColour(juce::TextButton::buttonOnColourId,accent);setColour(juce::TextButton::textColourOffId,text);setColour(juce::ComboBox::backgroundColourId,bg);setColour(juce::ComboBox::outlineColourId,edge);setColour(juce::ComboBox::textColourId,text);}
-    juce::Font getComboBoxFont(juce::ComboBox&) override{return juce::Font(juce::FontOptions(12.f));}
+    KnobLook(){setColour(juce::Slider::textBoxTextColourId,text);setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(0xff111315));setColour(juce::Slider::textBoxOutlineColourId,edge);setColour(juce::TextButton::buttonColourId,panel);setColour(juce::TextButton::buttonOnColourId,accent);setColour(juce::TextButton::textColourOffId,text);setColour(juce::ComboBox::backgroundColourId,fieldBg);setColour(juce::ComboBox::outlineColourId,edge);setColour(juce::ComboBox::textColourId,text);}
+    juce::Font getComboBoxFont(juce::ComboBox&) override{return juce::Font(juce::FontOptions(13.f));}
+    juce::Label* createSliderTextBox(juce::Slider& s)override{
+        auto* l=juce::LookAndFeel_V4::createSliderTextBox(s);
+        l->setFont(juce::Font(juce::FontOptions(13.f)));
+        l->setColour(juce::Label::backgroundColourId,fieldBg);
+        l->setColour(juce::Label::outlineColourId,edge);
+        return l;
+    }
+    void positionComboBoxText(juce::ComboBox& box,juce::Label& label)override{
+        label.setBounds(2,1,std::max(1,box.getWidth()-23),std::max(1,box.getHeight()-2));
+        label.setFont(getComboBoxFont(box));
+        label.setJustificationType(juce::Justification::centred);
+    }
+    void drawComboBox(juce::Graphics& g,int w,int h,bool,int,int,int,int,juce::ComboBox& box)override{
+        g.fillAll(fieldBg);g.setColour(box.hasKeyboardFocus(false)?text:edge);g.drawRect(0,0,w,h);
+        const float x=static_cast<float>(w)-11.f,y=static_cast<float>(h)*.5f;
+        juce::Path arrow;arrow.startNewSubPath(x-5.f,y-2.f);arrow.lineTo(x,y+3.f);arrow.lineTo(x+5.f,y-2.f);
+        g.setColour(text.withAlpha(box.isEnabled()?1.f:.35f));g.strokePath(arrow,juce::PathStrokeType(1.5f));
+    }
+    void drawButtonBackground(juce::Graphics& g,juce::Button& b,const juce::Colour& colour,bool hovered,bool down)override{
+        if(!b.getComponentID().startsWith("rr-control-")){juce::LookAndFeel_V4::drawButtonBackground(g,b,colour,hovered,down);return;}
+        // Parameter action buttons are momentary, not switches; retain
+        // their flash colour but give them the same field geometry.
+        g.fillAll(b.isColourSpecified(juce::TextButton::buttonColourId)?colour:fieldBg);
+        g.setColour((hovered||down||b.hasKeyboardFocus(false))?text:edge);g.drawRect(b.getLocalBounds());
+    }
     void drawButtonText(juce::Graphics& g,juce::TextButton& b,bool hovered,bool down) override{
         if(b.getComponentID()!="rr-grip"){juce::LookAndFeel_V4::drawButtonText(g,b,hovered,down);return;}
         const auto c=b.getLocalBounds().toFloat().getCentre();g.setColour(hovered?text:juce::Colour(0xffa0a8ae));
@@ -124,7 +157,7 @@ public:
                 if(proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);},epoch_,false)==Processor::Result::accepted&&safe)safe->flash();
             };addAndMakeVisible(*c.trigger);}
             else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<ResetCombo>(static_cast<int>(p.domain.initial)+1);for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.setModuleParameter(state_,key,static_cast<float>(box->getSelectedId()-1),nullptr,epoch_);};addAndMakeVisible(*box);}
-            else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,116,22);s->setRange(p.domain.minimum,p.domain.maximum,0);
+            else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));styleValueSlider(*s);s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,presentation::fieldWidth,presentation::fieldHeight);s->setRange(p.domain.minimum,p.domain.maximum,0);
                 const auto fixed=presentation::fractionalUnitless(p.unit,p.domain.minimum,p.domain.maximum,p.domain.step);
                 s->textFromValueFunction=[unit=p.unit,fixed](double v){return formatted(v,unit,fixed);};
                 s->valueFromTextFunction=[s,unit=p.unit](const juce::String& v){if(v.trim()==s->getTextFromValue(s->getValue()))return s->getValue();auto parsed=presentation::parseValue(v.toStdString(),unit,s->getMinimum(),s->getMaximum());return parsed.value_or(s->getValue());};s->updateText();s->setDoubleClickReturnValue(true,p.domain.initial,juce::ModifierKeys::ctrlModifier);s->onDragStart=[this,key]{beginGesture(key);};s->onDragEnd=[this,key]{endGesture(key);};
@@ -159,7 +192,7 @@ public:
             c.label->setText(labelText,juce::dontSendNotification);c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
     }
     void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);metalFill(g,true);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,prevPreset_.getX()-46),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
-    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);auto presetArea=head.removeFromRight(232);prevPreset_.setBounds(presetArea.removeFromLeft(26));presetArea.removeFromLeft(3);nextPreset_.setBounds(presetArea.removeFromRight(26));presetArea.removeFromRight(3);preset_.setBounds(presetArea);if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(34));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),28));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}
+    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);auto presetArea=head.removeFromRight(232);prevPreset_.setBounds(presetArea.removeFromLeft(26));presetArea.removeFromLeft(3);nextPreset_.setBounds(presetArea.removeFromRight(26));presetArea.removeFromRight(3);preset_.setBounds(presetArea);if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(presentation::labelHeight));const int fw=std::min(presentation::fieldWidth,area.getWidth());const auto field=juce::Rectangle<int>(area.getX()+(area.getWidth()-fw)/2,area.getBottom()-presentation::fieldHeight,fw,presentation::fieldHeight);if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(field);if(c.trigger)c.trigger->setBounds(field);}}
     bool isInterestedInDragSource(const SourceDetails& d)override{auto id=presentation::parseId(d.description.toString().toStdString());if(!id||epoch_!=proc_.uiEpoch())return false;for(auto& row:editor_.rows_)if(row->epoch_==epoch_&&row->id()==*id&&d.sourceComponent.get()==row.get())return true;return false;}
     void itemDropped(const SourceDetails& d)override{if(!isInterestedInDragSource(d))return;const auto id=*presentation::parseId(d.description.toString().toStdString());for(std::size_t i=0;i<editor_.rows_.size();++i)if(editor_.rows_[i].get()==this){proc_.edit([&](HostRuntime& h){return h.reorder(id,i);},epoch_);break;}}
 };
@@ -172,7 +205,7 @@ Editor::Editor(Processor& p):AudioProcessorEditor(p),proc_(p),look_(std::make_un
 #endif
     content_.setComponentID("rr-canvas");content_.setSize(presentation::baseWidth,presentation::baseHeight);addAndMakeVisible(content_);
     content_.addAndMakeVisible(viewport_);viewport_.setComponentID("rr-viewport");viewport_.setViewedComponent(&list_,false);viewport_.setScrollBarsShown(true,false);list_.addAndMakeVisible(add_);add_.onClick=[this]{addMenu();};content_.addAndMakeVisible(save_);content_.addAndMakeVisible(load_);save_.onClick=[this]{chooseFile(true);};load_.onClick=[this]{chooseFile(false);};
-    content_.addAndMakeVisible(master_);master_.setComponentID("rr-master");master_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);master_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,96,22);master_.setDoubleClickReturnValue(true,100,juce::ModifierKeys::ctrlModifier);master_.setRange(0,100);master_.setValue(proc_.masterParameter().convertFrom0to1(proc_.masterParameter().getValue()),juce::dontSendNotification);master_.onDragStart=[this]{if(!masterGestureEpoch_){masterGestureEpoch_=visibleEpoch_;proc_.masterParameter().beginChangeGesture();}};master_.onDragEnd=[this]{if(masterGestureEpoch_){proc_.masterParameter().endChangeGesture();masterGestureEpoch_.reset();}};master_.onSynchronousChange=[this]{proc_.setMasterFromGui(proc_.masterParameter().convertTo0to1(static_cast<float>(master_.getValue())),masterGestureEpoch_.value_or(visibleEpoch_),masterGestureEpoch_.has_value());};master_.setTextValueSuffix({});master_.textFromValueFunction=[](double v){return formatted(v,"%");};master_.valueFromTextFunction=[this](const juce::String& v){if(v.trim()==master_.getTextFromValue(master_.getValue()))return master_.getValue();return presentation::parseValue(v.toStdString(),"%",0,100).value_or(master_.getValue());};master_.updateText();
+    content_.addAndMakeVisible(master_);master_.setComponentID("rr-master");master_.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);styleValueSlider(master_);master_.setTextBoxStyle(juce::Slider::TextBoxBelow,false,96,presentation::fieldHeight);master_.setDoubleClickReturnValue(true,100,juce::ModifierKeys::ctrlModifier);master_.setRange(0,100);master_.setValue(proc_.masterParameter().convertFrom0to1(proc_.masterParameter().getValue()),juce::dontSendNotification);master_.onDragStart=[this]{if(!masterGestureEpoch_){masterGestureEpoch_=visibleEpoch_;proc_.masterParameter().beginChangeGesture();}};master_.onDragEnd=[this]{if(masterGestureEpoch_){proc_.masterParameter().endChangeGesture();masterGestureEpoch_.reset();}};master_.onSynchronousChange=[this]{proc_.setMasterFromGui(proc_.masterParameter().convertTo0to1(static_cast<float>(master_.getValue())),masterGestureEpoch_.value_or(visibleEpoch_),masterGestureEpoch_.has_value());};master_.setTextValueSuffix({});master_.textFromValueFunction=[](double v){return formatted(v,"%");};master_.valueFromTextFunction=[this](const juce::String& v){if(v.trim()==master_.getTextFromValue(master_.getValue()))return master_.getValue();return presentation::parseValue(v.toStdString(),"%",0,100).value_or(master_.getValue());};master_.updateText();
     content_.addAndMakeVisible(status_);status_.setColour(juce::Label::textColourId,text);status_.setJustificationType(juce::Justification::centredLeft);
     // Width from the old v0.1.0 state is authoritative for migrating free-form
     // rectangles to the fixed canvas. Capture it before any size callback.

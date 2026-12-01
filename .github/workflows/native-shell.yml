@@ -74,6 +74,12 @@ jobs:
           path: stage/
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RetroRack-GUI-CHECK-CLIENT-ONLY
+          path: build-shell/**/RetroRackGuiSmoke.exe
+          if-no-files-found: error
+          retention-days: 7
       - name: Export exact generic source for local private regression
         shell: pwsh
         run: |

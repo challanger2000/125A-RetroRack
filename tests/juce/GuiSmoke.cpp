@@ -54,8 +54,68 @@ static juce::Component* find(juce::Component& parent,const juce::String& id){
 }
 static juce::Component& required(juce::Component& parent,const juce::String& id){auto* c=find(parent,id);check(c!=nullptr,"component not found");return *c;}
 static juce::Slider& slider(juce::Component& parent,const juce::String& id){auto* s=dynamic_cast<juce::Slider*>(&required(parent,id));check(s!=nullptr,"slider type");return *s;}
-int main(){
+// Inspect JUCE's actual text-box child, not only the outer slider.
+static void verifyFieldGrid(juce::Component& editor,juce::Component& row,const EffectDescription& effect){
+    const int cell=(row.getWidth()-20)/6;
+    for(std::size_t i=0;i<effect.parameters.size();++i){
+        const auto& p=effect.parameters[i];const auto key=juce::String(static_cast<juce::int64>(p.domain.key));
+        auto& control=required(row,"rr-control-"+key);auto& label=required(row,"rr-label-"+key);
+        auto* field=&control;
+        if(auto* s=dynamic_cast<juce::Slider*>(&control)){
+            juce::Label* value=nullptr;
+            for(auto* child:s->getChildren())if(auto* l=dynamic_cast<juce::Label*>(child)){check(value==nullptr,"ambiguous slider text box");value=l;}
+            check(value!=nullptr,"real slider text box missing");
+            check(value->findColour(juce::Label::backgroundColourId)==juce::Colour(0xff111315),"opaque numeric field background");
+            field=value;
+        }
+        const int col=static_cast<int>(i%6),line=static_cast<int>(i/6);
+        const int cx=10+col*cell+3+(cell-6-132)/2;
+        const int cy=44+line*116+116-2-3-22;
+        const auto actual=row.getLocalArea(field,field->getLocalBounds());
+        check(actual==juce::Rectangle<int>(cx,cy,132,22),"all control types share exact bottom field geometry");
+        check(label.getBounds()==juce::Rectangle<int>(13+col*cell,47+line*116,cell-6,34),"consistent label grid");
+        check(row.getLocalBounds().contains(actual)&&row.getLocalBounds().contains(label.getBounds()),"control fits module");
+        const auto physical=editor.getLocalArea(field,field->getLocalBounds());
+        check(std::abs(physical.getHeight()-22.*editor.getWidth()/920.)<=2.,"field zoom follows canvas");
+        const auto img=field->createComponentSnapshot(field->getLocalBounds(),true);
+        check(img.getPixelAt(3,3)==juce::Colour(0xff111315),"actual painted field opaque and dark");
+        if(auto* box=dynamic_cast<juce::ComboBox*>(&control)){
+            check(box->getNumItems()==static_cast<int>(p.domain.choices),"choice count unchanged");
+            // A long original choice may require ellipsis; the full selected
+            // name remains accessible via the existing tooltip.
+            check(box->getTooltip()==box->getText(),"choice tooltip preserves full selection");
+        }
+    }
+}
+static int originalLayoutSweep(const char* directory){
+    // Private local mode: use the real resourceDirectory and hash-pinned
+    // original backend. No proprietary files are present in public CI.
+    juce::File dest(juce::String::fromUTF8(directory));check(dest.createDirectory().wasOk(),"create screenshot directory");
+    Processor p;check(p.effects().size()==23,"original catalog missing or incomplete");
+    for(std::size_t i=0;i<p.effects().size();++i){
+        check(p.edit([&](HostRuntime& h){return h.append(i);})==Processor::Result::accepted,"append original effect");
+        RackState model;juce::String status;check(p.snapshot(model,status)&&model.modules.size()==1,"original module snapshot");
+        const auto id=model.modules.front().id;
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditor());editor->setVisible(true);
+            auto& row=required(*editor,"rr-module-"+juce::String(std::to_string(id)));
+            for(int w:{740,920,1400}){
+                editor->setSize(w,scaledHeight(w));
+                verifyFieldGrid(*editor,row,p.effects()[i]);
+                auto image=row.createComponentSnapshot(row.getLocalBounds(),true,static_cast<float>(w)/920.f);
+                auto file=dest.getChildFile(juce::String(static_cast<int>(i)).paddedLeft('0',2)+"-"+juce::String(w)+".png");
+                juce::FileOutputStream out(file);check(out.openedOk(),"open original module screenshot");
+                juce::PNGImageFormat png;check(png.writeImageToStream(image,out),"write original module screenshot");
+            }
+        }
+        std::printf("ORIGINAL_LAYOUT_PASS %zu %s (%zu controls, 3 sizes)\n",i,p.effects()[i].name.c_str(),p.effects()[i].parameters.size());
+        check(p.edit([&](HostRuntime& h){return h.remove(id);})==Processor::Result::accepted,"remove original effect");
+    }
+    std::puts("ORIGINAL_LAYOUT_SWEEP_PASS: 23 actual effect descriptions, 69 rendered module snapshots");return 0;
+}
+int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==3&&std::string_view(argv[1])=="--original-layout")return originalLayoutSweep(argv[2]);
     {
         auto fixture=std::make_unique<FixtureBackend>(true);auto* counts=fixture.get();
         Processor edited(std::move(fixture));
@@ -69,6 +129,8 @@ int main(){
         auto& pulse=dynamic_cast<juce::TextButton&>(required(row,"rr-control-12"));
         const auto pump=[](){juce::Thread::sleep(70);juce::Timer::callPendingTimersSynchronously();};
         check(combo.getText()=="Half"&&prev.isEnabled()&&next.isEnabled(),"default preset and arrows");
+        for(int w:{740,920,1400}){editor->setSize(w,scaledHeight(w));verifyFieldGrid(*editor,row,edited.effects()[0]);}
+        std::puts("NATIVE_UNIFORM_FIELDS_PASS: numeric, choice and trigger geometry and rendered fill at three zooms");
         check(prev.getRight()<=combo.getX()&&combo.getRight()<=next.getX(),"preset controls non-overlap");
         combo.setSelectedId(2,juce::sendNotificationSync);pump();
         check(combo.getText()=="Three Quarters"&&slider(row,"rr-control-0").getValue()==75,"dropdown selects real values");

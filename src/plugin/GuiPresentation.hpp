@@ -9,6 +9,7 @@
 namespace retrorack::plugin::presentation {
 inline constexpr int baseWidth=920,baseHeight=600,columns=6,minWidth=740,maxWidth=1400;
 inline constexpr int headerHeight=106,cellHeight=116;
+inline constexpr int fieldWidth=132,fieldHeight=22,labelHeight=34;
 inline int scaledHeight(int width) noexcept {return (width*baseHeight+baseWidth/2)/baseWidth;}
 inline bool fractionalUnitless(std::string_view unit,double min,double max,double step) noexcept {
     return unit.empty()&&min>=-1.0&&max<=1.0&&step>0.0&&step<1.0;
