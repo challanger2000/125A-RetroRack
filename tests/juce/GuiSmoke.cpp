@@ -11,8 +11,10 @@ using namespace retrorack::plugin::presentation;
 static void check(bool b,const char* why){if(!b){std::fprintf(stderr,"%s\n",why);std::exit(1);}}
 class FixtureModule final:public RackModule{
     float gain_;
+    std::atomic<unsigned>& syncCount_;
 public:
-    explicit FixtureModule(const ModuleState& m):RackModule(m.id),gain_(m.parameters[0].value/100.f){}
+    explicit FixtureModule(const ModuleState& m,std::atomic<unsigned>& count):RackModule(m.id),gain_(m.parameters[0].value/100.f),syncCount_(count){}
+    bool trigger(std::uint32_t key)noexcept override{if(key!=12)return false;++syncCount_;return true;}
     bool setParameter(std::uint32_t key,float value)noexcept override{if(key==0)gain_=value/100.f;return true;}
     void render(QuantumStream::Block& b)noexcept override{for(auto& x:b)x*=gain_;}
 };
@@ -21,7 +23,8 @@ class FixtureBackend final:public Backend{
 public:
     bool unavailable=false;
     std::uint64_t unavailableId=0;
-    FixtureBackend(){
+    std::atomic<unsigned> syncCount{0};
+    explicit FixtureBackend(bool withPresets=false){
         EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Fixture Effect";e.category="Test";
         e.parameters.push_back({{0,ParameterKind::continuous,0,100,50,1,0},"Wet/Dry Mix","%",{}});
         e.parameters.push_back({{1,ParameterKind::continuous,0,2000,50,1,0},"Pre Delay","msec",{}});
@@ -35,11 +38,16 @@ public:
         e.parameters.push_back({{9,ParameterKind::continuous,-36,24,12.09f,.01f,0},"Pitch Shift","semi",{}});
         e.parameters.push_back({{10,ParameterKind::continuous,.01f,2,.75f,.01f,0},"Bandwidth","oct",{}});
         e.parameters.push_back({{11,ParameterKind::continuous,-10,10,-4,.1f,0},"Envelope follower","X",{}});
+        if(withPresets){
+            e.parameters.push_back({{12,ParameterKind::trigger,0,1,0,0,0},"Sync (LFO Phase)","",{}});
+            auto values=e.defaults().parameters;
+            e.presets.push_back({"Half",values});values[0].value=75.f;e.presets.push_back({"Three Quarters",values});values[0].value=25.f;e.presets.push_back({"Quarter",values});
+        }
         list_.push_back(std::move(e));
     }
     const std::vector<EffectDescription>& effects()const noexcept override{return list_;}
     bool supportsRate(int r)const noexcept override{return r==48000;}
-    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable||(unavailableId&&m.id==unavailableId))throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m);}
+    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable||(unavailableId&&m.id==unavailableId))throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m,syncCount);}
 };
 static juce::Component* find(juce::Component& parent,const juce::String& id){
     if(parent.getComponentID()==id)return &parent;for(auto* child:parent.getChildren())if(auto* c=find(*child,id))return c;return nullptr;
@@ -48,6 +56,58 @@ static juce::Component& required(juce::Component& parent,const juce::String& id)
 static juce::Slider& slider(juce::Component& parent,const juce::String& id){auto* s=dynamic_cast<juce::Slider*>(&required(parent,id));check(s!=nullptr,"slider type");return *s;}
 int main(){
     juce::ScopedJuceInitialiser_GUI gui;
+    {
+        auto fixture=std::make_unique<FixtureBackend>(true);auto* counts=fixture.get();
+        Processor edited(std::move(fixture));
+        check(edited.edit([](HostRuntime& h){return h.append(0);})==Processor::Result::accepted,"preset GUI append");
+        edited.prepareToPlay(48000,64);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(edited.createEditor());editor->setVisible(true);
+        auto& row=required(*editor,"rr-module-1");
+        auto& combo=dynamic_cast<juce::ComboBox&>(required(row,"rr-preset"));
+        auto& prev=dynamic_cast<juce::TextButton&>(required(row,"rr-preset-prev"));
+        auto& next=dynamic_cast<juce::TextButton&>(required(row,"rr-preset-next"));
+        auto& pulse=dynamic_cast<juce::TextButton&>(required(row,"rr-control-12"));
+        const auto pump=[](){juce::Thread::sleep(70);juce::Timer::callPendingTimersSynchronously();};
+        check(combo.getText()=="Half"&&prev.isEnabled()&&next.isEnabled(),"default preset and arrows");
+        check(prev.getRight()<=combo.getX()&&combo.getRight()<=next.getX(),"preset controls non-overlap");
+        combo.setSelectedId(2,juce::sendNotificationSync);pump();
+        check(combo.getText()=="Three Quarters"&&slider(row,"rr-control-0").getValue()==75,"dropdown selects real values");
+        slider(row,"rr-control-0").setValue(60,juce::sendNotificationSync);pump();
+        check(combo.getText()=="Three Quarters *","edited origin remains visible");
+        juce::MemoryBlock saved;edited.getStateInformation(saved);
+        ProjectState decoded;check(ProjectCodec::decode({static_cast<const std::uint8_t*>(saved.getData()),saved.getSize()},decoded)&&decoded.rack.modules[0].presetOrigin==2&&decoded.rack.modules[0].parameters[0].value==60,"project origin and edited value");
+        juce::MemoryBlock chain;check(edited.chainSave(chain),"save edited chain");
+        Processor recalled(std::make_unique<FixtureBackend>(true));
+        check(recalled.restoreProjectState(saved.getData(),static_cast<int>(saved.getSize())),"restore edited preset");
+        std::unique_ptr<juce::AudioProcessorEditor> restored(recalled.createEditor());restored->setVisible(true);
+        auto& restoredRow=required(*restored,"rr-module-1");
+        check(dynamic_cast<juce::ComboBox&>(required(restoredRow,"rr-preset")).getText()=="Three Quarters *"&&slider(restoredRow,"rr-control-0").getValue()==60,"restored GUI origin");
+        Processor chainRecall(std::make_unique<FixtureBackend>(true));
+        check(chainRecall.chainLoad(chain.getData(),chain.getSize()),"recall edited chain");
+        RackState model;juce::String status;
+        check(chainRecall.snapshot(model,status)&&model.modules[0].presetOrigin==2&&model.modules[0].parameters[0].value==60,"chain origin");
+        next.onClick();next.onClick();pump();
+        check(combo.getText()=="Half"&&slider(row,"rr-control-0").getValue()==50,"two rapid next clicks wrap");
+        prev.onClick();pump();check(combo.getText()=="Quarter"&&slider(row,"rr-control-0").getValue()==25,"previous wraps");
+        // Host automation changes the value, not the recorded origin.
+        check(edited.snapshot(model,status)&&edited.bindAutomation(model.modules[0],0),"bind selected preset");
+        edited.getParameters()[2]->setValue(.5f);pump();
+        check(combo.getText()=="Quarter *","automation preserves origin even at another preset's values");
+        edited.getParameters()[2]->setValue(.25f);pump();check(combo.getText()=="Quarter","return to original clears star");
+        juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;
+        const auto render=[&](){audio.clear();edited.processBlock(audio,midi);};
+        render();render();
+        juce::MemoryBlock before;edited.getStateInformation(before);
+        check(!pulse.isColourSpecified(juce::TextButton::buttonColourId)&&!pulse.getToggleState(),"sync starts momentary");
+        pulse.onClick();
+        check(pulse.isColourSpecified(juce::TextButton::buttonColourId)&&!pulse.getToggleState()&&counts->syncCount==0,"sync flash acknowledges queued request");
+        render();render();check(counts->syncCount==1,"one click one actual DSP trigger");
+        pulse.onClick();render();render();check(counts->syncCount==2,"repeated sync is another trigger");
+        for(int i=0;i<6;++i)pump();
+        check(!pulse.isColourSpecified(juce::TextButton::buttonColourId)&&!pulse.getToggleState(),"sync pulse expires, no latched state");
+        juce::MemoryBlock after;edited.getStateInformation(after);check(after==before,"sync leaves persistent project unchanged");
+        std::puts("NATIVE_PRESET_NAV_SYNC_PASS: dropdown, edited origin, project/chain recall, rapid arrows, host lane, momentary trigger and flash");
+    }
     Processor p(std::make_unique<FixtureBackend>());
     check(p.getNumPrograms()==1&&p.getCurrentProgram()==0&&p.getProgramName(0)=="Default Rack"&&p.getProgramName(-1).isEmpty()&&p.getProgramName(1).isEmpty(),"reported program metadata");
     for(int i=0;i<8;++i)check(p.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"append fixture");
@@ -65,6 +125,7 @@ int main(){
         check(slider(row,"rr-control-7").getTextFromValue(.5)=="0.5 s","seconds");check(slider(row,"rr-control-8").getTextFromValue(16000)=="16000 Hz","frequency");
         check(slider(row,"rr-control-9").getTextFromValue(12.09)=="12.09 semi","pitch");check(slider(row,"rr-control-10").getTextFromValue(.75)=="0.75 oct","bandwidth");check(slider(row,"rr-control-11").getTextFromValue(-4)=="-4 X","multiplier");
         check(required(row,"rr-grip").getWidth()>0,"grip");
+        check(!required(row,"rr-preset-prev").isEnabled()&&!required(row,"rr-preset-next").isEnabled(),"no factory presets disable arrows");
         for(int w:{740,920,1100,1400,1000}){
             editor->setSize(w,scaledHeight(w));
             check(canvas.getWidth()==baseWidth&&canvas.getHeight()==baseHeight&&knob.getBounds()==before&&next.getBounds()==second,"logical geometry changed");

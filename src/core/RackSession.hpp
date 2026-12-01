@@ -183,12 +183,12 @@ public:
         }catch(...){return Result::factoryFailed;}
     }
     template<class Catalog,class Factory>
-    Result replaceParameters(std::uint64_t id,std::vector<ParameterState> params,const Catalog& catalog,Factory&& factory) noexcept {
+    Result replaceParameters(std::uint64_t id,std::vector<ParameterState> params,const Catalog& catalog,Factory&& factory,std::uint32_t presetOrigin=0) noexcept {
         const auto i=index(id);
         if(i==state_.modules.size())return Result::invalid;
         try {
             auto candidate=state_;auto instances=instances_;
-            auto& m=candidate.modules[i];m.parameters=std::move(params);
+            auto& m=candidate.modules[i];m.parameters=std::move(params);m.presetOrigin=presetOrigin;
             if(!RackStateCodec::valid(candidate,catalog))return Result::invalid;
             auto instance=factory(m);
             if(!instance||instance->id()!=id||!init(*instance,m))return Result::factoryFailed;

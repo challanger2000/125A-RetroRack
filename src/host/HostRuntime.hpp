@@ -109,7 +109,7 @@ public:
         }catch(...){return false;}
     }
     Result restore(std::span<const std::uint8_t> bytes) noexcept {collect();return session_.restore(bytes,catalog(),factory());}
-    Result append(std::size_t index) noexcept {collect();if(index>=backend_.effects().size())return Result::invalid;try{return session_.append(backend_.effects()[index].defaults(),catalog(),factory());}catch(...){return Result::factoryFailed;}}
+    Result append(std::size_t index) noexcept {collect();if(index>=backend_.effects().size())return Result::invalid;try{const auto& effect=backend_.effects()[index];auto module=effect.defaults();module.presetOrigin=effect.matchingPreset(module);return session_.append(std::move(module),catalog(),factory());}catch(...){return Result::factoryFailed;}}
     Result remove(std::uint64_t id) noexcept {collect();return session_.remove(id);}
     Result reorder(std::uint64_t id,std::size_t row) noexcept {collect();return session_.reorder(id,row);}
     Result bypass(std::uint64_t id,bool value) noexcept {collect();return session_.setBypass(id,value);}
@@ -183,7 +183,20 @@ public:
         overlayHostPending(state,desired);return true;
     });}
     Result preset(std::uint64_t id,std::size_t presetIndex) noexcept {
-        collect();try{for(const auto& m:session_.state().modules)if(m.id==id){const auto* e=backend_.find(m);if(!e||presetIndex>=e->presets.size())return Result::invalid;return session_.replaceParameters(id,e->presets[presetIndex].values,catalog(),factory());}return Result::invalid;}catch(...){return Result::factoryFailed;}
+        collect();try{for(const auto& m:session_.state().modules)if(m.id==id){const auto* e=backend_.find(m);if(!e||presetIndex>=e->presets.size())return Result::invalid;return session_.replaceParameters(id,e->presets[presetIndex].values,catalog(),factory(),static_cast<std::uint32_t>(presetIndex+1));}return Result::invalid;}catch(...){return Result::factoryFailed;}
+    }
+    // Read the accepted model, not the last painted GUI row: consecutive
+    // arrow clicks before the next timer tick must advance independently.
+    Result stepPreset(std::uint64_t id,int direction) noexcept {
+        if(direction!=-1&&direction!=1)return Result::invalid;
+        RackState current;if(!snapshot(current))return Result::busy;
+        for(const auto& m:current.modules)if(m.id==id){
+            const auto* e=backend_.find(m);if(!e||e->presets.empty())return Result::invalid;
+            const auto n=e->presets.size();const auto origin=e->displayedPreset(m);
+            const auto index=!origin?(direction>0?std::size_t{0}:n-1):direction>0?static_cast<std::size_t>(origin)%n:(static_cast<std::size_t>(origin)+n-2)%n;
+            return preset(id,index);
+        }
+        return Result::invalid;
     }
     // Host lifecycle has excluded concurrent audio calls. Reset the adapter
     // and mix timeline, not persistent parameter values or opaque DSP instances.

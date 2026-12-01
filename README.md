@@ -4,7 +4,7 @@ Experimental Windows x64 VST3 audio effect rack using C++ and JUCE.
 
 ## Status
 
-Private development candidate v0.1.17 (packed original resources; unchanged V0.1.16 DSP); no final release. Candidate native qualification pending.
+Private development candidate v0.1.18 (factory preset origin, navigation arrows, momentary sync feedback; unchanged original DSP); no final release. Candidate native qualification pending.
 
 Original DSP operates at 44.1, 48 and 96 kHz. At other rates the existing 64-sample delayed-dry fallback is used and the editor reports an unsupported sample rate; original effect processing is not supported there.
 
@@ -13,7 +13,7 @@ Original DSP operates at 44.1, 48 and 96 kHz. At other rates the existing 64-sam
 - Start with an empty rack. A compact **+ Add Effect** control always follows the final module.
 - Dynamically create compact, vertically stacked effect modules with their individual original controls and available presets. Scroll vertically for long chains; no eight-slot limit. Support at least ten active modules and verify realistic longer chains before choosing a documented safe resource limit.
 - Signal flows in displayed order, top to bottom. Drag-and-drop reorder retains module identity, parameters and presets. Add the same effect type multiple times. No dedicated duplicate command.
-- Each module: effect name, individual preset selection, bypass, collapse/expand, remove. Compact, readable controls; use appropriate typed selectors/buttons instead of forcing all values onto knobs.
+- Each module: effect name, individual preset selection with previous/next buttons (wrap), bypass, collapse/expand, remove. A selected factory preset retains its name with an asterisk while values differ, including after project/chain recall. Rack-state V2 uses reserved flag bits for a bounded 1-based preset origin and remains able to read V1. Legacy states without an origin can display an exact factory match but cannot reconstruct an unknown historical preset. Older plugin versions cannot read new V2 racks. Sync (LFO Phase) is a momentary request; a 300 ms orange flash acknowledges acceptance, not a latched enable or confirmed execution. Compact, readable controls; use appropriate typed selectors/buttons instead of forcing all values onto knobs.
 - Fixed header and master area, global wet/dry, complete chain presets, continuous window resize.
 - Stable automation identity and full project recall, independent of reordering. No callback-side module loading, allocation, filesystem access or blocking. Test audio continuity and failure paths during edits.
 - Standalone operation without a sampler host or installed sampler application.

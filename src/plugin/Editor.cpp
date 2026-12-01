@@ -45,11 +45,22 @@ class ResetCombo final:public juce::ComboBox{
 public:
     explicit ResetCombo(int id):defaultId_(id){}
     void mouseDown(const juce::MouseEvent& e)override{if(e.mods.isCtrlDown()&&e.mods.isLeftButtonDown()){setSelectedId(defaultId_,juce::sendNotificationSync);return;}juce::ComboBox::mouseDown(e);}
+};
+class PulseButton final:public juce::TextButton,private juce::Timer {
+public:
+    PulseButton():juce::TextButton("Sync"){
+        setTooltip("Momentary LFO phase sync; flash acknowledges request, not an on/off state");
+    }
+    void flash(){setColour(buttonColourId,juce::Colour(0xffbf792b));startTimer(300);repaint();}
+private:
+    void timerCallback()override{stopTimer();removeColour(buttonColourId);repaint();}
 };}
 class Editor::Row final:public juce::Component,public juce::DragAndDropTarget {
     Editor& editor_;Processor& proc_;ModuleState state_;const EffectDescription& desc_;const unsigned epoch_;
-    juce::TextButton handle_{""},collapse_{"-"},bypass_{"Bypass"},remove_{"X"};juce::ComboBox preset_;
-    struct Control {std::uint32_t key;const ParameterDescription* desc;std::unique_ptr<AutomationLabel> label;std::unique_ptr<juce::Slider> slider;std::unique_ptr<juce::ComboBox> choice;std::unique_ptr<juce::TextButton> trigger;juce::AudioProcessorParameter* gesture{};};
+    juce::TextButton handle_{""},collapse_{"-"},bypass_{"Bypass"},remove_{"X"},prevPreset_{"<"},nextPreset_{">"};juce::ComboBox preset_;
+    int shownPresetId_=0;
+    juce::String shownPreset_; // do not overwrite a pending async ComboBox selection
+    struct Control {std::uint32_t key;const ParameterDescription* desc;std::unique_ptr<AutomationLabel> label;std::unique_ptr<juce::Slider> slider;std::unique_ptr<juce::ComboBox> choice;std::unique_ptr<PulseButton> trigger;juce::AudioProcessorParameter* gesture{};};
     std::vector<Control> controls_;
     Control* control(std::uint32_t key)noexcept{for(auto& c:controls_)if(c.key==key)return &c;return nullptr;}
     void beginGesture(std::uint32_t key){if(auto* c=control(key);c&&!c->gesture){c->gesture=proc_.automationParameter(state_,key,epoch_);if(c->gesture)c->gesture->beginChangeGesture();}}
@@ -64,17 +75,32 @@ class Editor::Row final:public juce::Component,public juce::DragAndDropTarget {
     struct Handle final:juce::MouseListener {Row& row;explicit Handle(Row& r):row(r){}void mouseDrag(const juce::MouseEvent& e) override {if(e.getDistanceFromDragStart()>4&&!row.editor_.isDragAndDropActive())row.editor_.startDragging(juce::String(std::to_string(row.state_.id)),&row);}} drag_{*this};
 public:
     Row(Editor& ed,Processor& proc,const ModuleState& m,const EffectDescription& desc,unsigned epoch):editor_(ed),proc_(proc),state_(m),desc_(desc),epoch_(epoch){
-        for(auto* b:{&handle_,&collapse_,&bypass_,&remove_})addAndMakeVisible(*b);
+        for(auto* b:{&handle_,&collapse_,&bypass_,&remove_,&prevPreset_,&nextPreset_})addAndMakeVisible(*b);
         setComponentID("rr-module-"+juce::String(std::to_string(m.id)));
         handle_.setComponentID("rr-grip");handle_.setTooltip("Drag to reorder effect");handle_.setMouseCursor(juce::MouseCursor::DraggingHandCursor);handle_.addMouseListener(&drag_,false);
         collapse_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.collapse(state_.id,!state_.collapsed);},epoch_);};
         bypass_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.bypass(state_.id,!state_.bypass);},epoch_);};
         remove_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.remove(state_.id);},epoch_);};
-        addAndMakeVisible(preset_);preset_.setTextWhenNothingSelected("Factory Preset");for(std::size_t i=0;i<desc_.presets.size();++i)preset_.addItem(juce::String::fromUTF8(desc_.presets[i].name.c_str()),static_cast<int>(i+1));preset_.setEnabled(!desc_.presets.empty());preset_.onChange=[this]{auto id=preset_.getSelectedId();if(id>0)proc_.edit([&](HostRuntime& h){return h.preset(state_.id,static_cast<std::size_t>(id-1));},epoch_);};
+        addAndMakeVisible(preset_);preset_.setComponentID("rr-preset");preset_.setTextWhenNothingSelected("Factory Preset");
+        for(std::size_t i=0;i<desc_.presets.size();++i)preset_.addItem(juce::String::fromUTF8(desc_.presets[i].name.c_str()),static_cast<int>(i+1));
+        preset_.setEnabled(!desc_.presets.empty());
+        preset_.onChange=[this]{
+            const auto id=preset_.getSelectedId();
+            shownPreset_=preset_.getText();shownPresetId_=preset_.getSelectedId(); // release the timer's pending-selection guard
+            if(id>0)proc_.edit([&](HostRuntime& h){return h.preset(state_.id,static_cast<std::size_t>(id-1));},epoch_);
+        };
+        prevPreset_.setComponentID("rr-preset-prev");nextPreset_.setComponentID("rr-preset-next");
+        prevPreset_.setTooltip("Previous factory preset");nextPreset_.setTooltip("Next factory preset");
+        prevPreset_.setEnabled(!desc_.presets.empty());nextPreset_.setEnabled(!desc_.presets.empty());
+        prevPreset_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.stepPreset(state_.id,-1);},epoch_);};
+        nextPreset_.onClick=[this]{proc_.edit([&](HostRuntime& h){return h.stepPreset(state_.id,1);},epoch_);};
         for(const auto& p:desc_.parameters){
             Control c{};c.key=p.domain.key;c.desc=&p;c.label=std::make_unique<AutomationLabel>();c.label->setText(juce::String::fromUTF8(p.name.c_str()),juce::dontSendNotification);c.label->setJustificationType(juce::Justification::centred);c.label->setFont(juce::Font(juce::FontOptions(13.f)));c.label->setMinimumHorizontalScale(.9f);c.label->setComponentID("rr-label-"+juce::String(static_cast<juce::int64>(p.domain.key)));c.label->setColour(juce::Label::textColourId,text);addAndMakeVisible(*c.label);const auto key=c.key;
             if(p.domain.kind!=ParameterKind::trigger){auto* label=c.label.get();label->setInterceptsMouseClicks(true,false);label->setTooltip("Right-click to assign DAW automation");label->onPopup=[this,key,label]{automationMenu(key,label);};}
-            if(p.domain.kind==ParameterKind::trigger){c.trigger=std::make_unique<juce::TextButton>("Sync");c.trigger->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));c.trigger->onClick=[this,key]{proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);},epoch_,false);};addAndMakeVisible(*c.trigger);}
+            if(p.domain.kind==ParameterKind::trigger){c.trigger=std::make_unique<PulseButton>();auto* button=c.trigger.get();button->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));button->onClick=[this,key,button]{
+                juce::Component::SafePointer<PulseButton> safe(button);
+                if(proc_.edit([&](HostRuntime& h){return h.trigger(state_.id,key);},epoch_,false)==Processor::Result::accepted&&safe)safe->flash();
+            };addAndMakeVisible(*c.trigger);}
             else if(p.domain.kind==ParameterKind::choice){c.choice=std::make_unique<ResetCombo>(static_cast<int>(p.domain.initial)+1);for(std::uint32_t i=0;i<p.domain.choices;++i)c.choice->addItem(i<p.choices.size()?juce::String::fromUTF8(p.choices[i].c_str()):juce::String(static_cast<int>(i)),static_cast<int>(i+1));auto* box=c.choice.get();box->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));box->onChange=[this,key,box]{if(box->getSelectedId()>0)proc_.setModuleParameter(state_,key,static_cast<float>(box->getSelectedId()-1),nullptr,epoch_);};addAndMakeVisible(*box);}
             else{c.slider=std::make_unique<juce::Slider>();auto* s=c.slider.get();s->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s->setComponentID("rr-control-"+juce::String(static_cast<juce::int64>(key)));s->setTextBoxStyle(juce::Slider::TextBoxBelow,false,116,22);s->setRange(p.domain.minimum,p.domain.maximum,0);
                 const auto fixed=presentation::fractionalUnitless(p.unit,p.domain.minimum,p.domain.maximum,p.domain.step);
@@ -90,8 +116,18 @@ public:
     int wantedHeight(int)const {constexpr auto columns=static_cast<std::size_t>(presentation::columns);return state_.collapsed?43:48+static_cast<int>((controls_.size()+columns-1)/columns)*presentation::cellHeight;}
     void sync(const ModuleState& m){
         state_=m;collapse_.setButtonText(m.collapsed?"+":"-");bypass_.setToggleState(m.bypass,juce::dontSendNotification);
-        int matched=0;for(std::size_t i=0;i<desc_.presets.size();++i)if(desc_.presets[i].values==m.parameters){matched=static_cast<int>(i+1);break;}
-        preset_.setTextWhenNothingSelected(desc_.presets.empty()?"No Factory Presets":"Custom / Factory Preset");preset_.setSelectedId(matched,juce::dontSendNotification);
+        const auto origin=desc_.displayedPreset(m);
+        // JUCE's popup/keyboard change is asynchronous. Do not replace a new
+        // user selection with the old model before its callback runs.
+        if(preset_.getText()==shownPreset_&&preset_.getSelectedId()==shownPresetId_){
+            preset_.setTextWhenNothingSelected(desc_.presets.empty()?"No Factory Presets":"Custom / Factory Preset");
+            if(origin&&origin<=desc_.presets.size()){
+                const auto& original=desc_.presets[origin-1];
+                if(original.values==m.parameters)preset_.setSelectedId(static_cast<int>(origin),juce::dontSendNotification);
+                else preset_.setText(juce::String::fromUTF8(original.name.c_str())+" *",juce::dontSendNotification);
+            }else preset_.setSelectedId(0,juce::dontSendNotification);
+            shownPreset_=preset_.getText();shownPresetId_=preset_.getSelectedId();preset_.setTooltip(shownPreset_);
+        }
         for(auto& c:controls_){
             auto labelText=juce::String::fromUTF8(c.desc->name.c_str());
             if(c.desc->domain.kind!=ParameterKind::trigger){
@@ -100,8 +136,8 @@ public:
             }
             c.label->setText(labelText,juce::dontSendNotification);c.label->setVisible(!m.collapsed);if(c.slider)c.slider->setVisible(!m.collapsed);if(c.choice)c.choice->setVisible(!m.collapsed);if(c.trigger)c.trigger->setVisible(!m.collapsed);for(const auto& v:m.parameters)if(v.key==c.key){if(c.slider&&!c.slider->isMouseButtonDown())c.slider->setValue(v.value,juce::dontSendNotification);if(c.choice){c.choice->setSelectedId(static_cast<int>(v.value)+1,juce::dontSendNotification);c.choice->setTooltip(c.choice->getText());}}}repaint();
     }
-    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);g.setColour(panel);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,getWidth()-345),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
-    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);preset_.setBounds(head.removeFromRight(174));if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(34));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),28));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}
+    void paint(juce::Graphics& g)override{auto r=getLocalBounds().toFloat().reduced(1);g.setColour(panel);g.fillRoundedRectangle(r,4);g.setColour(edge);g.drawRoundedRectangle(r,4,1);g.setColour(juce::Colour(0xff3b4146));g.drawHorizontalLine(42,8.f,static_cast<float>(getWidth()-8));g.setColour(text);g.setFont(juce::FontOptions(15.f,juce::Font::bold));g.drawFittedText(juce::String::fromUTF8(desc_.name.c_str()),juce::Rectangle<int>(40,4,std::max(1,prevPreset_.getX()-46),34),juce::Justification::centredLeft,1);g.setColour(state_.bypass?edge:accent);g.fillEllipse(30,18,5,5);}
+    void resized()override{auto head=getLocalBounds().removeFromTop(42).reduced(5);handle_.setBounds(head.removeFromLeft(22));remove_.setBounds(head.removeFromRight(32));head.removeFromRight(4);collapse_.setBounds(head.removeFromRight(32));head.removeFromRight(4);bypass_.setBounds(head.removeFromRight(76));head.removeFromRight(4);auto presetArea=head.removeFromRight(232);prevPreset_.setBounds(presetArea.removeFromLeft(26));presetArea.removeFromLeft(3);nextPreset_.setBounds(presetArea.removeFromRight(26));presetArea.removeFromRight(3);preset_.setBounds(presetArea);if(state_.collapsed)return;constexpr int columns=presentation::columns;const int cell=(getWidth()-20)/columns;for(std::size_t i=0;i<controls_.size();++i){auto& c=controls_[i];auto area=juce::Rectangle<int>(10+static_cast<int>(i%static_cast<std::size_t>(columns))*cell,44+static_cast<int>(i/static_cast<std::size_t>(columns))*presentation::cellHeight,cell,presentation::cellHeight-2).reduced(3);c.label->setBounds(area.removeFromTop(34));if(c.slider)c.slider->setBounds(area);if(c.choice)c.choice->setBounds(area.withSizeKeepingCentre(std::max(1,area.getWidth()-4),28));if(c.trigger)c.trigger->setBounds(area.withSizeKeepingCentre(72,25));}}
     bool isInterestedInDragSource(const SourceDetails& d)override{auto id=presentation::parseId(d.description.toString().toStdString());if(!id||epoch_!=proc_.uiEpoch())return false;for(auto& row:editor_.rows_)if(row->epoch_==epoch_&&row->id()==*id&&d.sourceComponent.get()==row.get())return true;return false;}
     void itemDropped(const SourceDetails& d)override{if(!isInterestedInDragSource(d))return;const auto id=*presentation::parseId(d.description.toString().toStdString());for(std::size_t i=0;i<editor_.rows_.size();++i)if(editor_.rows_[i].get()==this){proc_.edit([&](HostRuntime& h){return h.reorder(id,i);},epoch_);break;}}
 };
