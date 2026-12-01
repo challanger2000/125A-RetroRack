@@ -35,7 +35,8 @@ class Processor final : public juce::AudioProcessor, private juce::Timer {
     QuantumStream fallback_;
     bool ready_=false; // host must quiesce process before prepare/release
     juce::String status_;
-    juce::MemoryBlock pendingProject_; // opaque CRC-valid project, retained on failed recall
+    juce::MemoryBlock pendingProject_; // initial unresolved project only, never replaces an established rack on failure
+    bool projectEstablished_=false; // serialized control owner; survives empty racks and prepare/release
     bool applyProjectLocked(const void*,int);
     juce::RangedAudioParameter* master_=nullptr;
     juce::RangedAudioParameter* bypass_=nullptr;
@@ -97,7 +98,7 @@ public:
     bool isHostValueRefresh()const noexcept{return hostRefreshOwner_==this;}
     void setEditorSize(int w,int h,unsigned expectedRecall,bool userResize);
     using Result=HostRuntime::Result;
-    template<class F> Result edit(F&& f,std::optional<unsigned> expected={},bool persistent=true){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted){if(!refreshAutomationLocked())return Result::factoryFailed;if(persistent)dirtyPending_=true;}else runtime_->rollbackPrepared();return r;}
+    template<class F> Result edit(F&& f,std::optional<unsigned> expected={},bool persistent=true){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected))return Result::invalid;if(!runtime_||pendingProject_.getSize()!=0)return Result::factoryFailed;auto r=f(*runtime_);status_=r==Result::accepted?juce::String{}:r==Result::busy?juce::String("Busy - retry"):juce::String("Change rejected; previous rack preserved");if(r==Result::accepted){if(!refreshAutomationLocked())return Result::factoryFailed;if(persistent){projectEstablished_=true;dirtyPending_=true;}}else runtime_->rollbackPrepared();return r;}
     std::optional<std::size_t> automationLane(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     bool bindAutomation(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});
     juce::AudioProcessorParameter* automationParameter(const ModuleState&,std::uint32_t,std::optional<unsigned> expected={});

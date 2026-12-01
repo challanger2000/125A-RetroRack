@@ -160,6 +160,7 @@ bool Processor::setMasterFromGui(float normalized,unsigned expected,bool openGes
     if(!openGesture)master_->beginChangeGesture();
     const bool ok=currentUiEpoch(expected)&&pendingProject_.getSize()==0&&static_cast<GlobalParameter*>(master_)->setFromGui(normalized);
     if(!openGesture)master_->endChangeGesture();
+    if(ok)projectEstablished_=true;
     return ok;
 }
 void Processor::prepareToPlay(double sampleRate,int maxBlock){
@@ -277,7 +278,7 @@ void Processor::render(juce::AudioBuffer<float>& b,bool forceBypass) noexcept{
 }
 void Processor::setEditorSize(int w,int h,unsigned expectedRecall,bool userResize){
     const juce::ScopedLock l(control_);if(recallEpoch.load()!=expectedRecall||pendingProject_.getSize()!=0)return;
-    if(width.load()!=w||height.load()!=h){width.store(w);height.store(h);if(userResize)dirtyPending_=true;}
+    if(width.load()!=w||height.load()!=h){width.store(w);height.store(h);if(userResize){projectEstablished_=true;dirtyPending_=true;}}
 }
 bool Processor::snapshot(RackState& s,juce::String& status,unsigned* epoch){const juce::ScopedLock l(control_);status=pendingProject_.getSize()!=0?juce::String("Project recovery required - saved rack preserved"):runtime_&&runtime_->hasRenderFailure()?juce::String("Original effect failed - dry fallback; Recover"):status_.isEmpty()?juce::String::fromUTF8(backend_->diagnostic()):status_;if(!runtime_||!runtime_->snapshot(s))return false;if(epoch)*epoch=uiEpoch_.load();return true;}
 bool Processor::chainSave(juce::MemoryBlock& dest,std::optional<unsigned> expected,HostLaneBus::Globals* globals){const juce::ScopedLock l(control_);if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0)return false;std::vector<std::uint8_t> bytes;HostLaneBus::Globals captured;if(!runtime_||!runtime_->save(bytes,{},&captured))return false;if(runtime_->consumeSaveRollback())status_="Unconfirmed parameter rejected during save; previous value saved";if(runtime_->consumeSaveDeferred())status_="Parameter validation unavailable; requested state preserved for retry";dest.replaceAll(bytes.data(),bytes.size());if(globals)*globals=captured;return true;}
@@ -289,7 +290,7 @@ bool Processor::loadLocked(const void* ptr,std::size_t n,float& master){
 }
 bool Processor::chainLoad(const void* ptr,std::size_t n,std::optional<unsigned> expected){const juce::ScopedLock l(control_);
     float master=1.f;if(!currentUiEpoch(expected)||pendingProject_.getSize()!=0||!loadLocked(ptr,n,master))return false;
-    auto priorLanes=automationLanes_;automationLanes_.retireAll();if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,bypass_->getValue()})){automationLanes_=priorLanes;return false;}hostRefreshPending_=true;uiEpoch_.fetch_add(1);dirtyPending_=true;projectChanges.sendChangeMessage();return true;
+    auto priorLanes=automationLanes_;automationLanes_.retireAll();if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,bypass_->getValue()})){automationLanes_=priorLanes;return false;}projectEstablished_=true;hostRefreshPending_=true;uiEpoch_.fetch_add(1);dirtyPending_=true;projectChanges.sendChangeMessage();return true;
 }
 void Processor::getStateInformation(juce::MemoryBlock& dest){
     const juce::ScopedLock l(control_);if(pendingProject_.getSize()!=0){dest=pendingProject_;return;}
@@ -305,9 +306,23 @@ bool Processor::applyProjectLocked(const void* ptr,int n){
     ProjectState project;if(!ProjectCodec::decode(std::span(static_cast<const std::uint8_t*>(ptr),static_cast<std::size_t>(n)),project))return false;
     juce::MemoryBlock incoming(ptr,static_cast<std::size_t>(n));
     float master=1.f;if(!loadLocked(project.rackBytes.data(),project.rackBytes.size(),master)){
-        pendingProject_.swapWith(incoming);disableAutomationLocked();uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;status_="Project recovery required - saved rack preserved";return false;
+        // A failed recall is not a new project. Only a pristine instance may
+        // retain an initial unresolved project for recovery; an existing rack
+        // (even an intentionally empty one) or an earlier pending project wins.
+        if(!projectEstablished_&&pendingProject_.isEmpty()){
+            pendingProject_.swapWith(incoming);uiEpoch_.fetch_add(1);dirtyPending_=false;
+            status_="Project recovery required - saved rack preserved";
+        }else if(pendingProject_.isEmpty())status_="Project rejected; previous rack preserved";
+        return false;
     }
-    automationLanes_=project.lanes;pendingProject_.reset();if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,project.bypass?1.f:0.f})){pendingProject_.swapWith(incoming);disableAutomationLocked();uiEpoch_.fetch_add(1);return false;}
+    // Routing publication is the commit boundary. Keep prior control state
+    // until the prepared graph and its lanes have been published together.
+    const auto priorLanes=automationLanes_;juce::MemoryBlock priorPending;priorPending.swapWith(pendingProject_);
+    automationLanes_=project.lanes;
+    if(!refreshAutomationLocked(false,false,HostLaneBus::Globals{master,project.bypass?1.f:0.f})){
+        automationLanes_=priorLanes;pendingProject_.swapWith(priorPending);return false;
+    }
+    projectEstablished_=true;
     width.store(project.width);height.store(project.height);recalledWidth.store(project.width);recallEpoch.fetch_add(1,std::memory_order_release);
     uiEpoch_.fetch_add(1);dirtyPending_=false;hostRefreshPending_=true;projectChanges.sendChangeMessage();return true;
 }

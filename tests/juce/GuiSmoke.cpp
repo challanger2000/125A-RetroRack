@@ -20,6 +20,7 @@ class FixtureBackend final:public Backend{
     std::vector<EffectDescription> list_;
 public:
     bool unavailable=false;
+    std::uint64_t unavailableId=0;
     FixtureBackend(){
         EffectDescription e;e.type[0]=1;e.imageHash[0]=2;e.name="Fixture Effect";e.category="Test";
         e.parameters.push_back({{0,ParameterKind::continuous,0,100,50,1,0},"Wet/Dry Mix","%",{}});
@@ -38,7 +39,7 @@ public:
     }
     const std::vector<EffectDescription>& effects()const noexcept override{return list_;}
     bool supportsRate(int r)const noexcept override{return r==48000;}
-    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable)throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m);}
+    std::shared_ptr<RackModule> create(const ModuleState& m,int)override{if(unavailable||(unavailableId&&m.id==unavailableId))throw std::runtime_error("missing fixture resource");return std::make_shared<FixtureModule>(m);}
 };
 static juce::Component* find(juce::Component& parent,const juce::String& id){
     if(parent.getComponentID()==id)return &parent;for(auto* child:parent.getChildren())if(auto* c=find(*child,id))return c;return nullptr;
@@ -130,6 +131,54 @@ int main(){
     switchable->unavailable=false;missing.retryRecovery();RackState restored;juce::String message;
     check(!missing.needsRecovery()&&missing.snapshot(restored,message)&&restored.modules.size()==8,"resource retry recovery");
     juce::MemoryBlock recovered;missing.getStateInformation(recovered);check(recovered==state,"recovered project mismatch");
+    // V15-01: an active, already automated project must survive a rejected
+    // resource recall. CRC-valid unknown identity and construction failure
+    // are distinct from invalid stream bytes and fresh-instance recovery.
+    {
+        ProjectState invalid;check(ProjectCodec::decode({static_cast<const std::uint8_t*>(state.getData()),state.getSize()},invalid),"target decode");
+        invalid.rack.modules.back().imageHash[0]^=0x80;
+        std::vector<std::uint8_t> rack,project;
+        check(RackStateCodec::encode(invalid.rack,[](const ModuleState&){return true;},rack)&&ProjectCodec::encode(1100,700,true,rack,invalid.lanes,project),"CRC-valid unknown resource project");
+        juce::MemoryBlock unknown(project.data(),project.size());
+        auto corrupt=unknown;static_cast<std::uint8_t*>(corrupt.getData())[corrupt.getSize()-1]^=1;
+        auto fixture=std::make_unique<FixtureBackend>();auto* faults=fixture.get();Processor active(std::move(fixture));
+        check(active.edit([](HostRuntime& h){return h.append(0);})==HostRuntime::Result::accepted,"recall rollback source");
+        RackState model;juce::String status;check(active.snapshot(model,status)&&active.bindAutomation(model.modules[0],0),"recall rollback lane");
+        active.prepareToPlay(48000,64);
+        juce::AudioBuffer<float> audio(2,64);juce::MidiBuffer midi;
+        auto render=[&](float gain){for(int block=0;block<4;++block){for(int i=0;i<64;++i){audio.setSample(0,i,1);audio.setSample(1,i,-2);}active.processBlock(audio,midi);}for(int i=0;i<64;++i)check(audio.getSample(0,i)==gain&&audio.getSample(1,i)==-2*gain,"rejected recall altered stereo automation PCM");};
+        auto* lane=active.getParameters()[2];lane->setValue(.75f);render(.75f);
+        for(int mode=0;mode<3;++mode){
+            // Fail the second module's constructor after the first succeeded.
+            faults->unavailableId=mode==1?2:0;
+            const auto& input=mode==0?unknown:mode==1?state:corrupt;
+            juce::MemoryBlock before,after;active.getStateInformation(before);
+            const auto epoch=active.uiEpoch(),recall=active.recallEpoch.load();
+            check(!active.restoreProjectState(input.getData(),static_cast<int>(input.getSize())),"invalid resource recall accepted");
+            active.getStateInformation(after);
+            check(after==before&&!active.projectRecoveryPending()&&active.uiEpoch()==epoch&&active.recallEpoch.load()==recall,"rejected recall replaced saved state or epoch");
+            check(active.snapshot(model,status)&&model.modules.size()==1&&active.automationParameter(model.modules[0],0)==lane,"rejected recall removed live routing");
+            lane->setValue(.25f);render(.25f);active.getStateInformation(after);
+            ProjectState saved;check(ProjectCodec::decode({static_cast<const std::uint8_t*>(after.getData()),after.getSize()},saved)&&saved.rack.modules.size()==1&&saved.rack.modules[0].parameters[0].value==25.f&&saved.lanes.find({1,model.modules[0].type,model.modules[0].imageHash,0})==0,"rejected recall lost automated save");
+            lane->setValue(.75f);render(.75f);
+        }
+        faults->unavailableId=0;active.releaseResources();
+        juce::MemoryBlock before,after;active.getStateInformation(before);
+        check(!active.restoreProjectState(unknown.getData(),static_cast<int>(unknown.getSize())),"stopped invalid recall accepted");active.getStateInformation(after);check(after==before&&!active.projectRecoveryPending(),"stopped project replaced");
+        check(active.restoreProjectState(state.getData(),static_cast<int>(state.getSize())),"valid recall after failures");active.getStateInformation(after);check(after==state,"valid recall did not commit");
+        // A deliberately recalled empty project is established too.
+        Processor empty(std::make_unique<FixtureBackend>()),emptyTarget(std::make_unique<FixtureBackend>());juce::MemoryBlock emptyState;empty.getStateInformation(emptyState);
+        check(emptyTarget.restoreProjectState(emptyState.getData(),static_cast<int>(emptyState.getSize())),"empty project accepted");
+        check(!emptyTarget.restoreProjectState(unknown.getData(),static_cast<int>(unknown.getSize())),"empty project invalid recall");emptyTarget.getStateInformation(after);check(after==emptyState&&!emptyTarget.projectRecoveryPending(),"established empty project replaced");
+        // Initial unresolved project recovery retains its FIRST bytes even
+        // when a subsequent unrelated recall also fails; valid retry commits.
+        auto unavailable=std::make_unique<FixtureBackend>();auto* recovery=unavailable.get();recovery->unavailable=true;Processor first(std::move(unavailable));
+        check(first.setControllerParameter(0,.25f),"host cache before initial recall");
+        check(!first.restoreProjectState(state.getData(),static_cast<int>(state.getSize()))&&first.projectRecoveryPending(),"initial recovery not retained");
+        check(!first.restoreProjectState(unknown.getData(),static_cast<int>(unknown.getSize())),"second unresolved project accepted");first.getStateInformation(after);check(after==state,"second failed recall replaced first recovery bytes");
+        recovery->unavailable=false;first.retryRecovery();first.getStateInformation(after);check(after==state&&!first.projectRecoveryPending(),"initial recovery retry failed");
+        std::puts("NATIVE_REJECTED_RECALL_PASS: resource/CRC failure, exact stereo and save, stopped/empty project, initial recovery");
+    }
     // Full JUCE parameter -> exact core PCM, GUI -> parameter, stopped save,
     // fresh project recall and inert lane after unrelated chain import.
     {
