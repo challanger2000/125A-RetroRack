@@ -1,0 +1,4 @@
+effect,cases,mismatches,min_tail_samples_over_1e-7
+Delay,18,0,40959
+DubDelay,18,0,4104
+ThruZero,18,0,734

@@ -1,0 +1,5 @@
+effect,cases,bit_mismatches,max_absolute_error,first_diff_frame,original_peak_fs
+Delay,2376,0,0,0,1.1377
+DubDelay,2664,0,0,0,1.13561
+ThruZero,2088,0,0,0,1.32198
+Degrade,2376,0,0,0,2.29439
