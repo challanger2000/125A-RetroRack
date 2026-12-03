@@ -9,7 +9,7 @@
 namespace mda_rack {
 using Id=std::uint64_t;
 enum class Render { ok, invalidBlock, numericalFault };
-struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,10> values{}; bool edited=false; };
+struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,13> values{}; bool edited=false; };
 struct RackState { std::uint32_t version=1; size_t count=0; std::array<SlotState,32> slots{}; };
 class Rack {
 public:
@@ -26,7 +26,7 @@ private:
     float peak=0;
     Slot* find(Id id) noexcept {for(auto& s:slots)if(s&&s->id==id)return &*s;return nullptr;}
     size_t position(Id id) const noexcept {for(size_t i=0;i<used;++i)if(slots[order[i]]->id==id)return i;return used;}
-    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:return true;}return false;}
+    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:case Fx::MultiBand:case Fx::Ambience:case Fx::RePsycho:case Fx::Detune:return true;}return false;}
     static bool overlap(std::span<float> a,std::span<float> b) noexcept {
         if(a.empty()||b.empty())return false;
         std::less<const float*> less;
