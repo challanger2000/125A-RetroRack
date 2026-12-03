@@ -7,3 +7,5 @@ Active development branch `develop/mda-v0.1.0`. No approved release or build. Sc
 [Conditional resonance projection experiment](research/portable-pilot/REZFILTER-PROJECTION.md): 390870 coefficient-grid cases across three experimental budgets; admitted stationary settings unchanged, others restricted. Arbitrary driven-input counterexample remains; no production budget or safety claim. RezFilter remains BLOCKED.
 
 [Integrated RezFilter research candidate](research/portable-pilot/REZFILTER-INTEGRATION.md): 78 stationary impulse comparisons, 216 partition/timed automation comparisons, sanitizer and negative control executed. All 100 extreme driven automation scenes latch. Full modulated original comparison, recovery and host/realtime qualification outstanding; BLOCKED.
+
+[Fast projection experiment](research/portable-pilot/REZFILTER-PROJECTION-FAST.md): 521160 grid plus 100000 random coefficient cases, local restricted-coefficient microbenchmark 6.29–6.90x faster. Separate integrated fast candidate passes same limited release checks, all 100 extreme driven scenes still latch. NOT realtime or product qualified; BLOCKED.

@@ -1,0 +1,5 @@
+grid=521160 unchanged=452854 restricted=68306 max_q_delta=1.50810764171e-05 max_ratio_delta=0.00752460072039
+random=100000 PASS
+timing ns/restricted coefficient old=1632.80246611 new=323.482461277 speedup=5.04757648888
+timing ns/restricted coefficient old=1631.41726569 new=321.891023483 speedup=5.06822852044
+timing ns/restricted coefficient old=1646.18822285 new=356.091130355 speedup=4.62294082195
