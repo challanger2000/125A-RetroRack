@@ -1,0 +1,7 @@
+stable=117721 rejected=12569 max_relative_direct_error=3.04311242871e-10
+ratio <= 1: 23509
+ratio <= 2: 89002
+ratio <= 4: 106439
+ratio <= 8: 113151
+ratio <= 16: 115781
+PASS: stationary sinusoidal gain analytic oracle agrees with direct complex response
