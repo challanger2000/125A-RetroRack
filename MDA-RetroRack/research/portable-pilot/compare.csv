@@ -1,0 +1,7 @@
+effect,cases,bit_mismatches,max_absolute_error,first_diff_frame
+Overdrive,1512,0,0,0
+RingMod,1512,0,0,0
+Envelope,1800,0,0,0
+Transient,2376,0,0,0
+Image,2376,0,0,0
+Limiter,2088,0,0,0

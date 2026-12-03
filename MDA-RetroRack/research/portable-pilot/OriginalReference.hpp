@@ -1,0 +1,48 @@
+// Original mda VST plug-ins, Copyright (c) 2008 Paul Kellett, MIT.
+// See LICENSE-mda.txt. Extracted setters/renderers, comments/whitespace only removed.
+// Pinned mirror 66d0536c142af567bb2fe4f547aa61379faaca00.
+#pragma once
+#include <math.h>
+namespace original_reference {
+using VstInt32=int;
+struct Overdrive {
+ float fParam1=0,fParam2=0,fParam3=.5f,filt1=0,filt2=0,filt=0,gain=0;
+ explicit Overdrive(float){setParameter(0,0);}
+ void setParameter(VstInt32 index,float value) { switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam3 = value; break; } filt = (float)pow(10.0, -1.6 * fParam2); gain = (float)pow(10.0f, 2.0f * fParam3 - 1.0f); }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float a, b, c, d; float i = fParam1, g = gain, aa, bb; float f = filt, fa = filt1, fb = filt2; --in1; --in2; --out1; --out2; while (--sampleFrames >= 0) { a = *++in1; b = *++in2; aa = (a > 0.0f) ? (float)sqrt(a) : (float)-sqrt(-a); bb = (b > 0.0f) ? (float)sqrt(b) : (float)-sqrt(-b); fa = fa + f * (i * (aa - a) + a - fa); fb = fb + f * (i * (bb - b) + b - fb); c = fa * g; d = fb * g; *++out1 = c; *++out2 = d; } if (fabs(fa) > 1.0e-10) filt1 = fa; else filt1 = 0.0f; if (fabs(fb) > 1.0e-10) filt2 = fb; else filt2 = 0.0f; }
+};
+struct RingMod {
+ float fParam1=.0625f,fParam2=0,fParam3=0,fPhi=0,twoPi=6.2831853f,fdPhi=0,ffb=0,fprev=0,rate;
+ float getSampleRate() const {return rate;}
+ explicit RingMod(float sr):rate(sr){fdPhi=(float)(twoPi*100.0*(fParam2+(160.0*fParam1))/getSampleRate());}
+ void setParameter(VstInt32 index,float value) { switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam3 = value; break; } fdPhi = (float)(twoPi * 100.0 * (fParam2 + (160.0 * fParam1)) / getSampleRate()); ffb = 0.95f * fParam3; }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float a, b, c, d, g; float p, dp, tp = twoPi, fb, fp, fp2; p = fPhi; dp = fdPhi; fb = ffb; fp = fprev; --in1; --in2; --out1; --out2; while (--sampleFrames >= 0) { a = *++in1; b = *++in2; g = (float)sin(p); p = (float)fmod(p + dp, tp); fp = (fb * fp + a) * g; fp2 = (fb * fp + b) * g; c = fp; d = fp2; *++out1 = c; *++out2 = d; } fPhi = p; fprev = fp; }
+};
+struct Envelope {
+ float fParam1=0,fParam2=.25f,fParam3=.40f,fParam4=.5f,env=0,drel=0,att=0,rel=0,out=0;long mode=0;
+ explicit Envelope(float){setParameter(0,0);}
+ void setParameter(VstInt32 index,float value) { switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam3 = value; break; case 3: fParam4 = value; break; } mode = int(fParam1 * 2.9); att = (float)pow(10.f, -0.002f - 4.f * fParam2); rel = 1.f - (float)pow(10.f, -2.f - 3.f * fParam3); out = (float)pow(10.f, 2.f * fParam4 - 1.f); if (mode) out *= 0.5f; else out *= 2.0f; }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float a, b, x; float e = env, at = att, re = rel, dre = drel, db = out; long flat; if (dre > (1.0f - re)) dre = (1.0f - re); flat = (mode == 2) ? 1 : 0; --in1; --in2; --out1; --out2; if (mode) { while (--sampleFrames >= 0) { b = *++in1 + *++in2; x = (b < 0.f) ? -b : b; if (x > e) { e += at * (x - e); dre = 1.0f - re; } else { e *= (re + dre); dre *= 0.9999f; } x = db * b; if (flat) { if (e < 0.01f) x *= 100; else x /= e; } *++out2 = 0.5f * e; *++out1 = x; } } else { while (--sampleFrames >= 0) { a = *++in1; b = *++in2; x = (b < 0.f) ? -b : b; if (x > e) { e += at * (x - e); dre = 1.0f - re; } else { e *= (re + dre); dre *= 0.9999f; } x = db * a * e; *++out1 = x; *++out2 = x; } } if (fabs(e) > 1.0e-10) env = e; else env = 0.0f; if (fabs(dre) > 1.0e-10) drel = dre; else drel = 0.0f; }
+};
+struct Transient {
+ float fParam1=.50f,fParam2=.50f,fParam3=.50f,fParam4=.49f,fParam5=.35f,fParam6=.35f;
+ float dry=0,att1=0,att2=0,rel12=0,att34=0,rel3=0,rel4=0;
+ // Original constructor leaves these uninitialized; reference explicitly assumes zero history.
+ float env1=0,env2=0,env3=0,env4=0,fili=0,filo=0,filx=0,fbuf1=0,fbuf2=0;
+ explicit Transient(float){setParameter(0,.5f);}
+ void setParameter(VstInt32 index,float value) { switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam3 = value; break; case 3: fParam4 = value; break; case 4: fParam5 = value; break; case 5: fParam6 = value; break; } dry = (float)(pow(10.0, (2.0 * fParam3) - 1.0)); if (fParam4 > 0.50) { fili = 0.8f - 1.6f * fParam4; filo = 1.f + fili; filx = 1.f; } else { fili = 0.1f + 1.8f * fParam4; filo = 1.f - fili; filx = 0.f; } if (fParam1 > 0.5) { att1 = (float)pow(10.0, -1.5); att2 = (float)pow(10.0, 1.0 - 5.0 * fParam1); } else { att1 = (float)pow(10.0, -4.0 + 5.0 * fParam1); att2 = (float)pow(10.0, -1.5); } rel12 = 1.f - (float)pow(10.0, -2.0 - 4.0 * fParam5); if (fParam2 > 0.5) { rel3 = 1.f - (float)pow(10.0, -4.5); rel4 = 1.f - (float)pow(10.0, -5.85 + 2.7 * fParam2); } else { rel3 = 1.f - (float)pow(10.0, -3.15 - 2.7 * fParam2); rel4 = 1.f - (float)pow(10.0, -4.5); } att34 = (float)pow(10.0, -4.0 * fParam6); }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float a, b, e, f, g, i; float e1 = env1, e2 = env2, e3 = env3, e4 = env4, y = dry; float a1 = att1, a2 = att2, r12 = rel12, a34 = att34, r3 = rel3, r4 = rel4; float fi = fili, fo = filo, fx = filx, fb1 = fbuf1, fb2 = fbuf2; --in1; --in2; --out1; --out2; while (--sampleFrames >= 0) { a = *++in1; b = *++in2; fb1 = fo * fb1 + fi * a; fb2 = fo * fb2 + fi * b; e = fb1 + fx * a; f = fb2 + fx * b; i = a + b; i = (i > 0) ? i : -i; e1 = (i > e1) ? e1 + a1 * (i - e1) : e1 * r12; e2 = (i > e2) ? e2 + a2 * (i - e2) : e2 * r12; e3 = (i > e3) ? e3 + a34 * (i - e3) : e3 * r3; e4 = (i > e4) ? e4 + a34 * (i - e4) : e4 * r4; g = (e1 - e2 + e3 - e4); *++out1 = y * (a + e * g); *++out2 = y * (b + f * g); } if (e1 < 1.0e-10) { env1 = 0.f; env2 = 0.f; env3 = 0.f; env4 = 0.f; fbuf1 = 0.f; fbuf2 = 0.f; } else { env1 = e1; env2 = e2; env3 = e3; env4 = e4; fbuf1 = fb1; fbuf2 = fb2; } }
+};
+struct Image {
+ float fParam1=.6f,fParam2=.75f,fParam3=.5f,fParam4=.75f,fParam5=.5f,fParam6=.5f,l2l=0,l2r=0,r2l=0,r2r=0;
+ explicit Image(float){setParameter(0,.6f);}
+ void setParameter(VstInt32 index,float value) { float w, k, c, b, g; switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam3 = value; break; case 3: fParam4 = value; break; case 4: fParam5 = value; break; case 5: fParam6 = value; break; } w = 4.f * fParam2 - 2.f; k = 2.f * fParam3; c = 4.f * fParam4 - 2.f; b = 2.f * fParam5; g = (float)pow(10.0, 2.0 * fParam6 - 1.0); switch (int(fParam1 * 3.9)) { case 0: r2l = g * c * (2.f - b); l2l = g * w * (2.f - k); r2r = g * c * b; l2r = -g * w * k; break; case 1: l2l = g * c * (2.f - b); r2l = g * w * (2.f - k); l2r = g * c * b; r2r = -g * w * k; break; case 2: g *= 0.5f; l2l = g * (c * (2.f - b) + w * (2.f - k)); r2l = g * (c * (2.f - b) - w * (2.f - k)); l2r = g * (c * b - w * k); r2r = g * (c * b + w * k); break; case 3: g *= 0.5f; l2l = g * (2.f - b) * (2.f - k); r2l = g * (2.f - b) * k; l2r = -g * b * (2.f - k); r2r = g * b * k; break; } }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float a, b, c, d, ll = l2l, lr = l2r, rl = r2l, rr = r2r; --in1; --in2; --out1; --out2; while (--sampleFrames >= 0) { a = *++in1; b = *++in2; d = rr * b + lr * a; c = ll * a + rl * b; *++out1 = c; *++out2 = d; } }
+};
+struct Limiter {
+ float fParam1=.60f,fParam2=.60f,fParam3=.15f,fParam4=.50f,fParam5=.40f,thresh=0,gain=1,att=0,rel=0,trim=0;
+ explicit Limiter(float){if(fParam5>.5)thresh=(float)pow(10.0,1.0-(2.0*fParam1));else thresh=(float)pow(10.0,(2.0*fParam1)-2.0);trim=(float)(pow(10.0,(2.0*fParam2)-1.0));att=(float)pow(10.0,-0.01-2.0*fParam3);rel=(float)pow(10.0,-2.0-(3.0*fParam4));gain=1.0;}
+ void setParameter(VstInt32 index,float value) { switch (index) { case 0: fParam1 = value; break; case 1: fParam2 = value; break; case 2: fParam4 = value; break; case 3: fParam3 = value; break; case 4: fParam5 = value; break; } if (fParam5 > 0.5) { thresh = (float)pow(10.0, 1.0 - (2.0 * fParam1)); } else { thresh = (float)pow(10.0, (2.0 * fParam1) - 2.0); } trim = (float)(pow(10.0, (2.0 * fParam2) - 1.0)); att = (float)pow(10.0, -2.0 * fParam3); rel = (float)pow(10.0, -2.0 - (3.0 * fParam4)); }
+ void processReplacing(float** inputs,float** outputs,VstInt32 sampleFrames) { float* in1 = inputs[0]; float* in2 = inputs[1]; float* out1 = outputs[0]; float* out2 = outputs[1]; float g, at, re, tr, th, lev, ol, or_; th = thresh; g = gain; at = att; re = rel; tr = trim; --in1; --in2; --out1; --out2; if (fParam5 > 0.5) { while (--sampleFrames >= 0) { ol = *++in1; or_ = *++in2; lev = (float)(1.0 / (1.0 + th * fabs(ol + or_))); if (g > lev) { g = g - at * (g - lev); } else { g = g + re * (lev - g); } *++out1 = (ol * tr * g); *++out2 = (or_ * tr * g); } } else { while (--sampleFrames >= 0) { ol = *++in1; or_ = *++in2; lev = (float)(0.5 * g * fabs(ol + or_)); if (lev > th) { g = g - (at * (lev - th)); } else { g = g + (float)(re * (1.0 - g)); } *++out1 = (ol * tr * g); *++out2 = (or_ * tr * g); } } gain = g; }
+};
+}

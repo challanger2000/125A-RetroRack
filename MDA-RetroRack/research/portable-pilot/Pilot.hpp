@@ -8,7 +8,7 @@
 #include <span>
 #include <algorithm>
 namespace mda_pilot {
-enum class Fx { Overdrive, RingMod, Envelope, Transient };
+enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter };
 struct Kernel {
     Fx fx;
     std::array<float,6> p{};
@@ -21,12 +21,16 @@ struct Kernel {
         case Fx::RingMod:p={.0625f,0,0,0,0,0};break;
         case Fx::Envelope:p={0,.25f,.40f,.50f,0,0};break;
         case Fx::Transient:p={.5f,.5f,.5f,.49f,.35f,.35f};break;
+        case Fx::Image:p={.6f,.75f,.5f,.75f,.5f,.5f};break;
+        case Fx::Limiter:p={.60f,.60f,.50f,.15f,.40f,0};break;
         }
-        reset();
+        update();reset();
+        // Original Limiter constructor uses a slightly different attack coefficient from the setter.
+        if(fx==Fx::Limiter)c[2]=float(std::pow(10.0,-0.01-2.0*p[3]));
     }
-    std::size_t count() const noexcept {switch(fx){case Fx::Overdrive:case Fx::RingMod:return 3;case Fx::Envelope:return 4;case Fx::Transient:return 6;}return 0;}
-    bool prepare(float sr) noexcept {if(!std::isfinite(sr)||sr<44100||sr>96000)return false;rate=sr;reset();return true;}
-    void reset() noexcept {s.fill(0);update();}
+    std::size_t count() const noexcept {switch(fx){case Fx::Overdrive:case Fx::RingMod:return 3;case Fx::Envelope:return 4;case Fx::Transient:case Fx::Image:return 6;case Fx::Limiter:return 5;}return 0;}
+    bool prepare(float sr) noexcept {if(!std::isfinite(sr)||sr<44100||sr>96000)return false;rate=sr;if(fx==Fx::RingMod)update();reset();return true;}
+    void reset() noexcept {s.fill(0);if(fx==Fx::Limiter)s[0]=1.f;}
     bool set(std::size_t index,float val) noexcept {if(index>=p.size()||index>=count()||!std::isfinite(val)||val<0||val>1)return false;p[index]=val;update();return true;}
     void update() noexcept {
         switch(fx){
@@ -44,6 +48,17 @@ struct Kernel {
             // Release pair uses the original coefficient arithmetic.
             release3=1.f-float(std::pow(10.0,p[1]>.5?-4.5:-3.15-2.7*p[1]));
             release4=1.f-float(std::pow(10.0,p[1]>.5?-5.85+2.7*p[1]:-4.5));break;
+        case Fx::Image:{
+            float w=4.f*p[1]-2.f,k=2.f*p[2],d=4.f*p[3]-2.f,b=2.f*p[4],g=float(std::pow(10.0,2.0*p[5]-1.0));
+            switch(int(p[0]*3.9)){
+                case 0:c[2]=g*d*(2.f-b);c[0]=g*w*(2.f-k);c[3]=g*d*b;c[1]=-g*w*k;break;
+                case 1:c[0]=g*d*(2.f-b);c[2]=g*w*(2.f-k);c[1]=g*d*b;c[3]=-g*w*k;break;
+                case 2:g*=.5f;c[0]=g*(d*(2.f-b)+w*(2.f-k));c[2]=g*(d*(2.f-b)-w*(2.f-k));c[1]=g*(d*b-w*k);c[3]=g*(d*b+w*k);break;
+                case 3:g*=.5f;c[0]=g*(2.f-b)*(2.f-k);c[2]=g*(2.f-b)*k;c[1]=-g*b*(2.f-k);c[3]=g*b*k;break;
+            }break;}
+        case Fx::Limiter:
+            c[0]=float(std::pow(10.0,p[4]>.5?1.0-2.0*p[0]:2.0*p[0]-2.0));
+            c[1]=float(std::pow(10.0,2.0*p[1]-1.0));c[2]=float(std::pow(10.0,-2.0*p[3]));c[3]=float(std::pow(10.0,-2.0-3.0*p[2]));break;
         }
     }
     float release3=0,release4=0;
@@ -60,6 +75,11 @@ struct Kernel {
             case Fx::RingMod:{float g=float(std::sin(s[0]));s[0]=float(std::fmod(s[0]+c[0],6.2831853f));s[1]=(c[1]*s[1]+a)*g;x=s[1];y=(c[1]*s[1]+b)*g;break;}
             case Fx::Envelope:{int mode=int(c[0]);float signal=mode?a+b:b;float v=signal<0.f?-signal:signal;if(v>s[0]){s[0]+=c[1]*(v-s[0]);s[1]=1.f-c[2];}else{s[0]*=c[2]+s[1];s[1]*=.9999f;}if(mode){x=c[3]*signal;if(mode==2){if(s[0]<.01f)x*=100;else x/=s[0];}y=.5f*s[0];}else{x=c[3]*a*s[0];y=x;}break;}
             case Fx::Transient:{s[4]=c[2]*s[4]+c[1]*a;s[5]=c[2]*s[5]+c[1]*b;float e=s[4]+c[3]*a,f=s[5]+c[3]*b,j=a+b;j=j>0?j:-j;s[0]=j>s[0]?s[0]+c[4]*(j-s[0]):s[0]*c[6];s[1]=j>s[1]?s[1]+c[5]*(j-s[1]):s[1]*c[6];s[2]=j>s[2]?s[2]+c[7]*(j-s[2]):s[2]*release3;s[3]=j>s[3]?s[3]+c[7]*(j-s[3]):s[3]*release4;float g=s[0]-s[1]+s[2]-s[3];x=c[0]*(a+e*g);y=c[0]*(b+f*g);break;}
+            case Fx::Image:y=c[3]*b+c[1]*a;x=c[0]*a+c[2]*b;break;
+            case Fx::Limiter:{float g=s[0],lev;
+                if(p[4]>.5){lev=float(1.0/(1.0+c[0]*std::fabs(a+b)));if(g>lev)g=g-c[2]*(g-lev);else g=g+c[3]*(lev-g);}
+                else{lev=float(.5*g*std::fabs(a+b));if(lev>c[0])g=g-c[2]*(lev-c[0]);else g=g+float(c[3]*(1.0-g));}
+                s[0]=g;x=a*c[1]*g;y=b*c[1]*g;break;}
             }
             ol[i]=x;or_[i]=y;
         }
