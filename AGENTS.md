@@ -1,3 +1,8 @@
-# 125A RetroRack — development entry
+# 125A RetroRack series — development entry
 
-Read [CURRENT.md](CURRENT.md) first, then current mandatory 125A Engineering instructions. Owner-accepted private Windows x64 VST3 V1.0 handoff (internal 1.0.0): `125A-RetroRack-V1.0-Windows-x64-FINAL.zip`. Exact product source `a7777a6576764a623b351fbd0b1ce37bf29dba24`; main is the authoritative private reference, not an active development branch. All further work must start from that reference on a deliberate version branch. Preserve IDs, state compatibility, original DSP and accepted GUI. Earlier branches/builds are historical. No public release approval or independent FULL AUDIT established; no proprietary assets in public CI or repository. See CURRENT.md for verified scope, provenance and outstanding gates.
+Read 125A-Engineering/START-HERE.md and select the product explicitly. Do not mix source baselines or release states.
+
+- **EMU:** owner-accepted private Windows x64 VST3 V1.0 (internal 1.0.0), `125A-RetroRack-V1.0-Windows-x64-FINAL.zip`, exact product source `a7777a6576764a623b351fbd0b1ce37bf29dba24`. Read [EMU-RetroRack/AGENTS.md](EMU-RetroRack/AGENTS.md) and [EMU-RetroRack/CURRENT.md](EMU-RetroRack/CURRENT.md). The accepted package still bears the old name. No public release approval; never upload private engine/resources.
+- **MDA:** no approved release, binary or product IDs yet. Read [MDA-RetroRack/AGENTS.md](MDA-RetroRack/AGENTS.md). Use a separate product branch, builds, tests, IDs, state namespace and package. No automatic reuse of EMU's fixed-quantum transport or E-MU dependencies.
+
+See [CURRENT.md](CURRENT.md) and [series preparation](docs/SERIES-PREPARATION.md). Stable main remains the accepted reference until a verified change is promoted.

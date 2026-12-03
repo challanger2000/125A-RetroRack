@@ -1,20 +1,20 @@
-name: Asset-free native JUCE shell gate
+name: EMU RetroRack - asset-free Windows client
 on:
   push:
-    branches: ['develop/v0.1.0', 'develop/v0.1.5-automation']
+    branches: ['develop/emu-*']
     paths:
-      - 'src/plugin/**'
-      - 'src/host/**'
-      - 'src/core/**'
-      - 'tests/**'
-      - 'CMakeLists.txt'
+      - 'EMU-RetroRack/src/plugin/**'
+      - 'EMU-RetroRack/src/host/**'
+      - 'EMU-RetroRack/src/core/**'
+      - 'EMU-RetroRack/tests/**'
+      - 'EMU-RetroRack/CMakeLists.txt'
       - '.github/workflows/native-shell.yml'
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: retrorack-shell-${{ github.ref }}
+  group: emu-retrorack-shell-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   native-shell:
@@ -35,7 +35,7 @@ jobs:
       - name: Native core tests
         shell: pwsh
         run: |
-          cmake -S . -B build-core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+          cmake -S EMU-RetroRack -B build-core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { throw 'Core configure failed' }
           cmake --build build-core --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'Core compilation failed' }
@@ -44,7 +44,7 @@ jobs:
       - name: Compile external-engine client and isolated synthetic fixture
         shell: pwsh
         run: |
-          cmake -S src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e -DRETRO_RESET_SHA256=e7b510ae2be07883a6ff7bae920fdceb4f6a983834bc8f0d6f4b2d88af0222ad -DRETRO_ARCHIVE_SHA256=547ea1de9e1ea50201f046d5d6b9d760430fe5b8f178c15e71404a41007c55b1
+          cmake -S EMU-RetroRack/src/plugin -B build-shell -G "Visual Studio 17 2022" -A x64 "-DRETRO_JUCE_DIR=$pwd/deps/JUCE" -DRETRO_EXTERNAL_BACKEND=ON -DRETRO_ENGINE_SHA256=776b1545f08fc0fe12f46371ebcf67cc747df40561e946268151c6f944ef239e -DRETRO_RESET_SHA256=e7b510ae2be07883a6ff7bae920fdceb4f6a983834bc8f0d6f4b2d88af0222ad -DRETRO_ARCHIVE_SHA256=547ea1de9e1ea50201f046d5d6b9d760430fe5b8f178c15e71404a41007c55b1
           if ($LASTEXITCODE -ne 0) { throw 'Client configure failed' }
           cmake --build build-shell --config Release --target RetroRackBridgeFixture RetroRackBridgeSmoke RetroRackGuiSmoke RetroRackShellSmoke RetroRack_VST3 --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'Client compilation failed' }
@@ -146,7 +146,7 @@ jobs:
       - name: Export exact generic source for local private regression
         shell: pwsh
         run: |
-          git archive --format=zip --output=RetroRack-generic-source.zip HEAD
+          git archive --format=zip --output=RetroRack-generic-source.zip HEAD EMU-RetroRack
           if ($LASTEXITCODE -ne 0) { throw 'Source export failed' }
       - uses: actions/upload-artifact@v4
         with:

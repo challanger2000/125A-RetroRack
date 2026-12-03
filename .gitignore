@@ -20,3 +20,15 @@
 /.cache/
 /analysis-local/
 /CMakeUserPresets.json
+
+# Per-product local resources and outputs (never commit)
+**/private/
+**/vendor/
+**/fixtures/private/
+**/build*/
+**/out/
+**/.vs/
+**/.idea/
+**/.cache/
+**/analysis-local/
+**/CMakeUserPresets.json

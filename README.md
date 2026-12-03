@@ -1,20 +1,12 @@
-# 125A RetroRack
+# 125A RetroRack series
 
-**Version 1.0** · Windows x64 · VST3 audio effect rack · 125A Systems
+Independent VST3 products in one repository. No cross-product DSP or runtime dependencies.
 
-RetroRack combines 23 original E-MU effects in a freely arranged, scrollable effect chain.
+| Product | Status | Source |
+| --- | --- | --- |
+| 125A EMU RetroRack | Existing 23-effect E-MU rack; rename pending, accepted private V1.0 preserved | [EMU-RetroRack](EMU-RetroRack/README.md) |
+| 125A MDA RetroRack | Preparation only; not implemented or released | [MDA-RetroRack](MDA-RetroRack/README.md) |
 
-## Features
-- Add effects, reorder by dragging their handles, bypass, collapse or remove individual modules.
-- Original parameter ranges and factory presets where available; previous/next preset navigation and edited-preset indicator.
-- Global Master Mix, chain save/load (.rrchain), project recall and assignable DAW automation.
-- Continuous corner resizing. Original effect processing at 44.1, 48 and 96 kHz; other rates use the reported 64-sample delayed-dry fallback.
+Read [AGENTS.md](AGENTS.md) and [CURRENT.md](CURRENT.md) before development. Each product owns its own source, tests, resources, version, release markers and build outputs. [Shared](Shared/README.md) is reserved for verified, backend-neutral reuse; neither product currently depends on it.
 
-## Installation
-Close the host, extract the package and copy the complete `125A RetroRack.vst3` bundle to `C:\Program Files\Common Files\VST3\`. Scan for VST3 effects in the host. Do not copy just the inner binary or modify the Contents/Resources directory.
-
-The complete package is assembled separately from authorized local resources. Public source builds and CI artifacts contain only the generic client, not the original proprietary engine/resources. This repository does not grant redistribution rights to third-party assets. The complete package must retain the exact engine, reset companion, packed original effects and logo in Resources.
-
-## Development and release
-
-Current V1.0 private package: `125A-RetroRack-V1.0-Windows-x64-FINAL.zip`. See [CURRENT.md](CURRENT.md) for the accepted shutdown correction, exact source/build/package identity and evidence scope. Main is the current private reference; [historical candidate records](docs/HISTORY-V1.0-PRE-SHUTDOWN-ACCEPTANCE.md), [development handoff](docs/DEVELOPMENT-HANDOFF.md) and [research](docs/research) are separate. Internal version 1.0.0. Public redistribution approval and independent full audit remain unverified.
+EMU sources have been relocated unchanged; build with `cmake -S EMU-RetroRack -B build-emu` (portable core) or the separate native Windows workflow. No MDA executable target or automatic MDA workflow exists yet. The public repository and CI must never contain proprietary E-MU assets. This preparation branch is not an accepted release.

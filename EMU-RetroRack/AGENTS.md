@@ -1,0 +1,3 @@
+# 125A RetroRack — development entry
+
+Read [CURRENT.md](CURRENT.md) first, then current mandatory 125A Engineering instructions. Owner-accepted private Windows x64 VST3 V1.0 handoff (internal 1.0.0): `125A-RetroRack-V1.0-Windows-x64-FINAL.zip`. Exact product source `a7777a6576764a623b351fbd0b1ce37bf29dba24`; main is the authoritative private reference, not an active development branch. All further work must start from that reference on a deliberate version branch. Preserve IDs, state compatibility, original DSP and accepted GUI. Earlier branches/builds are historical. No public release approval or independent FULL AUDIT established; no proprietary assets in public CI or repository. See CURRENT.md for verified scope, provenance and outstanding gates.
