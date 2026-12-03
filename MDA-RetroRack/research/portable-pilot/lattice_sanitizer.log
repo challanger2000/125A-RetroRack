@@ -1,0 +1,7 @@
+Frozen impulse cases 50, max abs error 1.44328993e-15
+Modulation 0.0001, relative RMS error 3.97806863e-06
+Modulation 0.001, relative RMS error 3.27134919e-05
+Modulation 0.01, relative RMS error 0.000338553174
+Alternating original peak 2.61270263e+09, lattice peak 0.000207533339
+Zero-input switching checks 1851330, rejected coefficient sets 196670
+PASS

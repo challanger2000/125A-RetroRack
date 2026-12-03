@@ -1,0 +1,6 @@
+Frozen impulse cases: 50; maximum absolute error: 3.11166295e-14; maximum operator norm: 1
+Modulation speed 0.0001: relative RMS error 3.97806863e-06
+Modulation speed 0.001: relative RMS error 3.27134919e-05
+Modulation speed 0.01: relative RMS error 0.000338553174
+Alternating stable poles: original peak 2.61270263e+09, lattice peak 0.000207533339, final lattice state norm 0
+PASS: stationary transfer preserved, switching counterexample suppressed, unstable frozen poles rejected
