@@ -5,3 +5,5 @@ Active development branch `develop/mda-v0.1.0`. No approved release or build. Sc
 [Driven-gain study](research/portable-pilot/REZFILTER-DRIVEN-GAIN.md): identical stationary transfer retains excessive gain near the stability boundary; a verified stationary sinusoidal gain oracle is available. Neither a release policy nor a complete driven-input safety bound has been established. RezFilter remains BLOCKED.
 
 [Conditional resonance projection experiment](research/portable-pilot/REZFILTER-PROJECTION.md): 390870 coefficient-grid cases across three experimental budgets; admitted stationary settings unchanged, others restricted. Arbitrary driven-input counterexample remains; no production budget or safety claim. RezFilter remains BLOCKED.
+
+[Integrated RezFilter research candidate](research/portable-pilot/REZFILTER-INTEGRATION.md): 78 stationary impulse comparisons, 216 partition/timed automation comparisons, sanitizer and negative control executed. All 100 extreme driven automation scenes latch. Full modulated original comparison, recovery and host/realtime qualification outstanding; BLOCKED.

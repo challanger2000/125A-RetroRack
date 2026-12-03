@@ -1,0 +1,5 @@
+Stationary full-control cases=78 max_abs_error=3.33067e-19
+LFO/ENV/trigger partition comparisons=144 active_samples=541332 peak=0.121787
+Timed parameter timeline partition comparisons=72
+Original unstable domain: projected peak=0.004
+Driven automation scenes=100 latched=100; fault/reset/invalid control checks PASS
