@@ -33,3 +33,5 @@ Active development branch `develop/mda-v0.1.0`. No approved release or build. Sc
 [Detune endpoint correction](docs/RACK-DETUNE-ENDPOINT.md): physical ring endpoint wrapped only for otherwise invalid read index; 768 exact oracle blocks, 18 actual endpoint reads, sanitizer and batch-five Release passed. 20 research adapters connected; product qualification outstanding.
 
 [Tracker and Vocoder rack extension](docs/RACK-ADAPTERS-09.md): 22 connected research adapters. 6,912 exact direct and 6,912 recall blocks, sanitizer and detecting negative passed. Detune positive boundary test updated and passed with endpoint oracle. Seven earlier Release suites passed; DubDelay/batch5 reruns not confirmed. 13 adapters remain; original DSP unchanged; product gates open.
+
+[Combo, Leslie, Shepard and Dither rack extension](docs/RACK-ADAPTERS-10.md): 26 connected research adapters. 23,040 exact direct and 23,040 recall blocks; 1,152 rollback and reset probes; sanitizer and detecting negative passed. Dither defined arithmetic preserved, otherwise undefined int32 conversion faults safely. Prior suites not rerun. Nine remaining; product gates open.
