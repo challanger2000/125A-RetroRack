@@ -1,0 +1,6 @@
+ratio=4 unchanged=106439 restricted=23851 max_direct_gain=4 max_q_change=0.967010912786
+ratio=8 unchanged=113151 restricted=17139 max_direct_gain=8 max_q_change=0.912716078726
+ratio=16 unchanged=115781 restricted=14509 max_direct_gain=16 max_q_change=0.88556866158
+Previously unstable fixed coefficient: q=0.0249791558809 driven peak=0.00199999999898 FS
+Sign-aligned bounded input peak=0.00251691215352 FS, FIR prefix L1=2.51691215352
+PASS: stationary projection, not full driven safety
