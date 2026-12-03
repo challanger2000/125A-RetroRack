@@ -1,0 +1,14 @@
+# Third portable pilot: Dynamics, Splitter, SubSynth, Stereo
+
+Pinned upstream original VST2-era source: pluginguru/mda-effects @ 66d0536c142af567bb2fe4f547aa61379faaca00. Research-only extracted setter and replacing routines; constructors replicate defaults, explicit zero initialization of Dynamics history omitted by upstream. Stereo fixed 4800-float buffer replaces owned allocation; initial position, reset contents, 4410 wrap/modulus and arithmetic retained, not redesigned. Splitter retains all three program parameter arrays, but program selection/preset coverage not yet qualified. SubSynth is an audio-input effect, not a VST instrument. Constructor corresponds to zero-state original resume/defaults. Separate original reference has a padded input/output buffer to permit legacy pre-decrement idiom. Generated adapter only changes pointer indexing and input constness, reuses ExtraKernel. Reference and generated implementation have identical arithmetic; this is source-routine comparison not original host binary equivalence.
+
+Local strict C++20 Release (-O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off): 10,656/10,656 exact stereo PCM cases, 8192 frames, 3 rates, 6 block sizes, 4 signals, untouched constructor defaults, 4 single-parameter settings per control and 8 seeded joint vectors. Valid/invalid parameter, zero/malformed block and exact in-place tests within each case. ASan/UBSan result CSV byte-identical (exit 0). Negative mutation substituting left output for right in Stereo: 2,088/2,088 Stereo cases detected, exit 1, all other effects unchanged. Earlier six and four-effect executables rerun, both measured CSVs byte-identical. Total distinct comparisons 30,096 across 14 FX, not a full audit. Local source baseline hashes of six/extra kernels, adapters and test sources verified before work.
+
+Open safety/behavior: original peak Dynamics 45.3696 FS, Splitter 9.15589 FS, SubSynth 1.2635 FS, Stereo 0.698021 FS for the tested finite moderate input fixtures. Dynamics negative ratio denominator may be singular, further targeted stress required; Splitter incremental setter and resume update different fields (pp/ll), explicitly preserve current source behavior here, investigate state restore equivalence before production. Stereo preserves original fixed-length delay and phase-wrap behavior at varying rates; cross-partition equality not established. Prior Loudness extreme peaks remain unresolved. Do not audition extreme fixtures, do not claim readiness based on bit equality. No added limiter. Need original VST3 reference reconciliation, all presets, live automation, reset, real audio, finite/extreme recovery, latency, host lifecycle and RT qualification. 21 FX and actual JUCE integration outstanding. No CI triggered.
+
+Run from this directory:
+```sh
+python3 generate_batch3.py
+g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off compare_batch3.cpp -o compare_batch3
+./compare_batch3
+```

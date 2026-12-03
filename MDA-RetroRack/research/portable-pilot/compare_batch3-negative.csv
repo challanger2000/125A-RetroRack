@@ -1,0 +1,5 @@
+effect,cases,bit_mismatches,max_absolute_error,first_diff_frame,original_peak_fs
+Dynamics,3528,0,0,0,45.3696
+Splitter,2664,0,0,0,9.15589
+SubSynth,2376,0,0,0,1.2635
+Stereo,2088,2088,0.853224,406,0.698021
