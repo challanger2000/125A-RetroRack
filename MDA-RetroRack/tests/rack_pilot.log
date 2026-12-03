@@ -1,0 +1,3 @@
+Six actual DSP kernels, chain permutations: 2160 exact stereo comparisons
+40 live reorder/bypass/in-place blocks, independent same-type state, stale IDs and capacity PASS
+Dry/crossed buffers, invalid block, finite overload and NaN/internal overflow containment PASS
