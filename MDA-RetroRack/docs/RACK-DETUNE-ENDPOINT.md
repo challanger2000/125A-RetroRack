@@ -1,0 +1,7 @@
+# Detune ring-buffer endpoint correction
+
+Parent 3b9466fa119634dd6bae65ef483e4f26e6036f6a. Keep pinned Batch5DSP.hpp unchanged as research evidence. The rack-specific derived Detune corrects only the two first-tap reads when the float read position rounds to exactly physical index 4096: map that otherwise out-of-bounds index to 0. Preserve defined legacy reads within 0..4095, including reads beyond a newly shortened logical ring, as well as interpolation fraction, subsequent masked indices and the original phase trajectory. The adapter now admits exact endpoint 4096; all other existing preflight bounds retained. This changes undefined original behavior, not a claim of exact identity with a loaded original plugin at the invalid endpoint.
+
+Local Release endpoint test executed successfully, as did ASan/UBSan/float-cast-overflow build. 768 bit-pattern-exact comparisons to separately expressed per-sample circular-read oracle, 18 actual endpoint reads, three rates, four settings, buffer size changes during processing. Previous batch-five Release comparison rerun: 13,824 direct and 13,824 recall blocks exact. The previous containment-only test expected a fault for the now-corrected endpoint and must be replaced with a positive regression before full regression qualification. No full audit, realtime or native host claim.
+
+20 research adapters remain connected. Dynamics and RezFilter blocked. 15 outstanding. No CI requested.

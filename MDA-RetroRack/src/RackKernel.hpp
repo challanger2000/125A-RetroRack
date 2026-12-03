@@ -4,6 +4,7 @@
 #include "../research/portable-pilot/Batch3DSP.hpp"
 #include "../research/portable-pilot/RackBatch4DSP.hpp"
 #include "../research/portable-pilot/Batch5DSP.hpp"
+#include "../research/portable-pilot/RackDetuneDSP.hpp"
 #include <memory>
 #include <variant>
 #include <type_traits>
@@ -26,7 +27,7 @@ class RackKernel {
     using MultiBand=batch5_dsp::MultiBand;
     using Ambience=batch5_dsp::Ambience;
     using RePsychoPtr=std::unique_ptr<batch5_dsp::RePsycho>;
-    using DetunePtr=std::unique_ptr<batch5_dsp::Detune>;
+    using DetunePtr=std::unique_ptr<rack_detune_dsp::Detune>;
     template<class T> static constexpr bool owned=std::is_same_v<T,DelayPtr>||std::is_same_v<T,DubDelayPtr>||std::is_same_v<T,RePsychoPtr>||std::is_same_v<T,DetunePtr>;
     std::variant<Pilot,DeEss,RoundPan,Bandisto,Loudness,SubSynth,Stereo,Splitter,DelayPtr,ThruZero,DubDelayPtr,MultiBand,Ambience,RePsychoPtr,DetunePtr> dsp;
     float rate=44100;
@@ -52,7 +53,7 @@ public:
         else if(fx==Fx::MultiBand){dsp.emplace<MultiBand>(rate);p={1.f,.103f,.878f,.54f,0.f,.60f,.45f,.50f,.50f,.22f,.602f,.55f,.40f};}
         else if(fx==Fx::Ambience){dsp.emplace<Ambience>(rate);p={.7f,.7f,.9f,.5f};}
         else if(fx==Fx::RePsycho){dsp.emplace<RePsychoPtr>(std::make_unique<batch5_dsp::RePsycho>(rate));p={1.f,1.f,.5f,.6f,.45f,1.f,.4f};}
-        else if(fx==Fx::Detune){dsp.emplace<DetunePtr>(std::make_unique<batch5_dsp::Detune>(rate));p={.2f,.9f,.5f,.5f};}
+        else if(fx==Fx::Detune){dsp.emplace<DetunePtr>(std::make_unique<rack_detune_dsp::Detune>(rate));p={.2f,.9f,.5f,.5f};}
         else{dsp.emplace<Pilot>(static_cast<mda_pilot::Fx>(fx));const auto& v=std::get<Pilot>(dsp).p;std::copy(v.begin(),v.end(),p.begin());}
     }
     size_t count() const noexcept {
@@ -83,7 +84,7 @@ public:
             else if constexpr(std::is_same_v<T,MultiBand>)return std::isfinite(d.gain1)&&std::isfinite(d.gain2)&&std::isfinite(d.gain3)&&std::isfinite(d.fb1)&&std::isfinite(d.fb2)&&std::isfinite(d.fb3);
             else if constexpr(std::is_same_v<T,Ambience>){if(!std::isfinite(d.fil)||d.pos<0||d.pos>1023)return false;for(auto buf:{d.buf1,d.buf2,d.buf3,d.buf4})for(size_t i=0;i<1024;++i)if(!std::isfinite(buf[i]))return false;return true;}
             else if constexpr(std::is_same_v<T,RePsychoPtr>){if(!std::isfinite(d->gai)||!std::isfinite(d->buf)||!std::isfinite(d->buf2)||d->tim<0||d->tim>22051)return false;for(float v:d->buffer)if(!std::isfinite(v))return false;for(float v:d->buffer2)if(!std::isfinite(v))return false;return true;}
-            else if constexpr(std::is_same_v<T,DetunePtr>){if(!std::isfinite(d->pos1)||!std::isfinite(d->pos2)||d->pos1<0||d->pos1>=4096||d->pos2<0||d->pos2>=4096||d->pos0<0||d->pos0>=4096)return false;for(float v:d->buf)if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,DetunePtr>){if(!std::isfinite(d->pos1)||!std::isfinite(d->pos2)||d->pos1<0||d->pos1>4096||d->pos2<0||d->pos2>4096||d->pos0<0||d->pos0>=4096)return false;for(float v:d->buf)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,ThruZero>){if(!std::isfinite(d.phi)||!std::isfinite(d.fb1)||!std::isfinite(d.fb2)||!std::isfinite(d.deps)||d.bufpos<0||d.bufpos>2047)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;for(float v:d.buffer2)if(!std::isfinite(v))return false;return true;}
             else {if(!std::isfinite(d.phi)||d.bufpos<0||d.bufpos>4410)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;return true;}},dsp);
     }
@@ -92,7 +93,7 @@ public:
         if(l.empty())return true;
         return std::visit([&](auto& d){using T=std::decay_t<decltype(d)>;
             if constexpr(std::is_same_v<T,Pilot>)return d.process(l,r,a,b);
-            else {const float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};if constexpr(std::is_same_v<T,DetunePtr>){float p1=d->pos1,p2=d->pos2,lf=float(d->buflen);for(size_t i=0;i<l.size();++i){p1-=d->dpos1;if(p1<0)p1+=lf;p2-=d->dpos2;if(p2<0)p2+=lf;if(!(p1>=0&&p1<4096&&p2>=0&&p2<4096))return false;}d->processReplacing(in,out,int(l.size()));}else if constexpr(owned<T>)d->processReplacing(in,out,int(l.size()));else d.processReplacing(in,out,int(l.size()));return true;}},dsp);
+            else {const float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};if constexpr(std::is_same_v<T,DetunePtr>){float p1=d->pos1,p2=d->pos2,lf=float(d->buflen);for(size_t i=0;i<l.size();++i){p1-=d->dpos1;if(p1<0)p1+=lf;p2-=d->dpos2;if(p2<0)p2+=lf;if(!(p1>=0&&p1<=4096&&p2>=0&&p2<=4096))return false;}d->processReplacing(in,out,int(l.size()));}else if constexpr(owned<T>)d->processReplacing(in,out,int(l.size()));else d.processReplacing(in,out,int(l.size()));return true;}},dsp);
     }
 };
 }
