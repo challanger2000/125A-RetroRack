@@ -1,0 +1,1 @@
+1200 bit-exact direct blocks; 1200 bit-exact recall blocks; 918 nonzero tail blocks; zero render/reset/prepare allocations; allocation failure rollback PASS

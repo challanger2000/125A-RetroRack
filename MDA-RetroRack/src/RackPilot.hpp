@@ -26,7 +26,7 @@ private:
     float peak=0;
     Slot* find(Id id) noexcept {for(auto& s:slots)if(s&&s->id==id)return &*s;return nullptr;}
     size_t position(Id id) const noexcept {for(size_t i=0;i<used;++i)if(slots[order[i]]->id==id)return i;return used;}
-    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:return true;}return false;}
+    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:return true;}return false;}
     static bool overlap(std::span<float> a,std::span<float> b) noexcept {
         if(a.empty()||b.empty())return false;
         std::less<const float*> less;
@@ -48,7 +48,7 @@ public:
     float lastPeak() const noexcept{return peak;}
     Id add(Fx type) noexcept {
         if(!ready||used==capacity||!valid(type)||next==std::numeric_limits<Id>::max())return 0;
-        for(size_t i=0;i<capacity;++i)if(!slots[i]){slots[i].emplace(Slot{next,false,RackKernel(type)});slots[i]->dsp.prepare(rate);order[used++]=i;return next++;}
+        for(size_t i=0;i<capacity;++i)if(!slots[i]){try{slots[i].emplace(Slot{next,false,RackKernel(type)});}catch(const std::bad_alloc&){return 0;}slots[i]->dsp.prepare(rate);order[used++]=i;return next++;}
         return 0;
     }
     bool remove(Id id) noexcept {
@@ -70,18 +70,17 @@ public:
     // Fresh runtime IDs invalidate commands addressed to the previous graph.
     bool restore(const RackState& state) noexcept {
         if(!ready||state.version!=1||state.count>capacity||state.count>std::numeric_limits<Id>::max()-next)return false;
+        // Stage the replacement graph, including all delay allocations, before commit.
+        Rack candidate;candidate.prepare(rate);candidate.next=next;
         for(size_t j=0;j<state.count;++j){
-            const auto& s=state.slots[j];if(!valid(s.type))return false;
-            const RackKernel d(s.type);
+            const auto& s=state.slots[j];const auto id=candidate.add(s.type);if(!id)return false;
+            auto* slot=candidate.find(id);const auto& d=slot->dsp;
             for(size_t k=0;k<s.values.size();++k){const auto v=s.values[k];
                 if(!std::isfinite(v)||v<0||v>1||((!s.edited||k>=d.count())&&v!=d.p[k]))return false;}
-        }
-        for(auto& s:slots)s.reset();
-        used=0;
-        for(size_t j=0;j<state.count;++j){const auto& s=state.slots[j];const auto id=add(s.type);auto* slot=find(id);
             slot->bypass=s.bypass;
-            if(s.edited)for(size_t k=0;k<slot->dsp.count();++k)set(id,k,s.values[k]);
+            if(s.edited)for(size_t k=0;k<d.count();++k)if(!candidate.set(id,k,s.values[k]))return false;
         }
+        slots.swap(candidate.slots);order=candidate.order;used=candidate.used;next=candidate.next;
         failed=false;peak=0;return true;
     }
     Render render(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b) noexcept {
