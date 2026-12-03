@@ -1,5 +1,5 @@
 #pragma once
-#include "../research/portable-pilot/Pilot.hpp"
+#include "RackKernel.hpp"
 #include <array>
 #include <cstdint>
 #include <limits>
@@ -7,7 +7,6 @@
 #include <functional>
 // Exclusive-owner research rack. No host adapter or concurrent edits.
 namespace mda_rack {
-using mda_pilot::Fx;
 using Id=std::uint64_t;
 enum class Render { ok, invalidBlock, numericalFault };
 struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,6> values{}; bool edited=false; };
@@ -16,7 +15,7 @@ class Rack {
 public:
     static constexpr size_t capacity=32,maxFrames=8192;
 private:
-    struct Slot { Id id; bool bypass=false; mda_pilot::Kernel dsp; bool edited=false; };
+    struct Slot { Id id; bool bypass=false; RackKernel dsp; bool edited=false; };
     std::array<std::optional<Slot>,capacity> slots{};
     std::array<size_t,capacity> order{};
     std::array<float,maxFrames> left{},right{};
@@ -27,7 +26,7 @@ private:
     float peak=0;
     Slot* find(Id id) noexcept {for(auto& s:slots)if(s&&s->id==id)return &*s;return nullptr;}
     size_t position(Id id) const noexcept {for(size_t i=0;i<used;++i)if(slots[order[i]]->id==id)return i;return used;}
-    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:return true;}return false;}
+    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:return true;}return false;}
     static bool overlap(std::span<float> a,std::span<float> b) noexcept {
         if(a.empty()||b.empty())return false;
         std::less<const float*> less;
@@ -49,7 +48,7 @@ public:
     float lastPeak() const noexcept{return peak;}
     Id add(Fx type) noexcept {
         if(!ready||used==capacity||!valid(type)||next==std::numeric_limits<Id>::max())return 0;
-        for(size_t i=0;i<capacity;++i)if(!slots[i]){slots[i].emplace(Slot{next,false,mda_pilot::Kernel(type)});slots[i]->dsp.prepare(rate);order[used++]=i;return next++;}
+        for(size_t i=0;i<capacity;++i)if(!slots[i]){slots[i].emplace(Slot{next,false,RackKernel(type)});slots[i]->dsp.prepare(rate);order[used++]=i;return next++;}
         return 0;
     }
     bool remove(Id id) noexcept {
@@ -73,7 +72,7 @@ public:
         if(!ready||state.version!=1||state.count>capacity||state.count>std::numeric_limits<Id>::max()-next)return false;
         for(size_t j=0;j<state.count;++j){
             const auto& s=state.slots[j];if(!valid(s.type))return false;
-            const mda_pilot::Kernel d(s.type);
+            const RackKernel d(s.type);
             for(size_t k=0;k<s.values.size();++k){const auto v=s.values[k];
                 if(!std::isfinite(v)||v<0||v>1||((!s.edited||k>=d.count())&&v!=d.p[k]))return false;}
         }
@@ -95,7 +94,7 @@ public:
         for(size_t j=0;j<used;++j){auto& s=*slots[order[j]];if(s.bypass)continue;
             if(!s.dsp.process(x,y,x,y))return fault(a,b);
             for(size_t k=0;k<n;++k)if(!std::isfinite(x[k])||!std::isfinite(y[k]))return fault(a,b);
-            for(float v:s.dsp.s)if(!std::isfinite(v))return fault(a,b);
+            if(!s.dsp.finite())return fault(a,b);
         }
         for(size_t k=0;k<n;++k)peak=std::max({peak,std::abs(x[k]),std::abs(y[k])});
         std::copy(x.begin(),x.end(),a.begin());std::copy(y.begin(),y.end(),b.begin());return Render::ok;

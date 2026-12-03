@@ -15,14 +15,14 @@ int main(){
   std::array<int,6> perm{0,1,2,3,4,5};
   do{Rack rack;check(rack.prepare(sr));std::array<Id,6> ids{};for(size_t j=0;j<6;++j)ids[j]=rack.add(types[j]);
    x=l;y=r;
-   for(size_t j=0;j<6;++j){auto k=perm[j];check(rack.move(ids[k],j));mda_pilot::Kernel ref(types[k]);check(ref.prepare(sr));check(rack.set(ids[k],0,.65f)&&ref.set(0,.65f));check(ref.process(x,y,x,y));}
+   for(size_t j=0;j<6;++j){auto k=perm[j];check(rack.move(ids[k],j));mda_pilot::Kernel ref(static_cast<mda_pilot::Fx>(types[k]));check(ref.prepare(sr));check(rack.set(ids[k],0,.65f)&&ref.set(0,.65f));check(ref.process(x,y,x,y));}
    for(size_t j=0;j<6;++j)check(rack.at(j)==ids[perm[j]]);
    check(rack.render(l,r,a,b)==Render::ok&&a==x&&b==y);++cases;
   }while(std::next_permutation(perm.begin(),perm.end()));
  }
  std::cout<<"Six actual DSP kernels, chain permutations: "<<cases<<" exact stereo comparisons\n";
  Rack rack;check(rack.prepare(48000));auto id=rack.add(Fx::RingMod),id2=rack.add(Fx::RingMod);check(id&&id2&&id!=id2);
- mda_pilot::Kernel u(Fx::RingMod),v(Fx::RingMod);check(u.prepare(48000)&&v.prepare(48000));
+ mda_pilot::Kernel u(mda_pilot::Fx::RingMod),v(mda_pilot::Fx::RingMod);check(u.prepare(48000)&&v.prepare(48000));
  check(rack.set(id,0,.2f)&&u.set(0,.2f));check(rack.set(id2,0,.7f)&&v.set(0,.7f));
  for(int block=0;block<40;++block){bool swapped=block%3==0,skip=block%5==0;check(rack.move(id,swapped?1:0)&&rack.bypass(id2,skip));x=l;y=r;
   if(swapped&&!skip){check(v.process(x,y,x,y));}check(u.process(x,y,x,y));if(!swapped&&!skip){check(v.process(x,y,x,y));}
