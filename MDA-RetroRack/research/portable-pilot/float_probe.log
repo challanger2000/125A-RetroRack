@@ -1,0 +1,6 @@
+normalized controls 0.658280551, 0.875595033, 0.978774726
+peak=0.000238565481 first_nonfinite=0 end=-8.40779079e-45
+peak=0.000500000024 first_nonfinite=0 end=0
+peak=2.61271347e+09 first_nonfinite=0 end=-2.61271347e+09
+peak=1.8276889e+38 first_nonfinite=88 end=-inf
+PASS: mapped original float recurrence reproduces static and switching instability

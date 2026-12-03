@@ -1,0 +1,14 @@
+q,critical_i,fmax_at_normalized_res,max_pole_radius_at_fmax
+0.496175361,1.141961093,1.020000000,0.249497920
+0.653156416,1.118378612,1.065000000,0.628518864
+0.804129872,1.102377135,1.140000000,1.301868539
+0.908141607,1.093752726,1.215000000,2.102025726
+0.990000000,1.087960246,1.290000000,3.067284172
+Jury versus independent eigenvalue calculation: 131199 points agree
+Frozen radii i=.5: 0.967890748, i=1: 0.000000000
+Alternating pair radius: 1.014750000
+Zero-input state norm after 100 samples at i=0.5: 1.10956428e-06
+Zero-input state norm after 100 samples at i=1.0: 0
+Zero-input state norm after 100 samples at i=1.287: 3.94389059e+43
+Zero-input state norm after 4000 alternating samples: 276915742
+PASS: frozen instability and stable-matrix switching counterexample reproduced
