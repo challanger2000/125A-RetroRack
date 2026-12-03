@@ -8,11 +8,13 @@
 #include "../research/portable-pilot/Batch6DSP.hpp"
 #include "../research/portable-pilot/Batch7DSP.hpp"
 #include "../research/portable-pilot/RackDitherDSP.hpp"
+#include "../research/portable-pilot/Batch8DSP.hpp"
+#include "../research/portable-pilot/TestToneDSP.hpp"
 #include <memory>
 #include <variant>
 #include <type_traits>
 namespace mda_rack {
-enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune, Tracker, Vocoder, Combo, Leslie, Shepard, Dither };
+enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune, Tracker, Vocoder, Combo, Leslie, Shepard, Dither, VocInput, TalkBox, TestTone };
 class RackKernel {
     using Pilot=mda_pilot::Kernel;
     using DeEss=extra_dsp::DeEss;
@@ -37,13 +39,19 @@ class RackKernel {
     using Leslie=batch7_dsp::Leslie;
     using Shepard=batch7_dsp::Shepard;
     using Dither=rack_dither_dsp::Dither;
-    template<class T> static constexpr bool owned=std::is_same_v<T,DelayPtr>||std::is_same_v<T,DubDelayPtr>||std::is_same_v<T,RePsychoPtr>||std::is_same_v<T,DetunePtr>;
-    std::variant<Pilot,DeEss,RoundPan,Bandisto,Loudness,SubSynth,Stereo,Splitter,DelayPtr,ThruZero,DubDelayPtr,MultiBand,Ambience,RePsychoPtr,DetunePtr,Tracker,Vocoder,Combo,Leslie,Shepard,Dither> dsp;
+    using VocInput=batch8_dsp::VocInput;
+    using TalkBoxPtr=std::unique_ptr<batch8_dsp::TalkBox>;
+    using TestTone=tone_dsp::TestTone;
+    template<class T> static constexpr bool owned=std::is_same_v<T,DelayPtr>||std::is_same_v<T,DubDelayPtr>||std::is_same_v<T,RePsychoPtr>||std::is_same_v<T,DetunePtr>||std::is_same_v<T,TalkBoxPtr>;
+    std::variant<Pilot,DeEss,RoundPan,Bandisto,Loudness,SubSynth,Stereo,Splitter,DelayPtr,ThruZero,DubDelayPtr,MultiBand,Ambience,RePsychoPtr,DetunePtr,Tracker,Vocoder,Combo,Leslie,Shepard,Dither,VocInput,TalkBoxPtr,TestTone> dsp;
     float rate=44100;
     bool edited=false;
+    float coldPitch=-1.f;
     void rebuildExtra() noexcept {
-        if(fx==Fx::DeEss)dsp.emplace<DeEss>(rate);else if(fx==Fx::RoundPan)dsp.emplace<RoundPan>(rate);else if(fx==Fx::Bandisto)dsp.emplace<Bandisto>(rate);else if(fx==Fx::Loudness)dsp.emplace<Loudness>(rate);else if(fx==Fx::SubSynth)dsp.emplace<SubSynth>(rate);else if(fx==Fx::Stereo)dsp.emplace<Stereo>(rate);else if(fx==Fx::Splitter)dsp.emplace<Splitter>(rate);else if(fx==Fx::ThruZero)dsp.emplace<ThruZero>(rate);else if(fx==Fx::MultiBand)dsp.emplace<MultiBand>(rate);else if(fx==Fx::Ambience)dsp.emplace<Ambience>(rate);else if(fx==Fx::Tracker)dsp.emplace<Tracker>(rate);else if(fx==Fx::Vocoder)dsp.emplace<Vocoder>(rate);else if(fx==Fx::Combo)dsp.emplace<Combo>(rate);else if(fx==Fx::Leslie)dsp.emplace<Leslie>(rate);else if(fx==Fx::Shepard)dsp.emplace<Shepard>(rate);else if(fx==Fx::Dither)dsp.emplace<Dither>(rate);else std::visit([&](auto& ptr){using T=std::decay_t<decltype(ptr)>;if constexpr(owned<T>){auto* d=ptr.get();std::destroy_at(d);std::construct_at(d,rate);}},dsp);
+        const float seed=coldPitch;
+        if(fx==Fx::DeEss)dsp.emplace<DeEss>(rate);else if(fx==Fx::RoundPan)dsp.emplace<RoundPan>(rate);else if(fx==Fx::Bandisto)dsp.emplace<Bandisto>(rate);else if(fx==Fx::Loudness)dsp.emplace<Loudness>(rate);else if(fx==Fx::SubSynth)dsp.emplace<SubSynth>(rate);else if(fx==Fx::Stereo)dsp.emplace<Stereo>(rate);else if(fx==Fx::Splitter)dsp.emplace<Splitter>(rate);else if(fx==Fx::ThruZero)dsp.emplace<ThruZero>(rate);else if(fx==Fx::MultiBand)dsp.emplace<MultiBand>(rate);else if(fx==Fx::Ambience)dsp.emplace<Ambience>(rate);else if(fx==Fx::Tracker)dsp.emplace<Tracker>(rate);else if(fx==Fx::Vocoder)dsp.emplace<Vocoder>(rate);else if(fx==Fx::Combo)dsp.emplace<Combo>(rate);else if(fx==Fx::Leslie)dsp.emplace<Leslie>(rate);else if(fx==Fx::Shepard)dsp.emplace<Shepard>(rate);else if(fx==Fx::Dither)dsp.emplace<Dither>(rate);else if(fx==Fx::VocInput)dsp.emplace<VocInput>(rate);else if(fx==Fx::TestTone)dsp.emplace<TestTone>(rate);else std::visit([&](auto& ptr){using T=std::decay_t<decltype(ptr)>;if constexpr(owned<T>){auto* d=ptr.get();std::destroy_at(d);std::construct_at(d,rate);}},dsp);
         if(edited)for(size_t k=0;k<count();++k)set(k,p[k]);
+        if(fx==Fx::VocInput)applySeed(seed);
     }
 public:
     Fx fx;
@@ -69,16 +77,29 @@ public:
         else if(fx==Fx::Leslie){dsp.emplace<Leslie>(rate);p={.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f};}
         else if(fx==Fx::Shepard){dsp.emplace<Shepard>(rate);p={.2f,.7f,.5f};}
         else if(fx==Fx::Dither){dsp.emplace<Dither>(rate);p={.5f,.88f,.5f,.5f,0.f};}
+        else if(fx==Fx::VocInput){dsp.emplace<VocInput>(rate);p={.25f,.5f,.2f,.5f,.35f};}
+        else if(fx==Fx::TalkBox){dsp.emplace<TalkBoxPtr>(std::make_unique<batch8_dsp::TalkBox>(rate));p={.5f,0.f,0.f,1.f};}
+        else if(fx==Fx::TestTone){dsp.emplace<TestTone>(rate);p={.47f,.71f,.5f,.57f,.5f,.3f,0.f,1.f};}
         else{dsp.emplace<Pilot>(static_cast<mda_pilot::Fx>(fx));const auto& v=std::get<Pilot>(dsp).p;std::copy(v.begin(),v.end(),p.begin());}
     }
     size_t count() const noexcept {
         if(auto* d=std::get_if<Pilot>(&dsp))return d->count();
-        switch(fx){case Fx::Bandisto:return 10;case Fx::RoundPan:return 2;case Fx::SubSynth:return 6;case Fx::Stereo:return 5;case Fx::Splitter:return 7;case Fx::Delay:return 6;case Fx::ThruZero:return 5;case Fx::DubDelay:return 7;case Fx::MultiBand:return 13;case Fx::Ambience:case Fx::Detune:return 4;case Fx::RePsycho:return 7;case Fx::Tracker:case Fx::Vocoder:return 8;case Fx::Combo:return 7;case Fx::Leslie:return 9;case Fx::Dither:return 5;default:return 3;}
+        switch(fx){case Fx::Bandisto:return 10;case Fx::RoundPan:return 2;case Fx::SubSynth:return 6;case Fx::Stereo:return 5;case Fx::Splitter:return 7;case Fx::Delay:return 6;case Fx::ThruZero:return 5;case Fx::DubDelay:return 7;case Fx::MultiBand:return 13;case Fx::Ambience:case Fx::Detune:return 4;case Fx::RePsycho:return 7;case Fx::Tracker:case Fx::Vocoder:return 8;case Fx::Combo:return 7;case Fx::Leslie:return 9;case Fx::Dither:case Fx::VocInput:return 5;case Fx::TalkBox:return 4;case Fx::TestTone:return 8;default:return 3;}
     }
     bool set(size_t index,float val) noexcept {
         if(index>=p.size()||index>=count()||!std::isfinite(val)||val<0||val>1)return false;
         std::visit([&](auto& d){using T=std::decay_t<decltype(d)>;if constexpr(std::is_same_v<T,Pilot>)d.set(index,val);else if constexpr(owned<T>)d->setParameter(int(index),val);else d.setParameter(int(index),val);},dsp);
-        p[index]=val;edited=true;return true;
+        p[index]=val;edited=true;if(auto* v=std::get_if<VocInput>(&dsp);v&&v->track==0)coldPitch=p[1];return true;
+    }
+    float configurationSeed() const noexcept {return coldPitch;}
+    // Configuration-only seed: last fixed-pitch setter, not tracked live DSP history.
+    bool applySeed(float seed) noexcept {
+        if(fx!=Fx::VocInput)return seed==-1.f;
+        if(!std::isfinite(seed)||(seed!=-1.f&&(seed<0||seed>1)))return false;
+        auto& v=std::get<VocInput>(dsp);if(!edited&&seed!=-1.f)return false;
+        if(edited&&v.track==0&&seed!=p[1])return false;
+        if(v.track!=0){if(seed<0)v.pstep=0;else{VocInput fixed(rate);fixed.setParameter(1,seed);v.pstep=fixed.pstep;}}
+        coldPitch=seed;return true;
     }
     bool prepare(float sr) noexcept {
         if(!std::isfinite(sr)||sr<44100||sr>96000)return false;
@@ -107,6 +128,9 @@ public:
             else if constexpr(std::is_same_v<T,Leslie>){for(float v:{d.fbuf1,d.fbuf2,d.hspd,d.lspd,d.hphi,d.lphi,d.chp,d.dchp,d.clp,d.dclp,d.shp,d.dshp,d.slp,d.dslp})if(!std::isfinite(v))return false;if(d.hpos<0||d.hpos>200)return false;for(float v:d.hbuf)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,Shepard>)return std::isfinite(d.pos)&&std::isfinite(d.rate)&&d.pos>=0&&d.pos<=511&&d.rate>0&&d.rate<=2;
             else if constexpr(std::is_same_v<T,Dither>)return std::isfinite(d.sh1)&&std::isfinite(d.sh2)&&std::isfinite(d.sh3)&&std::isfinite(d.sh4);
+            else if constexpr(std::is_same_v<T,VocInput>){for(float v:{d.pstep,d.sawbuf,d.lenv,d.henv,d.lbuf0,d.lbuf1,d.lbuf2,d.lbuf3})if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,TalkBoxPtr>){if(d->N<1||d->N>1600||d->O<0||d->O>=50||d->pos<0||d->pos>=d->N||d->K<0||d->K>1)return false;for(float v:{d->emphasis,d->FX,d->d0,d->d1,d->d2,d->d3,d->d4,d->u0,d->u1,d->u2,d->u3,d->u4})if(!std::isfinite(v))return false;for(auto buf:{d->car0,d->car1,d->buf0,d->buf1})for(size_t i=0;i<1600;++i)if(!std::isfinite(buf[i]))return false;return true;}
+            else if constexpr(std::is_same_v<T,TestTone>){for(float v:{d.zz0,d.zz1,d.zz2,d.zz3,d.zz4,d.zz5,d.phi,d.dphi,d.sw,d.swd,d.swx,d.left,d.right})if(!std::isfinite(v))return false;return d.swt>=0;}
             else {if(!std::isfinite(d.phi)||d.bufpos<0||d.bufpos>4410)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;return true;}},dsp);
     }
     bool process(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b) noexcept {

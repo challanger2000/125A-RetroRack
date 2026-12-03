@@ -35,3 +35,5 @@ Active development branch `develop/mda-v0.1.0`. No approved release or build. Sc
 [Tracker and Vocoder rack extension](docs/RACK-ADAPTERS-09.md): 22 connected research adapters. 6,912 exact direct and 6,912 recall blocks, sanitizer and detecting negative passed. Detune positive boundary test updated and passed with endpoint oracle. Seven earlier Release suites passed; DubDelay/batch5 reruns not confirmed. 13 adapters remain; original DSP unchanged; product gates open.
 
 [Combo, Leslie, Shepard and Dither rack extension](docs/RACK-ADAPTERS-10.md): 26 connected research adapters. 23,040 exact direct and 23,040 recall blocks; 1,152 rollback and reset probes; sanitizer and detecting negative passed. Dither defined arithmetic preserved, otherwise undefined int32 conversion faults safely. Prior suites not rerun. Nine remaining; product gates open.
+
+[VocInput, TalkBox and TestTone rack extension](docs/RACK-ADAPTERS-11.md): 29 connected research adapters. 6,912 exact direct and 6,912 recall blocks, 13,248 long-mode generator blocks, new configuration-only pitch seed, sanitizer and detecting negative passed. Prior suites not rerun. Six remain; product gates open.

@@ -9,7 +9,7 @@
 namespace mda_rack {
 using Id=std::uint64_t;
 enum class Render { ok, invalidBlock, numericalFault };
-struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,13> values{}; bool edited=false; };
+struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,13> values{}; bool edited=false; float seed=-1.f; };
 struct RackState { std::uint32_t version=1; size_t count=0; std::array<SlotState,32> slots{}; };
 class Rack {
 public:
@@ -26,7 +26,7 @@ private:
     float peak=0;
     Slot* find(Id id) noexcept {for(auto& s:slots)if(s&&s->id==id)return &*s;return nullptr;}
     size_t position(Id id) const noexcept {for(size_t i=0;i<used;++i)if(slots[order[i]]->id==id)return i;return used;}
-    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:case Fx::MultiBand:case Fx::Ambience:case Fx::RePsycho:case Fx::Detune:case Fx::Tracker:case Fx::Vocoder:case Fx::Combo:case Fx::Leslie:case Fx::Shepard:case Fx::Dither:return true;}return false;}
+    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:case Fx::MultiBand:case Fx::Ambience:case Fx::RePsycho:case Fx::Detune:case Fx::Tracker:case Fx::Vocoder:case Fx::Combo:case Fx::Leslie:case Fx::Shepard:case Fx::Dither:case Fx::VocInput:case Fx::TalkBox:case Fx::TestTone:return true;}return false;}
     static bool overlap(std::span<float> a,std::span<float> b) noexcept {
         if(a.empty()||b.empty())return false;
         std::less<const float*> less;
@@ -63,7 +63,7 @@ public:
     bool bypass(Id id,bool value) noexcept {auto* s=find(id);if(!s)return false;s->bypass=value;return true;}
     RackState snapshot() const noexcept {
         RackState state;state.count=used;
-        for(size_t j=0;j<used;++j){const auto& s=*slots[order[j]];state.slots[j]={s.dsp.fx,s.bypass,s.dsp.p,s.edited};}
+        for(size_t j=0;j<used;++j){const auto& s=*slots[order[j]];state.slots[j]={s.dsp.fx,s.bypass,s.dsp.p,s.edited,s.dsp.configurationSeed()};}
         return state;
     }
     // Exclusive restore; validate all data before changing live state. DSP history is reset.
@@ -79,6 +79,7 @@ public:
                 if(!std::isfinite(v)||v<0||v>1||((!s.edited||k>=d.count())&&v!=d.p[k]))return false;}
             slot->bypass=s.bypass;
             if(s.edited)for(size_t k=0;k<d.count();++k)if(!candidate.set(id,k,s.values[k]))return false;
+            if(!slot->dsp.applySeed(s.seed))return false;
         }
         slots.swap(candidate.slots);order=candidate.order;used=candidate.used;next=candidate.next;
         failed=false;peak=0;return true;
