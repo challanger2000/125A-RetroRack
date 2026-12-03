@@ -1,0 +1,4 @@
+effect,cases,mismatches,first_diff_frame,reference_peak_fs,nonfinite_reference_cases
+VocInput,2088,0,0,0.968113,0
+TalkBox,1800,0,0,6.46436,0
+RezFilter,3528,3,262,inf,3
