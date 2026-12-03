@@ -26,7 +26,7 @@ private:
     float peak=0;
     Slot* find(Id id) noexcept {for(auto& s:slots)if(s&&s->id==id)return &*s;return nullptr;}
     size_t position(Id id) const noexcept {for(size_t i=0;i<used;++i)if(slots[order[i]]->id==id)return i;return used;}
-    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:case Fx::MultiBand:case Fx::Ambience:case Fx::RePsycho:case Fx::Detune:case Fx::Tracker:case Fx::Vocoder:case Fx::Combo:case Fx::Leslie:case Fx::Shepard:case Fx::Dither:case Fx::VocInput:case Fx::TalkBox:case Fx::TestTone:return true;}return false;}
+    static bool valid(Fx type) noexcept {switch(type){case Fx::Overdrive:case Fx::RingMod:case Fx::Envelope:case Fx::Transient:case Fx::Image:case Fx::Limiter:case Fx::DeEss:case Fx::RoundPan:case Fx::Bandisto:case Fx::Loudness:case Fx::SubSynth:case Fx::Stereo:case Fx::Splitter:case Fx::Delay:case Fx::ThruZero:case Fx::DubDelay:case Fx::MultiBand:case Fx::Ambience:case Fx::RePsycho:case Fx::Detune:case Fx::Tracker:case Fx::Vocoder:case Fx::Combo:case Fx::Leslie:case Fx::Shepard:case Fx::Dither:case Fx::VocInput:case Fx::TalkBox:case Fx::TestTone:case Fx::Degrade:return true;}return false;}
     static bool overlap(std::span<float> a,std::span<float> b) noexcept {
         if(a.empty()||b.empty())return false;
         std::less<const float*> less;

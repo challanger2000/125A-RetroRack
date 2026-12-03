@@ -37,3 +37,5 @@ Active development branch `develop/mda-v0.1.0`. No approved release or build. Sc
 [Combo, Leslie, Shepard and Dither rack extension](docs/RACK-ADAPTERS-10.md): 26 connected research adapters. 23,040 exact direct and 23,040 recall blocks; 1,152 rollback and reset probes; sanitizer and detecting negative passed. Dither defined arithmetic preserved, otherwise undefined int32 conversion faults safely. Prior suites not rerun. Nine remaining; product gates open.
 
 [VocInput, TalkBox and TestTone rack extension](docs/RACK-ADAPTERS-11.md): 29 connected research adapters. 6,912 exact direct and 6,912 recall blocks, 13,248 long-mode generator blocks, new configuration-only pitch seed, sanitizer and detecting negative passed. Prior suites not rerun. Six remain; product gates open.
+
+[Degrade rack extension](docs/RACK-ADAPTERS-12.md): 30 connected research adapters. 11,520 bit-exact original-routine and 11,520 recall blocks, eight fault/latch/reset probes, sanitizer and detecting negative passed. Guard only before undefined int conversion; pinned source unchanged. Previous suites not rerun. Five remaining; product gates open.

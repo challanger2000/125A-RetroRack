@@ -1,0 +1,2 @@
+tests/../src/../research/portable-pilot/RackDegradeDSP.hpp:17:442: runtime error: -1.6384e+11 is outside the range of representable values of type 'int'
+exit 1
