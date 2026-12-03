@@ -5,11 +5,12 @@
 #include "../research/portable-pilot/RackBatch4DSP.hpp"
 #include "../research/portable-pilot/Batch5DSP.hpp"
 #include "../research/portable-pilot/RackDetuneDSP.hpp"
+#include "../research/portable-pilot/Batch6DSP.hpp"
 #include <memory>
 #include <variant>
 #include <type_traits>
 namespace mda_rack {
-enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune };
+enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune, Tracker, Vocoder };
 class RackKernel {
     using Pilot=mda_pilot::Kernel;
     using DeEss=extra_dsp::DeEss;
@@ -28,12 +29,14 @@ class RackKernel {
     using Ambience=batch5_dsp::Ambience;
     using RePsychoPtr=std::unique_ptr<batch5_dsp::RePsycho>;
     using DetunePtr=std::unique_ptr<rack_detune_dsp::Detune>;
+    using Tracker=batch6_dsp::Tracker;
+    using Vocoder=batch6_dsp::Vocoder;
     template<class T> static constexpr bool owned=std::is_same_v<T,DelayPtr>||std::is_same_v<T,DubDelayPtr>||std::is_same_v<T,RePsychoPtr>||std::is_same_v<T,DetunePtr>;
-    std::variant<Pilot,DeEss,RoundPan,Bandisto,Loudness,SubSynth,Stereo,Splitter,DelayPtr,ThruZero,DubDelayPtr,MultiBand,Ambience,RePsychoPtr,DetunePtr> dsp;
+    std::variant<Pilot,DeEss,RoundPan,Bandisto,Loudness,SubSynth,Stereo,Splitter,DelayPtr,ThruZero,DubDelayPtr,MultiBand,Ambience,RePsychoPtr,DetunePtr,Tracker,Vocoder> dsp;
     float rate=44100;
     bool edited=false;
     void rebuildExtra() noexcept {
-        if(fx==Fx::DeEss)dsp.emplace<DeEss>(rate);else if(fx==Fx::RoundPan)dsp.emplace<RoundPan>(rate);else if(fx==Fx::Bandisto)dsp.emplace<Bandisto>(rate);else if(fx==Fx::Loudness)dsp.emplace<Loudness>(rate);else if(fx==Fx::SubSynth)dsp.emplace<SubSynth>(rate);else if(fx==Fx::Stereo)dsp.emplace<Stereo>(rate);else if(fx==Fx::Splitter)dsp.emplace<Splitter>(rate);else if(fx==Fx::ThruZero)dsp.emplace<ThruZero>(rate);else if(fx==Fx::MultiBand)dsp.emplace<MultiBand>(rate);else if(fx==Fx::Ambience)dsp.emplace<Ambience>(rate);else std::visit([&](auto& ptr){using T=std::decay_t<decltype(ptr)>;if constexpr(owned<T>){auto* d=ptr.get();std::destroy_at(d);std::construct_at(d,rate);}},dsp);
+        if(fx==Fx::DeEss)dsp.emplace<DeEss>(rate);else if(fx==Fx::RoundPan)dsp.emplace<RoundPan>(rate);else if(fx==Fx::Bandisto)dsp.emplace<Bandisto>(rate);else if(fx==Fx::Loudness)dsp.emplace<Loudness>(rate);else if(fx==Fx::SubSynth)dsp.emplace<SubSynth>(rate);else if(fx==Fx::Stereo)dsp.emplace<Stereo>(rate);else if(fx==Fx::Splitter)dsp.emplace<Splitter>(rate);else if(fx==Fx::ThruZero)dsp.emplace<ThruZero>(rate);else if(fx==Fx::MultiBand)dsp.emplace<MultiBand>(rate);else if(fx==Fx::Ambience)dsp.emplace<Ambience>(rate);else if(fx==Fx::Tracker)dsp.emplace<Tracker>(rate);else if(fx==Fx::Vocoder)dsp.emplace<Vocoder>(rate);else std::visit([&](auto& ptr){using T=std::decay_t<decltype(ptr)>;if constexpr(owned<T>){auto* d=ptr.get();std::destroy_at(d);std::construct_at(d,rate);}},dsp);
         if(edited)for(size_t k=0;k<count();++k)set(k,p[k]);
     }
 public:
@@ -54,11 +57,13 @@ public:
         else if(fx==Fx::Ambience){dsp.emplace<Ambience>(rate);p={.7f,.7f,.9f,.5f};}
         else if(fx==Fx::RePsycho){dsp.emplace<RePsychoPtr>(std::make_unique<batch5_dsp::RePsycho>(rate));p={1.f,1.f,.5f,.6f,.45f,1.f,.4f};}
         else if(fx==Fx::Detune){dsp.emplace<DetunePtr>(std::make_unique<rack_detune_dsp::Detune>(rate));p={.2f,.9f,.5f,.5f};}
+        else if(fx==Fx::Tracker){dsp.emplace<Tracker>(rate);p={0.f,1.f,1.f,.97f,.5f,.8f,.5f,.5f};}
+        else if(fx==Fx::Vocoder){dsp.emplace<Vocoder>(rate);p={.33f,.5f,.4f,.4f,.16f,.55f,.6667f,.33f};}
         else{dsp.emplace<Pilot>(static_cast<mda_pilot::Fx>(fx));const auto& v=std::get<Pilot>(dsp).p;std::copy(v.begin(),v.end(),p.begin());}
     }
     size_t count() const noexcept {
         if(auto* d=std::get_if<Pilot>(&dsp))return d->count();
-        switch(fx){case Fx::Bandisto:return 10;case Fx::RoundPan:return 2;case Fx::SubSynth:return 6;case Fx::Stereo:return 5;case Fx::Splitter:return 7;case Fx::Delay:return 6;case Fx::ThruZero:return 5;case Fx::DubDelay:return 7;case Fx::MultiBand:return 13;case Fx::Ambience:case Fx::Detune:return 4;case Fx::RePsycho:return 7;default:return 3;}
+        switch(fx){case Fx::Bandisto:return 10;case Fx::RoundPan:return 2;case Fx::SubSynth:return 6;case Fx::Stereo:return 5;case Fx::Splitter:return 7;case Fx::Delay:return 6;case Fx::ThruZero:return 5;case Fx::DubDelay:return 7;case Fx::MultiBand:return 13;case Fx::Ambience:case Fx::Detune:return 4;case Fx::RePsycho:return 7;case Fx::Tracker:case Fx::Vocoder:return 8;default:return 3;}
     }
     bool set(size_t index,float val) noexcept {
         if(index>=p.size()||index>=count()||!std::isfinite(val)||val<0||val>1)return false;
@@ -86,6 +91,8 @@ public:
             else if constexpr(std::is_same_v<T,RePsychoPtr>){if(!std::isfinite(d->gai)||!std::isfinite(d->buf)||!std::isfinite(d->buf2)||d->tim<0||d->tim>22051)return false;for(float v:d->buffer)if(!std::isfinite(v))return false;for(float v:d->buffer2)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,DetunePtr>){if(!std::isfinite(d->pos1)||!std::isfinite(d->pos2)||d->pos1<0||d->pos1>4096||d->pos2<0||d->pos2>4096||d->pos0<0||d->pos0>=4096)return false;for(float v:d->buf)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,ThruZero>){if(!std::isfinite(d.phi)||!std::isfinite(d.fb1)||!std::isfinite(d.fb2)||!std::isfinite(d.deps)||d.bufpos<0||d.bufpos>2047)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;for(float v:d.buffer2)if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,Tracker>){for(float v:{d.phi,d.dphi,d.buf1,d.buf2,d.dn,d.bold,d.env,d.saw,d.dsaw,d.res1,d.res2,d.buf3,d.buf4})if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,Vocoder>){if(!std::isfinite(d.kout)||(d.nbnd!=8&&d.nbnd!=16))return false;for(const auto& band:d.f)for(float v:band)if(!std::isfinite(v))return false;return true;}
             else {if(!std::isfinite(d.phi)||d.bufpos<0||d.bufpos>4410)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;return true;}},dsp);
     }
     bool process(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b) noexcept {
