@@ -1,0 +1,7 @@
+# Portable DSP research pilot — not a shipping target
+
+Four kernels derived from the exact pinned original mda VST2-era source: Overdrive, RingMod, Envelope, Transient. Preserve original normalized parameter defaults, coefficient arithmetic, replacing-path channel roles and denormal policy. Explicit zero-state initialization for Transient (original constructor omits it); safe span indexing instead of original pre-decrement pointers; RingMod recalculates at actual rate; no VST2 SDK. Preserve MIT copyright and license; author dual-license statement at upstream Reference/readme.license.
+
+GNU C++20 Release -O2 -Wall -Wextra -Werror -fno-fast-math: local 192 parameter/rate cases, 12 default/independence scenarios PASS. ASan/UBSan same smoke PASS. Original neutral defaults and independent ring recurrence tested; remaining comparisons are self-consistency, NOT independent original PCM equivalence. First strict compile warned on constant invalid index; explicit capacity validation added and strict compile repeated successfully. The pilot interface is intentionally research-only and assumes finite nonoverlapping PCM, single-thread control. No RT qualification, arbitrary partitions, complete original reference, host automation, GUI, VST3 binary or release. Next build direct extracted-source reference for all 4, then expand with one consolidated architecture. No SDK or instruments.
+
+Run: `g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math test.cpp -o test && ./test`.
