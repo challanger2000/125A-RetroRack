@@ -1,0 +1,8 @@
+static gain control=0.5 expected=0.2 strict=0.2 wide=0.2
+static gain control=1 expected=2 strict=0 wide=2
+input=0.01 strict none/policy/input/coeff/state/output=100/0/0/0/0/0/ wide=100/0/0/0/0/0/ wide_peak=0.1040033037
+input=0.05 strict none/policy/input/coeff/state/output=100/0/0/0/0/0/ wide=100/0/0/0/0/0/ wide_peak=0.509226438
+input=0.1 strict none/policy/input/coeff/state/output=99/0/0/0/0/1/ wide=100/0/0/0/0/0/ wide_peak=1.00286503
+input=0.25 strict none/policy/input/coeff/state/output=0/0/0/0/0/100/ wide=100/0/0/0/0/0/ wide_peak=2.527376565
+input=0.5 strict none/policy/input/coeff/state/output=0/0/0/0/0/100/ wide=100/0/0/0/0/0/ wide_peak=4.987554284
+input=1 strict none/policy/input/coeff/state/output=0/0/0/0/0/100/ wide=100/0/0/0/0/0/ wide_peak=10.67852816
