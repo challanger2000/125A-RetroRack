@@ -54,7 +54,7 @@ public:
 #if RETRO_SYNTHETIC_BACKEND
         return "RetroRack Shell TEST ONLY";
 #else
-        return "125A RetroRack";
+        return "125A EMU RetroRack";
 #endif
     }
     bool acceptsMidi() const override{return false;}

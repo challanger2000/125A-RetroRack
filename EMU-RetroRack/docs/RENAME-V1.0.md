@@ -1,0 +1,7 @@
+# EMU V1.0 rename candidate — 2026-12-03
+
+Accepted source a7777a6576764a623b351fbd0b1ce37bf29dba24; accepted private ZIP SHA-256 14504985e871b6136e6e6027da36fe87fb84d6fbcecd0b06feaa42bcb732517f. Actual archived moduleinfo inspected: processor ABCDEF019182FAEB413132355272636B, controller ABCDEF011234ABCD413132355272636B. Preserve A125/Rrck, JUCE pin, version 1.0.0, DSP/ABI, all parameter IDs, state codecs, .rrchain extension and private resource names/hashes. Change only production product name, GUI heading and dialog captions. Synthetic identity unchanged. No old/new duplicate install because the CIDs are intentionally identical.
+
+Build uses separate EMU path filters and artifact names; historical shutdown negative control retains its old artifact/bundle name. Added real generated moduleinfo name, class IDs, version and inner binary filename checks, plus processor name smoke assertion. Native tests and original-resource private qualification NOT RUN at commit time. No MDA target involved. Manual and complete private packaging remain outstanding; use existing logo/engine/reset/archive unmodified. Keep accepted package and main untouched until new owner acceptance. Do not label generic client a full plugin.
+
+Reading: current START-HERE, prior handoff checkpoint and Engineering change delta inspected in preparation; current release QA, GUI guidelines and Branding standard reopened for narrow rename. No new artwork, layout, algorithms or state schema.

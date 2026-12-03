@@ -62,9 +62,24 @@ jobs:
           if ($shell.Count -ne 1) { throw 'Missing or ambiguous synthetic shell smoke executable' }
           & $shell[0].FullName
           if ($LASTEXITCODE -ne 0) { throw 'Synthetic shell smoke failed' }
-          $bundle = @(Get-ChildItem build-shell/RetroRack_artefacts -Recurse -Directory -Filter '125A RetroRack.vst3')
+          $bundle = @(Get-ChildItem build-shell/RetroRack_artefacts -Recurse -Directory -Filter '125A EMU RetroRack.vst3')
           if ($bundle.Count -ne 1) { throw 'Missing or ambiguous VST3 bundle' }
           if (@(Get-ChildItem $bundle[0].FullName -Recurse -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -eq 'RetroRack.dat' }).Count) { throw 'Private or fixture payload must never enter public bundle' }
+          $pe = @(Get-ChildItem $bundle[0].FullName -Recurse -File -Filter '*.vst3')
+          if ($pe.Count -ne 1 -or $pe[0].Name -cne '125A EMU RetroRack.vst3') { throw 'Renamed PE missing' }
+          $info = Join-Path $bundle[0].FullName 'Contents/Resources/moduleinfo.json'
+          $metadata = Get-Content -LiteralPath $info -Raw | ConvertFrom-Json
+          if ($metadata.Name -cne '125A EMU RetroRack' -or $metadata.Version -cne '1.0.0' -or $metadata.Classes.Count -ne 2) { throw 'Renamed bundle metadata mismatch' }
+          $expected = @{
+            'Audio Module Class' = 'ABCDEF019182FAEB413132355272636B'
+            'Component Controller Class' = 'ABCDEF011234ABCD413132355272636B'
+          }
+          $seen = @{}
+          foreach ($class in $metadata.Classes) {
+            if (-not $expected.ContainsKey($class.Category) -or $seen.ContainsKey($class.Category) -or $class.CID -cne $expected[$class.Category] -or $class.Name -cne '125A EMU RetroRack' -or $class.Version -cne '1.0.0') { throw 'EMU VST3 class identity or name changed incorrectly' }
+            $seen[$class.Category] = $true
+          }
+          Write-Host 'EMU_RENAME_IDENTITY_PASS: both original CIDs, new name, unchanged version'
           New-Item -ItemType Directory -Path stage -Force | Out-Null
           Copy-Item -LiteralPath $bundle[0].FullName -Destination stage -Recurse
           Get-ChildItem stage -Recurse -File | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
@@ -95,7 +110,7 @@ jobs:
           $probe = @(Get-ChildItem build-independent-probe -Recurse -File -Filter 125A_Plugin_Tester_EditorLifecycleProbe.exe)
           if ($probe.Count -ne 1) { throw 'Missing or ambiguous independent editor probe' }
           $before = @(Get-ChildItem baseline-client -Recurse -Directory -Filter '125A RetroRack.vst3')
-          $after = @(Get-ChildItem stage -Recurse -Directory -Filter '125A RetroRack.vst3')
+          $after = @(Get-ChildItem stage -Recurse -Directory -Filter '125A EMU RetroRack.vst3')
           if ($before.Count -ne 1 -or $after.Count -ne 1) { throw 'Missing client bundle' }
           $oldPE = @(Get-ChildItem $before[0].FullName -Recurse -File -Filter '*.vst3')
           if ($oldPE.Count -ne 1 -or (Get-FileHash $oldPE[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne '566e8b2decfa5bf00cad6611e07b3f9484ec1f66ccc6caf8f8bb97aff4c05c47') { throw 'Baseline binary identity mismatch' }
@@ -133,13 +148,13 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: RetroRack-Windows-x64-CLIENT-ONLY
+          name: EMU-RetroRack-Windows-x64-CLIENT-ONLY
           path: stage/
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: RetroRack-GUI-CHECK-CLIENT-ONLY
+          name: EMU-RetroRack-GUI-CHECK-CLIENT-ONLY
           path: build-shell/**/RetroRackGuiSmoke.exe
           if-no-files-found: error
           retention-days: 7
@@ -150,7 +165,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Source export failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: RetroRack-generic-source
+          name: EMU-RetroRack-generic-source
           path: RetroRack-generic-source.zip
           if-no-files-found: error
           retention-days: 7
