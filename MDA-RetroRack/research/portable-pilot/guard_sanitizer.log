@@ -1,0 +1,4 @@
+Frozen positive cases: 160, exact samples: 1310720, peak FS: 0.00240982
+Smooth modulation cases: 45, exact samples: 368640
+Static fault before output; switching fault at zero-based sample 943, prior peak FS 0.494407; latch and reset PASS
+Random switching samples 2048000, accepted before latch 4922, tripped 1000, clean 0; invalid input/policy/internal state checks PASS
