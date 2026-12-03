@@ -10,11 +10,13 @@ namespace mda_rack {
 using mda_pilot::Fx;
 using Id=std::uint64_t;
 enum class Render { ok, invalidBlock, numericalFault };
+struct SlotState { Fx type=Fx::Overdrive; bool bypass=false; std::array<float,6> values{}; bool edited=false; };
+struct RackState { std::uint32_t version=1; size_t count=0; std::array<SlotState,32> slots{}; };
 class Rack {
 public:
     static constexpr size_t capacity=32,maxFrames=8192;
 private:
-    struct Slot { Id id; bool bypass=false; mda_pilot::Kernel dsp; };
+    struct Slot { Id id; bool bypass=false; mda_pilot::Kernel dsp; bool edited=false; };
     std::array<std::optional<Slot>,capacity> slots{};
     std::array<size_t,capacity> order{};
     std::array<float,maxFrames> left{},right{};
@@ -58,8 +60,31 @@ public:
         const auto i=position(id);if(i==used||destination>=used)return false;
         const auto index=order[i];if(i<destination)for(size_t j=i;j<destination;++j)order[j]=order[j+1];else for(size_t j=i;j>destination;--j)order[j]=order[j-1];order[destination]=index;return true;
     }
-    bool set(Id id,size_t param,float value) noexcept {auto* s=find(id);return s&&s->dsp.set(param,value);}
+    bool set(Id id,size_t param,float value) noexcept {auto* s=find(id);if(!s||!s->dsp.set(param,value))return false;s->edited=true;return true;}
     bool bypass(Id id,bool value) noexcept {auto* s=find(id);if(!s)return false;s->bypass=value;return true;}
+    RackState snapshot() const noexcept {
+        RackState state;state.count=used;
+        for(size_t j=0;j<used;++j){const auto& s=*slots[order[j]];state.slots[j]={s.dsp.fx,s.bypass,s.dsp.p,s.edited};}
+        return state;
+    }
+    // Exclusive restore; validate all data before changing live state. DSP history is reset.
+    // Fresh runtime IDs invalidate commands addressed to the previous graph.
+    bool restore(const RackState& state) noexcept {
+        if(!ready||state.version!=1||state.count>capacity||state.count>std::numeric_limits<Id>::max()-next)return false;
+        for(size_t j=0;j<state.count;++j){
+            const auto& s=state.slots[j];if(!valid(s.type))return false;
+            const mda_pilot::Kernel d(s.type);
+            for(size_t k=0;k<s.values.size();++k){const auto v=s.values[k];
+                if(!std::isfinite(v)||v<0||v>1||((!s.edited||k>=d.count())&&v!=d.p[k]))return false;}
+        }
+        for(auto& s:slots)s.reset();
+        used=0;
+        for(size_t j=0;j<state.count;++j){const auto& s=state.slots[j];const auto id=add(s.type);auto* slot=find(id);
+            slot->bypass=s.bypass;
+            if(s.edited)for(size_t k=0;k<slot->dsp.count();++k)set(id,k,s.values[k]);
+        }
+        failed=false;peak=0;return true;
+    }
     Render render(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b) noexcept {
         const size_t n=l.size();if(!ready||n>maxFrames||r.size()!=n||a.size()!=n||b.size()!=n||overlap(a,b))return Render::invalidBlock;
         if(n==0)return Render::ok;
