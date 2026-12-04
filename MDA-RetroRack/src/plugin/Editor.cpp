@@ -1,5 +1,4 @@
 #include "Processor.hpp"
-#include <BinaryData.h>
 
 namespace mda_rack::plugin {
 namespace {
@@ -157,9 +156,15 @@ public:
 };
 
 class Canvas final : public juce::Component {
-    std::unique_ptr<juce::Drawable> logo=juce::Drawable::createFromImageData(
-        MdaBranding::_125A_Logo_Master_FINAL_svg,MdaBranding::_125A_Logo_Master_FINAL_svgSize);
+    std::unique_ptr<juce::Drawable> logo;
 public:
+    Canvas() {
+        const auto module=juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+        const auto path=module.getParentDirectory().getParentDirectory()
+            .getChildFile("Resources").getChildFile("125A_Logo_Master_FINAL.svg");
+        if(path.existsAsFile()&&path.getSize()<=1024*1024)
+            logo=juce::Drawable::createFromImageFile(path);
+    }
     void paint(juce::Graphics& g) override {
         g.fillAll(canvas);
         g.setColour(juce::Colour(0xff22252a));

@@ -6,6 +6,7 @@
 
 namespace mda_rack::plugin {
 inline constexpr std::size_t banks=32, controls=13, controlsPerBank=controls+1;
+inline constexpr int maximumProjectBytes=8192;
 inline constexpr int initialWidth=920, initialHeight=600, minWidth=552, maxWidth=1380;
 inline constexpr unsigned masterIndex=0, bypassIndex=1;
 inline constexpr unsigned parameterCount=2+banks*controlsPerBank;
@@ -77,7 +78,8 @@ public:
     void changeProgramName(int,const juce::String&) override {}
     juce::AudioProcessorParameter* getBypassParameter() const override;
     void getStateInformation(juce::MemoryBlock&) override;
-    void setStateInformation(const void* data,int size) override { restore(data,size,false); }
+    bool restoreProjectState(const void* data,int size) { return restore(data,size,false); }
+    void setStateInformation(const void* data,int size) override { restoreProjectState(data,size); }
 
     bool add(Fx,unsigned expected);
     bool remove(unsigned bank,unsigned expected);

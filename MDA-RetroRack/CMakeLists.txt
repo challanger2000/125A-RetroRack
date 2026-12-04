@@ -21,6 +21,9 @@ if(BUILD_TESTING)
         get_filename_component(name "${source}" NAME_WE)
         add_executable("${name}" "${source}")
         mda_strict_arithmetic("${name}")
+        if(MSVC)
+            target_link_options("${name}" PRIVATE /STACK:33554432)
+        endif()
         add_test(NAME "${name}" COMMAND "${name}")
     endforeach()
 endif()
@@ -42,15 +45,9 @@ if(MDA_BUILD_PLUGIN)
         endif()
     endfunction()
     mda_require_pin("${MDA_JUCE_SOURCE}" dabd5ad13cd869cba41046947fffc8e5ce5cd662)
-    mda_require_pin("${MDA_BRANDING_SOURCE}" 20c4d9d2a3b37e6a8d17e693ed76d9351203c288)
-
-    set(logo "${MDA_BRANDING_SOURCE}/125A_Logo_Master_FINAL.svg")
-    file(SHA256 "${logo}" logo_hash)
-    if(NOT logo_hash STREQUAL "54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39")
-        message(FATAL_ERROR "Authoritative logo SHA-256 mismatch: ${logo_hash}")
-    endif()
     add_subdirectory("${MDA_JUCE_SOURCE}" juce EXCLUDE_FROM_ALL)
-    juce_add_binary_data(MdaBranding NAMESPACE MdaBranding SOURCES "${logo}")
+    include(src/plugin/PatchVst3.cmake)
+    mda_patch_vst3()
     juce_add_plugin(MdaRetroRack
         COMPANY_NAME "125A Systems"
         BUNDLE_ID "com.125a.mda-retrorack"
@@ -62,12 +59,25 @@ if(MDA_BUILD_PLUGIN)
         NEEDS_MIDI_INPUT FALSE
         NEEDS_MIDI_OUTPUT FALSE
         VST3_CATEGORIES Fx
-        VST3_AUTO_MANIFEST FALSE
+        VST3_AUTO_MANIFEST TRUE
         COPY_PLUGIN_AFTER_BUILD FALSE)
     target_sources(MdaRetroRack PRIVATE src/plugin/Processor.cpp src/plugin/Editor.cpp)
     target_compile_definitions(MdaRetroRack PUBLIC
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
     target_link_libraries(MdaRetroRack PRIVATE
-        MdaBranding juce::juce_audio_processors juce::juce_gui_basics)
+        juce::juce_audio_processors juce::juce_gui_basics)
+    if(MDA_BRANDING_SOURCE)
+        mda_require_pin("${MDA_BRANDING_SOURCE}" 20c4d9d2a3b37e6a8d17e693ed76d9351203c288)
+        set(logo "${MDA_BRANDING_SOURCE}/125A_Logo_Master_FINAL.svg")
+        file(SHA256 "${logo}" logo_hash)
+        if(NOT logo_hash STREQUAL "54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39")
+            message(FATAL_ERROR "Authoritative logo SHA-256 mismatch: ${logo_hash}")
+        endif()
+        set(resources "$<TARGET_FILE_DIR:MdaRetroRack_VST3>/../Resources")
+        add_custom_command(TARGET MdaRetroRack_VST3 POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${resources}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${logo}" "${resources}"
+            VERBATIM)
+    endif()
     mda_strict_arithmetic(MdaRetroRack)
 endif()

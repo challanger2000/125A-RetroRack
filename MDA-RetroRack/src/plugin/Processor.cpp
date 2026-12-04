@@ -5,7 +5,7 @@
 namespace mda_rack::plugin {
 namespace {
 constexpr int wireId=0x3152444d;
-constexpr int maxState=8192;
+
 
 std::uint32_t crc32(std::span<const std::uint8_t> bytes) noexcept {
     std::uint32_t crc=0xffffffff;
@@ -376,7 +376,7 @@ void Processor::getStateInformation(juce::MemoryBlock& state) {
 
 bool Processor::restore(const void* data,int size,bool keepWindow) {
     constexpr int header=24, row=2+4*controlsPerBank, crc=4;
-    if(!data||size<header+crc||size>maxState)return false;
+    if(!data||size<header+crc||size>maximumProjectBytes)return false;
     juce::MemoryInputStream in(data,static_cast<std::size_t>(size),false);
     if(in.readInt()!=wireId)return false;
     const auto savedWidth=in.readInt();

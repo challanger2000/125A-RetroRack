@@ -11,7 +11,7 @@ The saved project restores size. Loading a rack preset keeps the editor size.
 | 14,574 to 898,595 | Rack or DSP status when actionable. |
 | 898,578 to 920,600 | Editor resize corner. |
 
-Use the official embedded master vector from 125A-Branding HEAD
+Use the official master vector from the VST3 bundle resource directory from 125A-Branding HEAD
 `20c4d9d2a3b37e6a8d17e693ed76d9351203c288` without changes to its geometry.
 The panel uses drawn Carbon weave and separate dark module rows. Keep original
 MDA control labels and parameter order. Frequency bands from SpecMeter are
