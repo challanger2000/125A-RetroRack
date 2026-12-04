@@ -3,6 +3,7 @@
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
+#include "../AutomationRender.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -39,6 +40,7 @@ class Processor final : public juce::AudioProcessor {
     std::mutex control;
     project_recall::Order recallOrder;
     automation::HostParameterGroup hostParameterGroup;
+    automation::Block<parameterCount> hostPlan;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};
     Graph* current{};
@@ -68,6 +70,7 @@ class Processor final : public juce::AudioProcessor {
     bool captureSaveValues() noexcept;
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
+    void renderSegment(juce::AudioBuffer<float>&,bool,std::size_t firstFrame,std::size_t frames,const std::array<float,parameterCount>* values) noexcept;
 
 public:
     Processor();
@@ -90,7 +93,26 @@ public:
     const juce::String getProgramName(int) override { return "Rack"; }
     void changeProgramName(int,const juce::String&) override {}
     juce::AudioProcessorParameter* getBypassParameter() const override;
-    auto beginHostParameterGroup() noexcept {return hostParameterGroup.begin();}
+    // Single audio-owner session; no graph adoption or snapshot service
+    // inside automation segments. Queue callbacks can revoke the epoch.
+    class HostBlock {
+        Processor& p;
+        automation::HostParameterGroup::Guard group;
+        unsigned tag{};
+        int frames{};
+        std::array<float,parameterCount> initial{};
+        std::bitset<parameterCount> discrete;
+        bool valid{};
+        bool current() const noexcept;
+    public:
+        HostBlock(Processor&,int frames) noexcept;
+        ~HostBlock();
+        HostBlock(const HostBlock&)=delete;
+        HostBlock& operator=(const HostBlock&)=delete;
+        explicit operator bool() const noexcept {return valid;}
+        bool addQueue(unsigned lane,automation::QueueReader,int points) noexcept;
+        bool run(juce::AudioBuffer<float>*);
+    };
     bool saveProjectState(juce::MemoryBlock&);
     void getStateInformation(juce::MemoryBlock&) override;
     project_recall::Order::Ticket beginProjectRecall();

@@ -1572,6 +1572,54 @@ Current production wrapper still uses stock JUCE last-point path;
 MDA-01 not fixed at public VST3 boundary. MDA-02 native verification
 also open. No new CI launched, no EMU changes, full audit open.
 
+### MDA-01/02 — native integration candidate for sample-local automation
+
+The actual pinned JUCE wrapper is now patched to use the MDA timeline
+for inputParameterChanges (other calls retain normal JUCE processing).
+A HostBlock owns the parameter-group guard and audio epoch from before
+the first queue callback through all render segments and final parameter
+commit. It adopts once at entry and services the recording mailbox once
+at the real host boundary after closing the group. The processor's
+existing render arithmetic is factored into renderSegment with an
+optional block-local parameter array. Values from ramps are private
+during processing; only changed final values are written using the
+original generation-tagged stores and notified under the original JUCE
+inParameterChangedCallback scope. No new heap allocation or DSP lock
+in the timeline; existing JUCE callback lock remains. Reentrant
+mid-group getState now rejects before acquiring the control mutex.
+Zero-frame flush updates values without audio. Epoch checks precede
+and follow borrowed queue callbacks; stale groups cannot write new
+project words. Malformed groups are rejected during preflight.
+Unknown IDs retain stock JUCE ignore semantics, count <=450.
+
+Actual local GCC Release with NDEBUG/strict FP and ASan/UBSan/
+float-cast-overflow each passed 960 modeled stereo timeline frames,
+three forced generation revocations (before execute, during queue read,
+during render), five complete final commits including no-audio flush.
+Removing the per-segment generation checks fails (exit 134).
+Exact locally tested shared helper AutomationRender
+fbd87c5ba1eba6260fd526d85b2b285558e14002 and test
+4b1085daeb89ab9c0d49b49b1d80cb9ef0e45e72.
+Portable tests use modeled gain, not actual RackKernel/JUCE. The
+Processor and wrapper changes have not compiled locally. Native
+fixtures added to the existing consolidated Windows run: 40 partial
+group reentrant saves including flush, all 128 stereo samples at
+offset 59, two-lane/single-lane ramps, invalid point rollback and
+reentrant recall revocation. Prior six native modes retained.
+
+Limitations: a late queue read failure or revoked epoch may already
+have advanced old DSP state; error returned and final commit omitted,
+not transactional audio rollback. Same-epoch concurrent GUI setters
+can still conflict with the bounded individual final tagged writes
+and potentially leave a partial commit; not a complete MDA-02 fix.
+No atomic multi-writer parameter-bank publication claimed. Direct
+controller reentry, dense sample-sized segments across all 35 effects
+(including block-sensitive original DSP), notification costs, master/
+bypass smoothing policy, native timings and full audit remain open.
+This is a candidate, no release authorization. No EMU changes.
+One consolidated public Windows check initiated for accumulated
+automation changes; native results NOT RUN until actual execution.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

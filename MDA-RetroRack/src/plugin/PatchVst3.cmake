@@ -59,22 +59,72 @@ function(mda_patch_vst3)
         MemoryBlock mem;
         getStateInformation (mem);]=])
 
-    # Bracket the complete host queue group, before any queue callback,
-    # including zero-frame flush. A partial group must not become a state.
+    # Retain JUCE's bus remapper and lifecycle, but use MDA's sample-local
+    # timeline rather than stock last-point delivery for MDA parameters.
     replace_exact([=[        if (data.inputParameterChanges != nullptr)
             processParameterChanges (*data.inputParameterChanges);]=]
-[=[        if (data.inputParameterChanges != nullptr)
+[=[        if (data.inputParameterChanges != nullptr && dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance) == nullptr)
+            processParameterChanges (*data.inputParameterChanges);]=])
+
+    replace_exact([=[        if (data.numSamples != 0 || data.numInputs != 0 || data.numOutputs != 0)
         {
-            if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
+            if      (processSetup.symbolicSampleSize == Vst::kSample32) processAudio<float>  (data);]=]
+[=[        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance); mda != nullptr && data.inputParameterChanges != nullptr)
+        {
+            mda_rack::plugin::Processor::HostBlock block (*mda, data.numSamples);
+            if (! block)
+                return kResultFalse;
+            const auto count = data.inputParameterChanges->getParameterCount();
+            if (count < 0 || count > static_cast<Steinberg::int32> (mda_rack::plugin::parameterCount))
+                return kResultFalse;
+            for (Steinberg::int32 i = 0; i < count; ++i)
             {
-                auto group = mda->beginHostParameterGroup();
-                if (! group)
+                auto* queue = data.inputParameterChanges->getParameterData (i);
+                if (queue == nullptr)
                     return kResultFalse;
-                processParameterChanges (*data.inputParameterChanges);
+                auto* param = comPluginInstance->getParamForVSTParamID (queue->getParameterId());
+                if (param == nullptr)
+                    continue; // Preserve stock JUCE's treatment of unknown IDs.
+                const auto lane = param->getParameterIndex();
+                if (lane < 0 || lane >= static_cast<int> (mda_rack::plugin::parameterCount)
+                    || &mda->parameter (static_cast<unsigned> (lane)) != param)
+                    return kResultFalse;
+                const mda_rack::automation::QueueReader reader { queue,
+                    [] (void* object, int index, mda_rack::automation::Point& point) noexcept
+                    {
+                        Steinberg::int32 offset = 0;
+                        Vst::ParamValue value = 0;
+                        const auto result = static_cast<Vst::IParamValueQueue*> (object)->getPoint (index, offset, value);
+                        point = { offset, value };
+                        return result == kResultTrue;
+                    } };
+                if (! block.addQueue (static_cast<unsigned> (lane), reader, queue->getPointCount()))
+                    return kResultFalse;
+            }
+            const InParameterChangedCallbackSetter scopedSetter { inParameterChangedCallback };
+            if (data.numSamples == 0 && data.numInputs == 0 && data.numOutputs == 0)
+            {
+                if (! block.run (nullptr))
+                    return kResultFalse;
             }
             else
-                processParameterChanges (*data.inputParameterChanges);
-        }]=])
+            {
+                if (processSetup.symbolicSampleSize != Vst::kSample32)
+                    return kResultFalse;
+                ClientRemappedBuffer<float> remappedBuffer { bufferMapper, data };
+                auto& buffer = remappedBuffer.buffer;
+                const ScopedLock sl (pluginInstance->getCallbackLock());
+                pluginInstance->setNonRealtime (data.processMode == Vst::kOffline);
+                const auto suspended = pluginInstance->isSuspended();
+                if (suspended)
+                    buffer.clear();
+                if (! block.run (suspended ? nullptr : &buffer))
+                    return kResultFalse;
+            }
+        }
+        else if (data.numSamples != 0 || data.numInputs != 0 || data.numOutputs != 0)
+        {
+            if      (processSetup.symbolicSampleSize == Vst::kSample32) processAudio<float>  (data);]=])
 
     # Reject unsupported rates before JUCE updates setup, precision or processor state.
     replace_exact([=[        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]

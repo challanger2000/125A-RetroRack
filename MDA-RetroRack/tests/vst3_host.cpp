@@ -611,6 +611,32 @@ int main(int argc,char** argv) {
             std::puts("Three supported rates, 24 rejected setup calls, preserved stereo PCM and state");
             return 0;
         }
+        if(argc==3&&std::string_view(argv[2])=="automation-ramp"){
+            Host target(argv[1]);require(target.recall(project(.5f,.5f)),"initial ramp");target.start();
+            Queue first,second;first.id=target.lane;second.id=target.second;
+            Changes changes;changes.queues={&first,&second};
+            first.points={{127,.75}};second.points={{127,.25}};
+            expect(target.run(&changes),1.f);
+            require(target.state().data==project(.75f,.25f).data,"two-lane ramp final state");
+            require(target.recall(project(.5f,.5f)),"ramp reset");
+            first.points={{127,.75}};second.points.clear();
+            const auto pcm=target.run(&changes);
+            for(unsigned i=0;i<128;++i){
+                const double gain=std::pow(10.,.5*double(i+1)/128.);
+                require(std::abs(pcm[2*i]-.25*gain)<2e-6&&std::abs(pcm[2*i+1]+.5*gain)<2e-6,"affine ramp stereo PCM");
+            }
+            require(target.state().data==project(.75f,.5f).data,"one-lane ramp final state");
+            first.points={{0,.5},{128,.75}};
+            bool rejected=false;try{target.run(&changes);}catch(const std::runtime_error&){rejected=true;}
+            require(rejected&&target.state().data==project(.75f,.5f).data,"invalid late point accepted");
+            expect(target.run(),std::sqrt(10.f));
+            first.points={{0,.25}};second.points={{0,.75}};
+            changes.onData=[&](int32 i){if(i==1)require(target.recall(project(.5f,.5f)),"reentrant project recall");};
+            rejected=false;try{target.run(&changes);}catch(const std::runtime_error&){rejected=true;}
+            require(rejected&&target.state().data==project(.5f,.5f).data,"stale queue changed recalled project");
+            expect(target.run(),1.f);
+            target.close();std::puts("Public automation: two-lane and single-lane ramps, malformed point rollback and reentrant recall PASS");return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="atomic-save"){
             Host target(argv[1]);require(target.recall(project(.5f,.5f)),"initial group");target.start();
             Queue first,second;first.id=target.lane;second.id=target.second;
@@ -643,10 +669,12 @@ int main(int argc,char** argv) {
             Queue q;q.id=target.lane;q.points={{58,.5},{59,.75}};
             Changes change;change.queues.push_back(&q);
             const auto rendered=target.run(&change);
-            std::printf("step offset 59: first=%g pre=%g at=%g last=%g\n",
-                        rendered[0],rendered[116],rendered[118],rendered[254]);
-            target.close();
-            return rendered[116]==.25f&&std::abs(rendered[118]-.25f*std::sqrt(10.f))<1e-6f?0:1;
+            for(unsigned i=0;i<128;++i){
+                const float gain=i<59?1.f:std::sqrt(10.f);
+                require(std::abs(rendered[2*i]-.25f*gain)<2e-6f&&std::abs(rendered[2*i+1]+.5f*gain)<2e-6f,"offset 59 complete stereo PCM");
+            }
+            require(target.state().data==project(.75f,.5f).data,"offset state");
+            target.close();std::puts("Public automation: step at offset 59, all 128 stereo frames and final state PASS");return 0;
         }
 #if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="lock"){

@@ -22,7 +22,8 @@ public:
         }
         Guard(const Guard&)=delete;
         Guard& operator=(const Guard&)=delete;
-        ~Guard(){if(owner)owner->sequence.fetch_add(1);}
+        ~Guard(){finish();}
+        void finish() noexcept {if(owner){owner->sequence.fetch_add(1);owner=nullptr;}}
         explicit operator bool() const noexcept {return owner!=nullptr;}
     };
     Guard begin() noexcept {return Guard(*this);}

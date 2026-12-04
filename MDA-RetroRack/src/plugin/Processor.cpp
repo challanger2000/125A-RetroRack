@@ -241,19 +241,82 @@ void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexc
     // runs only at a boundary, after DSP changes made by this callback.
     audioEpoch.begin();
     struct OnReturn {Processor& p; ~OnReturn(){p.serviceProjectCapture();p.audioEpoch.end();}} captureOnReturn{*this};
-    const juce::ScopedNoDenormals noDenormals;
     adopt();
     if(buffer.getNumChannels()!=2) { buffer.clear(); return; }
-    const auto frames=static_cast<std::size_t>(buffer.getNumSamples());
+    renderSegment(buffer,forcedBypass,0,static_cast<std::size_t>(buffer.getNumSamples()),nullptr);
+}
+
+Processor::HostBlock::HostBlock(Processor& processor,int n) noexcept
+    :p(processor),group(p.hostParameterGroup.begin()),frames(n) {
+    if(!group)return;
+    p.audioEpoch.begin();
+    p.adopt();
+    tag=p.current->epoch;
+    if(!current()||!p.hostPlan.begin(n))return;
+    for(unsigned i=0;i<parameterCount;++i){
+        initial[i]=p.parameters[i]->read(tag,std::numeric_limits<float>::quiet_NaN());
+        if(!normalized(initial[i]))return;
+        discrete.set(i,p.parameters[i]->isDiscrete());
+    }
+    valid=current();
+}
+
+Processor::HostBlock::~HostBlock(){
+    if(group){
+        group.finish();
+        p.serviceProjectCapture();
+        p.audioEpoch.end();
+    }
+}
+
+bool Processor::HostBlock::current() const noexcept {
+    return p.epoch.load(std::memory_order_acquire)==tag;
+}
+
+bool Processor::HostBlock::addQueue(unsigned lane,automation::QueueReader reader,int points) noexcept {
+    if(!valid||!current()||lane>=parameterCount)return valid=false;
+    valid=p.hostPlan.add(lane,reader,points,initial[lane],discrete.test(lane))&&current();
+    return valid;
+}
+
+bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
+    if(!valid||(buffer&&(buffer->getNumChannels()!=2||buffer->getNumSamples()!=frames)))return false;
+    valid=false;
+    const juce::ScopedNoDenormals noDenormals;
+    return automation::execute(p.hostPlan,frames,initial,discrete,
+        [this]{return current();},
+        [this,buffer](int at,int count,const auto& values){
+            if(buffer)p.renderSegment(*buffer,false,std::size_t(at),std::size_t(count),&values);
+            return current();
+        },
+        [this](const auto& values,const auto& changed){
+            // No host-visible intermediate ramp writes. Publish final values
+            // under the group guard, tagged to the entry project epoch.
+            for(unsigned i=0;i<parameterCount;++i)
+                if(changed[i]&&!p.parameters[i]->setTagged(values[i],tag))return false;
+            for(unsigned i=0;i<parameterCount;++i){
+                if(!current())return false;
+                if(changed[i])p.parameters[i]->sendValueChangedMessageToListeners(p.parameters[i]->getValue());
+            }
+            return current();
+        });
+}
+
+void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass,std::size_t firstFrame,std::size_t frames,
+                              const std::array<float,parameterCount>* values) noexcept {
+    const juce::ScopedNoDenormals noDenormals;
+    const auto read=[&](unsigned index,float fallback){
+        return values?(*values)[index]:parameters[index]->read(current->epoch,fallback);
+    };
     if(frames==0)return;
     for(unsigned channel=0;channel<2;++channel) {
-        auto* samples=buffer.getWritePointer(int(channel));
+        auto* samples=buffer.getWritePointer(int(channel))+firstFrame;
         for(std::size_t i=0;i<frames;++i)if(!std::isfinite(samples[i]))samples[i]=0.f;
     }
     if(!prepared.load(std::memory_order_acquire))return;
 
-    activeMaster=parameters[masterIndex]->read(current->epoch,activeMaster);
-    activeBypass=parameters[bypassIndex]->read(current->epoch,activeBypass?1.f:0.f)>=.5f;
+    activeMaster=read(masterIndex,activeMaster);
+    activeBypass=read(bypassIndex,activeBypass?1.f:0.f)>=.5f;
     if(forcedBypass||activeBypass)return;
     master.setTargetValue(activeMaster);
 
@@ -261,16 +324,16 @@ void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexc
         auto& instance=*current->nodes[position];
         for(unsigned k=0;k<instance.dsp.count();++k) {
             const auto old=instance.dsp.p[k];
-            const auto next=parameters[parameterIndex(instance.info.bank,k)]->read(current->epoch,old);
+            const auto next=read(parameterIndex(instance.info.bank,k),old);
             if(next!=old)instance.dsp.set(k,next);
         }
-        instance.appliedBypass=parameters[parameterIndex(instance.info.bank,controls)]->read(current->epoch,instance.appliedBypass);
+        instance.appliedBypass=read(parameterIndex(instance.info.bank,controls),instance.appliedBypass);
         instance.wet.setTargetValue(1.f-instance.appliedBypass);
     }
     for(std::size_t first=0;first<frames;) {
         const auto n=std::min(dry[0].size(),frames-first);
-        auto l=std::span(buffer.getWritePointer(0)+first,n);
-        auto r=std::span(buffer.getWritePointer(1)+first,n);
+        auto l=std::span(buffer.getWritePointer(0)+firstFrame+first,n);
+        auto r=std::span(buffer.getWritePointer(1)+firstFrame+first,n);
         std::copy(l.begin(),l.end(),dry[0].begin());
         std::copy(r.begin(),r.end(),dry[1].begin());
 
@@ -409,6 +472,8 @@ std::array<float,26> Processor::meter(unsigned bank) {
 }
 
 bool Processor::saveProjectState(juce::MemoryBlock& state) {
+    // Reject reentrant mid-group saves before waiting for a control owner.
+    if(!hostParameterGroup.idle())return false;
     std::scoped_lock lock(control);
     collect();
     if(!saveCapture.idle()||!hostParameterGroup.idle())return false;

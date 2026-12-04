@@ -121,3 +121,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — multi-parameter timeline
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent dc352afa46a2e81ed45ab915721745cd495554ee verified. Reopened actual Processor render and AutomationCurve, pinned JUCE SDK ivstparameterchanges.h (linear curve, implicit point -1, jumps), prior test_automation_curve.cpp and current wrapper from preceding continuation. Original curve/test local Git blob identities checked, new planner and tests compiled GCC/Clang/sanitizers, prior curve regression and distinguishing negative executed. Portable candidate only; native integration, epoch binding, realtime and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — sample-local automation integration
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 611d527d272a6e2b252c4d7e053ee6126b1c33c7 verified. Reopened actual Processor/Parameter/Graph lifecycle, wrapper, HostParameterGroup, planner, public host, pinned JUCE processParameterChanges/processAudio and parameter ID lookup/notification helper. Shared execute helper and portable test built locally in Release and ASan/UBSan, generation negative detected. Actual Processor and wrapper/native tests not locally built. Full audit NOT VERIFIED.
