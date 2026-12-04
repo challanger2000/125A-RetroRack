@@ -66,15 +66,17 @@ public:
         return (snapshot>>32)==tag?value(snapshot):fallback;
     }
     void seed(unsigned tag,float v) noexcept { word.store(pack(tag,v),std::memory_order_release); }
-    void setValue(float v) override {
-        if(!normalized(v))return;
+    bool setTagged(float v,unsigned tag) noexcept {
+        if(!normalized(v)||liveEpoch.load(std::memory_order_acquire)!=tag)return false;
         if(range.interval>0.f)v=v>=.5f?1.f:0.f;
-        const auto tag=liveEpoch.load(std::memory_order_acquire);
         auto before=word.load(std::memory_order_acquire);
         // A concurrent recall revokes writes aimed at the preceding project.
         for(unsigned retry=0;retry<8&&(before>>32)==tag;++retry)
-            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel))return;
+            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel))return true;
+        return false;
     }
+    void setValue(float v) override { setTagged(v,liveEpoch.load(std::memory_order_acquire)); }
+
 };
 
 struct Processor::Instance {
@@ -324,11 +326,14 @@ View Processor::view() {
 bool Processor::editParameter(unsigned index,unsigned expected,float value) noexcept {
     if(!normalized(value)||index>=parameters.size()||epoch.load()!=expected)return false;
     auto& p=*parameters[index];
-    p.setValueNotifyingHost(value);
-    return epoch.load()==expected;
+    if(!p.setTagged(value,expected))return false;
+    if(epoch.load(std::memory_order_acquire)!=expected)return false;
+    p.sendValueChangedMessageToListeners(p.getValue());
+    return true;
 }
 
 bool Processor::setSizeFromEditor(int value,unsigned expected) noexcept {
+    std::scoped_lock lock(control);
     if(epoch.load()!=expected||value<minWidth||value>maxWidth)return false;
     width.store(value);
     return true;
