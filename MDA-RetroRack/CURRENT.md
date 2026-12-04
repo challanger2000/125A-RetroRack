@@ -198,6 +198,29 @@ JUCE VST3 execution remain NOT RUN. MDA-05 stays open; no new CI requested.
 The earlier reading checkpoint remains on the same Engineering commit.
 Original DSP and EMU unchanged.
 
+### MDA-05 — Detune checked-write candidate
+
+The exact local original matches pinned RackDetuneDSP.hpp blob
+7aec58cca54a8448146910fe2d49f91948747796. The derived adapter validates
+the physical ring write and read indices, including the inherited endpoint
+wrap, and rejects invalid logical ring lengths before processing. It removes
+the full 4096-float post-render ring scan and duplicate cursor preflight.
+Defined legacy arithmetic and reads after a logical ring resize are preserved.
+A detected error can now follow partial scratch/state writes; the candidate
+latches until reconstruction and RackKernel returns false, so the existing
+Processor scratch-block discard path is required. No limiter added.
+Actual local Release and ASan/UBSan/float-cast-overflow executables each
+passed 43,200 bit-exact stereo blocks, exact final ring and window states,
+three rates, three block lengths, eight scenarios, live controls and silence.
+Six signed extreme input cases and nine invalid index/length cases passed.
+Removing the write check aborts the regression (exit 134); removing the
+first cursor guard causes NaN-to-int UBSan failure (exit 1).
+Exact tested source and test blobs: 0233c9a93d21c391063899363bf861608ec22958
+and db70a989ee00bc182e58a10a97f958d59e0fdcf5.
+No measured speedup claimed. Integrated rack regressions, original endpoint
+oracle rerun, compiled host and real-time evidence NOT RUN. MDA-05 open.
+No new CI requested. Original DSP and EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
