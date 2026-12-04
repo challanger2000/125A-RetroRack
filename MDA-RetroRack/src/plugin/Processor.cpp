@@ -84,6 +84,7 @@ public:
 
 struct Processor::Instance {
     RowInfo info;
+    std::unique_ptr<BeatBoxCapture> beatBoxCapture;
     RackKernel dsp;
     const unsigned parameterCount;
     const float preparedRate;
@@ -95,6 +96,10 @@ struct Processor::Instance {
     Instance(Fx type,unsigned bank,float rate)
         :info{type,bank,{}},dsp(type),parameterCount(static_cast<unsigned>(dsp.count())),preparedRate(rate) {
         if(!dsp.prepare(rate))throw std::bad_alloc{};
+        if(auto* box=dsp.beatBox()){
+            beatBoxCapture=std::make_unique<BeatBoxCapture>();
+            box->attachCapture(*beatBoxCapture);
+        }
         info.defaults=dsp.p;
         wet.reset(rate,.005);
         wet.setCurrentAndTargetValue(1.f);

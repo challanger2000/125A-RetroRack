@@ -25,6 +25,28 @@ struct Owned {
     std::vector<float> hats,kicks,snareLeft,snareRight;
     BeatBoxKit view() const noexcept {return {rate,recorded,hats,kicks,snareLeft,snareRight};}
 };
+// The capture is ready and retained until this serialized reader returns.
+// Never access the DSP's mutable arrays from this thread.
+inline bool copyCaptured(const BeatBoxCapture& capture,Owned& out) {
+    std::vector<uint32_t> words;
+    if(!capture.copy(words)||words.size()!=BeatBoxCapture::words)return false;
+    const auto rate=std::bit_cast<float>(words[0]);
+    const auto mask=words[1],h=words[2],k=words[3],s=words[4];
+    if(!validBeatBoxKitShape(rate,mask,h,k,s))return false;
+    try {
+        Owned next{rate,mask,std::vector<float>(h),std::vector<float>(k),std::vector<float>(s),std::vector<float>(s)};
+        unsigned channel=0;
+        for(auto* samples:{&next.hats,&next.kicks,&next.snareLeft,&next.snareRight}){
+            const auto base=BeatBoxCapture::offsets[channel++];
+            for(std::size_t i=0;i<samples->size();++i){
+                const auto value=std::bit_cast<float>(words[base+i]);
+                if(!std::isfinite(value))return false;
+                (*samples)[i]=value;
+            }
+        }
+        out=std::move(next);return true;
+    }catch(const std::bad_alloc&){return false;}
+}
 inline bool encode(BeatBoxKit kit,std::size_t budget,std::vector<std::uint8_t>& out) {
     if(!validBeatBoxKit(kit))return false;
     const auto size=headerBytes+4*(kit.hats.size()+kit.kicks.size()+2*kit.snareLeft.size());

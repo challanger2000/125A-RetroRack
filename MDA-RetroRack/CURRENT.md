@@ -1293,6 +1293,55 @@ snapshot allocation into that noexcept path would be unsafe. Reuse
 of Looplex word snapshot machinery must respect that constraint.
 No Windows run launched, EMU unchanged, MDA-04 and full audit open.
 
+### MDA-04 — BeatBox snapshot capture candidate
+
+Reuse the established PcmSnapshot Storage (atomic 32-bit words, first-write
+256-word page COW, generation tags) for float32 BeatBox data and metadata.
+Keep the original arrays and arithmetic unchanged. A mirror is initialized
+when a staged Instance attaches the preallocated capture owner after prepare.
+Recording mirrors only the actual new words and publishes kit lengths/mask
+at block exit. Kit copy/restore refreshes the mirror while quiescent.
+A boundary request freezes one generation covering all four arrays and
+five metadata words. Control copies and decodes that generation without
+reading mutable DSP arrays. No audio allocation, no full kit copy on audio
+capture, no new lock. Storage reserves about 2.57 MB backing arrays per
+attached instance against the provisional shared 2 GiB storage budget
+(previously used only by Looplex). Control copy currently materializes
+a full 320005-word vector plus the meaningful kit; this is not total RAM
+admission. Additional native realtime cost remains unmeasured.
+
+Actually executed GCC Release with NDEBUG/strict FP, ASan/UBSan/
+float-cast-overflow, and TSan each passed 60 three-voice snapshot scenes
+at 44.1/48/96 kHz, forced shortening/overwrites, repeated concurrent
+reader/writer attempts, request cancellation, exact factory/recorded
+bytes, refresh after copy/restore, full-capacity old/new snapshots and
+reservation lifetime. A recording-right-channel mirror mutant fails
+with exit 134. Previous nine restart scenes (7488 playback frames) and
+26 payload round trips (12288 playback frames, 288 rejections) rerun
+in Release and passed. Actual thread overlap is attempted, not timed
+or required in each scene; the initial overwrite is deterministic.
+Exact local tested blobs: BeatBoxCapture
+36ece52101cc859b58531a22e940ad09cbbf3682, BeatBoxDSP
+861f1f81f655cd6fd3beaa1c1a063b562c756e0e, BeatBoxKitWire
+36675f31c8371da0bf62906f26853afd27e217be, regression
+c508b31041f184d9efaceaa5ff1dec09e600bbe1. Local reused Storage and
+budget blobs e8f1fb87ee5366d9366275ad89327e85da146b83 and
+02bb05db49ad5d5578a64b2d27c508083a5aeee9 matched.
+
+Processor Instance allocates and attaches the owner; save mailbox does
+not yet request/service BeatBox captures. This is a source candidate,
+not native-tested integration. The attached lifetime assumes existing
+Processor behavior (no in-place RackKernel reset of a published BeatBox);
+if that changes, reattachment/reset isolation must be designed and tested.
+Next: mixed typed envelope, mailbox and idle save fallback, native host
+roundtrip and rate migration. No new CI launched, no EMU changes. MDA-04
+and full audit remain open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_beatbox_capture.cpp -o capture && ./capture
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-fast-math -ffp-contract=off -no-pie tests/test_beatbox_capture.cpp -o capture-san && ./capture-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_beatbox_capture.cpp -o capture-tsan && ./capture-tsan
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

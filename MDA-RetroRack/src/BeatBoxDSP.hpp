@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <span>
+#include "BeatBoxCapture.hpp"
 
 // mda BeatBox DSP, copyright (c) 2008 Paul Kellett, MIT.
 namespace mda_rack {
@@ -39,6 +40,20 @@ class BeatBoxDSP {
     int snarePreview{}, kickPreview{};
     int record{}, recordPosition{};
     unsigned recordedVoices{};
+    BeatBoxCapture* capture{};
+    void publishKitShape() noexcept {
+        if(capture)capture->publish(rate,recordedVoices,unsigned(hatSamples),unsigned(kickSamples),unsigned(snareSamples));
+    }
+    // Exclusive control owner, before publication of a new Instance.
+    void refreshCapture() noexcept {
+        if(!capture)return;
+        unsigned channel=0;
+        for(auto samples:{kit().hats,kit().kicks,kit().snareLeft,kit().snareRight}){
+            for(std::size_t i=0;i<samples.size();++i)capture->write(channel,i,samples[i]);
+            ++channel;
+        }
+        publishKitShape();
+    }
     float hatThreshold{}, kickThreshold{}, snareThreshold{};
     float hatLevel{}, kickLevel{}, snareLevel{}, mix{}, dynamics{};
     float previous{}, envelope{};
@@ -107,18 +122,21 @@ class BeatBoxDSP {
         switch (record) {
             case 2:
                 if (recordPosition == hatSize - 2) return 0.f;
+                if(capture)capture->write(0,recordPosition,input);
                 hats[recordPosition++] = input;
                 hatSamples = recordPosition;
                 recordedVoices |= 1;
                 break;
             case 3:
                 if (recordPosition == hatSize - 2) return 0.f;
+                if(capture)capture->write(1,recordPosition,input);
                 kicks[recordPosition++] = input;
                 kickSamples = recordPosition;
                 recordedVoices |= 2;
                 break;
             case 4:
                 if (recordPosition == snareSize - 2) return 0.f;
+                if(capture){capture->write(2,recordPosition,left);capture->write(3,recordPosition,right);}
                 snareLeft[recordPosition] = left;
                 snareRight[recordPosition++] = right;
                 snareSamples = recordPosition;
@@ -156,7 +174,7 @@ public:
         kickSamples = source.kickSamples;
         snareSamples = source.snareSamples;
         recordedVoices = source.recordedVoices;
-        return true;
+        refreshCapture();return true;
     }
     // Source and destination must be quiescent; destination is normally staged
     // and finishRecall has already cleared recording/preview transport.
@@ -172,7 +190,11 @@ public:
         copy(hats,saved.hats);copy(kicks,saved.kicks);
         copy(snareLeft,saved.snareLeft);copy(snareRight,saved.snareRight);
         hatSamples=int(saved.hats.size());kickSamples=int(saved.kicks.size());snareSamples=int(saved.snareLeft.size());
-        recordedVoices=saved.recorded;finishRecall();return true;
+        recordedVoices=saved.recorded;finishRecall();refreshCapture();return true;
+    }
+    // Attach once, while both owners are quiescent, to preallocated storage.
+    void attachCapture(BeatBoxCapture& storage) noexcept {
+        capture=&storage;refreshCapture();
     }
     void setParameter(int index, float value) noexcept {
         if (p[static_cast<std::size_t>(index)] == value)
@@ -237,6 +259,7 @@ public:
             out[0][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareLeft[snarePosition] : 0.f));
             out[1][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareRight[snarePosition] : 0.f));
         }
+        if(record>=2&&record<=4)publishKitShape();
     }
 };
 }
