@@ -57,3 +57,7 @@ Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read 
 ## Continuation 2026-12-04 — Processor PCM state candidate
 
 Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Product parent 8f6b4da1ad2fc640f1bc04ad0fce9a748e9bd5a6 verified; MDA AGENTS and current Processor lifecycle/save/restore, header, Editor rack file path, adapter, mailbox dependencies and prior wrapper checked. Exact local base blobs verified; local mailbox and cold recall regressions executed. Processor and host integration NOT RUN; no full audit assertion.
+
+## Continuation 2026-12-04 — active-idle PCM capture
+
+Engineering advanced to 025a3f70fa33440f9352cc04ee948159fc2868ef during this continuation; compared from ea862fbde593ad39cee7cb280576e9e36314dd1d. Eight appended Guardrails lines 3412–3419, with context 3409–3411, read (accepted persistent MIDI controllers after recovery; unrelated to Looplex PCM capture). START-HERE unchanged from earlier full reading this turn. Product parent ac0074932f08b7c1478a9291c0c076269a3315b5 verified. Reopened exact storage, DSP, adapter, bridge and Processor save/render. Local scoped source and tests matched verified blob IDs. Actual native host/Processor build NOT RUN; no full audit assertion.

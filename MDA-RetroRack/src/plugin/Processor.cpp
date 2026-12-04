@@ -219,7 +219,8 @@ void Processor::serviceProjectCapture() noexcept {
 void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexcept {
     // Includes bypass/zero-frame callbacks and all ordinary returns. Capture
     // runs only at a boundary, after DSP changes made by this callback.
-    struct OnReturn {Processor& p; ~OnReturn(){p.serviceProjectCapture();}} captureOnReturn{*this};
+    audioEpoch.begin();
+    struct OnReturn {Processor& p; ~OnReturn(){p.serviceProjectCapture();p.audioEpoch.end();}} captureOnReturn{*this};
     const juce::ScopedNoDenormals noDenormals;
     adopt();
     if(buffer.getNumChannels()!=2) { buffer.clear(); return; }
@@ -400,6 +401,8 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     } cleanup{*this};
     std::array<project_loops::Entry,banks> rows{};
     std::size_t loopCount=0;
+    bool idleCopy=false;
+    uint64_t idleEpoch=0;
     for(std::size_t i=0;i<displayed->count;++i)
         if(auto* loop=displayed->nodes[i]->dsp.looplex()){
             saveOwners[loopCount]=displayed->nodes[i];
@@ -415,7 +418,17 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
             while(saveCapture.waiting()&&std::chrono::steady_clock::now()<deadline)
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
-        if(!saveCapture.ready())return false;
+        if(!saveCapture.ready()){
+            // A host can remain active while transport is stopped and no
+            // process callbacks arrive. Cancel the mailbox and attempt an
+            // atomic, optimistic copy. Reject if a callback overlaps it.
+            saveCapture.cancel();
+            if(!saveCapture.idle())return false;
+            idleEpoch=audioEpoch.read();
+            if(idleEpoch&1)return false;
+            idleCopy=true;
+            for(unsigned i=0;i<parameters.size();++i)saveValues[i]=parameters[i]->getValue();
+        }
     }else{
         for(unsigned i=0;i<parameters.size();++i)saveValues[i]=parameters[i]->getValue();
     }
@@ -442,7 +455,10 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     try {
         if(loopCount){
             std::vector<std::uint8_t> encoded;
-            if(!saveCapture.encode(bytes,maximumProjectBytes,encoded))return false;
+            const bool ok=idleCopy
+                ?project_loops::encodeLiveIfUnchanged(bytes,std::span(rows).first(loopCount),maximumProjectBytes,audioEpoch,idleEpoch,encoded)
+                :saveCapture.encode(bytes,maximumProjectBytes,encoded);
+            if(!ok)return false;
             state=juce::MemoryBlock(encoded.data(),encoded.size());
         }else state=juce::MemoryBlock(bytes.data(),bytes.size());
         return true;

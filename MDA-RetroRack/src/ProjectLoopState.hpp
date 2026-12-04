@@ -5,6 +5,60 @@
 
 namespace mda_rack::project_loops {
 struct Entry { unsigned bank{}; LooplexAdapter* loop{}; };
+// Single writer marks every audio callback, including setters and graph adoption.
+// SC ordering is intentional: live words and shape are also SC. An unchanged
+// even sequence brackets one interval with no audio mutations. Never read
+// non-atomic mutable DSP fields in an optimistic copy.
+class AudioEpoch {
+    static_assert(std::atomic<uint64_t>::is_always_lock_free);
+    std::atomic<uint64_t> sequence{};
+public:
+    void begin() noexcept {sequence.fetch_add(1);}
+    void end() noexcept {sequence.fetch_add(1);}
+    uint64_t read() const noexcept {return sequence.load();}
+    bool unchanged(uint64_t expected) const noexcept {return !(expected&1)&&read()==expected;}
+};
+struct Shape { unsigned rate{}, seconds{};std::size_t frames{}; };
+// Shared size preflight for frozen and optimistic live snapshots.
+// The caller retains all adapters; Consistent verifies the optimistic epoch.
+template<class Describe,class Copy,class Consistent>
+bool encodeRows(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
+                Describe describe,Copy copy,Consistent consistent,std::vector<std::uint8_t>& out) {
+    std::uint32_t loops=0,seen=0;
+    if(!consistent()||rows.size()>project_pcm::banks||!project_pcm::legacyLayout(config,loops))return false;
+    budget=std::min(budget,project_pcm::hostLimit);
+    auto bytes=project_pcm::envelopeHeader+config.size()+4;
+    if(bytes>budget)return false;
+    std::array<Shape,project_pcm::banks> shapes{};
+    for(std::size_t i=0;i<rows.size();++i){
+        const auto& e=rows[i];auto& shape=shapes[i];
+        if(!e.loop||e.bank>=project_pcm::banks)return false;
+        const auto bit=std::uint32_t(1)<<e.bank;
+        if((seen&bit)||!(loops&bit)||!describe(*e.loop,shape)||!project_pcm::validPcm(shape.rate,shape.seconds,shape.frames))return false;
+        const auto extra=8+recorded_pcm::headerBytes+shape.frames*4;
+        if(extra>budget-bytes)return false;
+        bytes+=extra;seen|=bit;
+    }
+    if(seen!=loops||!consistent())return false;
+    std::array<LooplexAdapter::Snapshot,project_pcm::banks> snapshots;
+    std::array<project_pcm::Record,project_pcm::banks> records{};
+    for(std::size_t i=0;i<rows.size();++i){
+        const auto& shape=shapes[i];auto& pcm=snapshots[i];
+        if(!consistent()||!copy(*rows[i].loop,shape,pcm)||pcm.rate!=shape.rate||pcm.seconds!=shape.seconds||pcm.samples.size()!=shape.frames*2)return false;
+        records[i]={rows[i].bank,pcm.view()};
+    }
+    if(!consistent())return false;
+    // Once verified, these independent PCM arrays are immutable; the audio
+    // owner may run during encoding and must not invalidate an accepted copy.
+    return project_pcm::encode(config,std::span(records).first(rows.size()),budget,out);
+}
+inline bool encodeLiveIfUnchanged(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
+                                 const AudioEpoch& epoch,uint64_t expected,std::vector<std::uint8_t>& out) {
+    return encodeRows(config,rows,budget,
+        [](const LooplexAdapter& loop,Shape& s){return loop.describeLive(s.rate,s.seconds,s.frames);},
+        [](const LooplexAdapter& loop,const Shape& s,LooplexAdapter::Snapshot& out){return loop.copyLive(s.rate,s.seconds,s.frames,out);},
+        [&]{return epoch.unchanged(expected);},out);
+}
 // Callers retain every instance and provide exclusive boundary ownership for
 // capture. Publish success to the serialized control reader before encode.
 // This object is not a host handoff or a synchronization primitive.
@@ -40,27 +94,10 @@ public:
     // Control thread only. Preflight the encoded size before PCM allocation.
     // The caller must separately budget retained DSP and temporary buffers.
     bool encode(project_pcm::Bytes config,std::size_t budget,std::vector<std::uint8_t>& out) const {
-        std::uint32_t loops=0,seen=0;
-        if(!project_pcm::legacyLayout(config,loops))return false;
-        budget=std::min(budget,project_pcm::hostLimit);
-        auto bytes=project_pcm::envelopeHeader+config.size()+4;
-        if(bytes>budget)return false;
-        for(std::size_t i=0;i<count;++i){
-            const auto& e=entries[i];unsigned rate=0,seconds=0;std::size_t frames=0;
-            const auto bit=std::uint32_t(1)<<e.bank;
-            if(!(loops&bit)||!e.loop->describeSnapshot(rate,seconds,frames)||!project_pcm::validPcm(rate,seconds,frames))return false;
-            const auto extra=8+recorded_pcm::headerBytes+frames*4;
-            if(extra>budget-bytes)return false;
-            bytes+=extra;seen|=bit;
-        }
-        if(seen!=loops)return false;
-        std::array<LooplexAdapter::Snapshot,project_pcm::banks> snapshots;
-        std::array<project_pcm::Record,project_pcm::banks> records{};
-        for(std::size_t i=0;i<count;++i){
-            if(!entries[i].loop->copySnapshot(snapshots[i]))return false;
-            records[i]={entries[i].bank,snapshots[i].view()};
-        }
-        return project_pcm::encode(config,std::span(records).first(count),budget,out);
+        return encodeRows(config,std::span(entries).first(count),budget,
+            [](const LooplexAdapter& loop,Shape& s){return loop.describeSnapshot(s.rate,s.seconds,s.frames);},
+            [](const LooplexAdapter& loop,const Shape&,LooplexAdapter::Snapshot& out){return loop.copySnapshot(out);},
+            []{return true;},out);
     }
 };
 // Choose a staging rate from an already inspected project. An inactive

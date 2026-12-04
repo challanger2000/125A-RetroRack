@@ -104,6 +104,20 @@ public:
             p[1]=std::bit_cast<int16_t>(static_cast<uint16_t>(word>>16));
         });
     }
+    // Optimistic control copy of atomic live frames. Caller must verify
+    // an unchanged whole-rack audio epoch before accepting this data.
+    bool copyLiveStereo(std::size_t frames,std::vector<int16_t>& out) const {
+        if(frames>capacity||frames>out.max_size()/2)return false;
+        try {
+            std::vector<int16_t> next(frames*2);
+            for(std::size_t i=0;i<frames;++i){
+                const auto word=live[i].load();
+                next[2*i]=std::bit_cast<int16_t>(static_cast<uint16_t>(word));
+                next[2*i+1]=std::bit_cast<int16_t>(static_cast<uint16_t>(word>>16));
+            }
+            out.swap(next);return true;
+        }catch(const std::bad_alloc&){return false;}
+    }
     // Serialized control reader; never concurrently cancel or release.
     bool describe(std::size_t& frames,unsigned& duration) const noexcept {
         if((state.load()&phaseMask)!=ready)return false;

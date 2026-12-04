@@ -44,6 +44,7 @@ class Processor final : public juce::AudioProcessor {
     std::atomic<bool> prepared{};
     std::array<std::shared_ptr<Instance>,banks> saveOwners{};
     project_loops::CaptureMailbox saveCapture;
+    project_loops::AudioEpoch audioEpoch;
     std::array<float,parameterCount> saveValues{};
     std::array<Graph*,8> retired{};
     std::atomic<unsigned> retireRead{}, retireWrite{};

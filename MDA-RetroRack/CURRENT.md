@@ -833,6 +833,55 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_cold_loop_recall.cpp -o cold && ./cold
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_cold_loop_recall.cpp -o cold-san && ./cold-san
 
+### MDA-04 — active but callback-idle project save candidate
+
+The previous source candidate could time out when an active host was
+not issuing process callbacks (including ordinary stopped transport).
+After cancellation/cleanup of the mailbox, it now attempts a read of
+atomic live PCM words and atomically published duration/length metadata.
+The whole-rack audio epoch marks entry and exit of every Processor render
+including bypass/zero frames and mailbox service. The control reader
+accepts copied PCM only if an even epoch is unchanged through metadata,
+configuration reading and independent PCM copying. A resumed callback
+invalidates a conflicting observation; the existing destination remains
+unchanged. No control access to mutable non-atomic DSP cursor fields,
+no new callback mutex, no audio wait or allocation. The retained
+allocation and rate are immutable during the save under control mutex.
+The approach assumes a single audio writer and no sequence wrap during
+one observation. Frozen/optimistic record preflight shares one path.
+
+Actual GCC 14.2.0 Release, ASan/UBSan/float-cast-overflow and TSan each
+passed 200 stable two-slot PCM captures, 400 deterministic rejections
+(size, odd epoch, stale epoch, actual recording changes between copying
+the two slots), 2,000 concurrent attempts per executable and final
+stable capture. Release observed 1 stable/1,999 rejected concurrent
+attempts; sanitizer runs rejected all 2,000 during the active writer.
+This does not prove a continuous writer will admit an optimistic save;
+that case uses the mailbox. Removing the per-copy/final epoch checks
+fails the distinguishing negative regression (exit 134).
+Release reruns: mailbox 200 cases, cold recall nine pairs, two-instance
+bridge three scenarios, restart nine scenes/162 PCM blocks, rate
+conversion 36 tone/45 edge/nine migration cases PASS.
+Exact tested blobs:
+7db3971c4ffc5c0e90c909f96dad68b9d428382a,
+6bc89991430721948d65e97a8c58e07f029a268f,
+5c0155b8b54e0d8c62651e0bb4420aa7f6b07166,
+3368ab80a6b45b08af4bc6aef259959efc30376c,
+e8c0712ed39d54aa398fde6239f198a6800024e5.
+
+Native Processor/VST3 compilation and actual active-idle host save
+NOT RUN. The fallback still follows the provisional 250 ms control
+wait and can fail if a new callback overlaps capture. The epoch guards
+audio PCM, not independently accepted automation groups; MDA-02 remains
+open. Actual resource admission, nested host recall, lifecycle ordering,
+audio timing, full suite and DAW acceptance remain unverified. No new
+CI requested; EMU unchanged. MDA-04 remains open; NO-GO unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_idle_capture.cpp -o idle && ./idle
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_idle_capture.cpp -o idle-san && ./idle-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_project_idle_capture.cpp -o idle-tsan && ./idle-tsan
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

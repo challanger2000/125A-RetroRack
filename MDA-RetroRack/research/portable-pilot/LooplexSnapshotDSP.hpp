@@ -24,6 +24,13 @@ class Loop {
  }
  size_t pos=0, len=0, limit=0;
  unsigned sampleRate=0;
+ // Published shape, not the mutable DSP cursor. The retained allocation
+ // and sampleRate never change during an optimistic control copy.
+ static_assert(std::atomic<uint64_t>::is_always_lock_free);
+ std::atomic<uint64_t> liveShape{};
+ void publishShape() noexcept {
+    liveShape.store((uint64_t(limit/(2u*sampleRate))<<32)|uint64_t(len/2));
+ }
  unsigned status=0;
  bool recording=false;
  float imix=2.f, pan=.5f, feedback=1.f, omix=.000030517578f, wheel=1.f, dither=0.f;
@@ -39,7 +46,7 @@ public:
     const auto requested=std::size_t(sampleRate)*seconds*2;
     if(seconds<10||seconds>200||requested==0||requested>allocatedFrames*2)return false;
     limit=requested;pos=len=0;status=0;recording=false;rng=1;wheel=1;dither=0;
-    return true;
+    publishShape();return true;
  }
  void record(bool on) noexcept {
     recording=on;
@@ -68,12 +75,25 @@ public:
     if(!data->copyStereo(next.samples,&next.seconds))return false;
     out.samples.swap(next.samples);out.rate=next.rate;out.seconds=next.seconds;return true;
  }
+ // Read only immutable allocation fields and atomically published shape.
+ // A coherent result requires the outer whole-rack epoch validation.
+ bool describeLive(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {
+    if(!data)return false;
+    const auto shape=liveShape.load();
+    rate=sampleRate;seconds=unsigned(shape>>32);frames=uint32_t(shape);return true;
+ }
+ bool copyLive(unsigned rate,unsigned seconds,std::size_t frames,Snapshot& out) const {
+    if(!data||rate!=sampleRate||seconds<10||seconds>200||frames>std::size_t(rate)*seconds)return false;
+    Snapshot next{rate,seconds,{}};
+    if(!data->copyLiveStereo(frames,next.samples))return false;
+    out.samples.swap(next.samples);out.rate=rate;out.seconds=seconds;return true;
+ }
  bool restoreRecordedPcm(RecordedPcm saved) noexcept {
     if(!data||!data->isIdle()||saved.rate!=sampleRate||saved.seconds<10||saved.seconds>200)return false;
     const auto capacity=size_t(sampleRate)*saved.seconds*2;
     if(capacity>allocatedFrames*2||saved.samples.size()>capacity||saved.samples.size()%2)return false;
     for(size_t i=0;i<saved.samples.size()/2;++i)data->write(i,pack(saved.samples[2*i],saved.samples[2*i+1]));
-    limit=capacity;len=saved.samples.size();restartPlayback();return true;
+    limit=capacity;len=saved.samples.size();restartPlayback();publishShape();return true;
  }
  // Quiescent audio owner only. Keep recorded PCM and capacity, reset
  // transport to the beginning and do not replay a Record parameter edge.
@@ -98,7 +118,7 @@ public:
     if(pos>=limit){len=limit;pos=0;status=2;}else if(status==1)len=std::max(len,pos);else if(pos>=len)pos=0;
     x+=omix*dl;y+=omix*dr;
    }a[i]=x;b[i]=y;
-  }return true;
+  }publishShape();return true;
  }
 };
 }

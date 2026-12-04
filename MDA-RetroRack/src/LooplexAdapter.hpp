@@ -63,6 +63,12 @@ public:
     }
     bool copySnapshot(Snapshot& saved) const { return loop.copySnapshot(saved); }
     bool releaseSnapshot() noexcept { return loop.releaseSnapshot(); }
+    bool describeLive(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {
+        return loop.describeLive(rate,seconds,frames);
+    }
+    bool copyLive(unsigned rate,unsigned seconds,std::size_t frames,Snapshot& saved) const {
+        return loop.copyLive(rate,seconds,frames,saved);
+    }
     // Exclusive non-audio ownership only, after applying configuration.
     bool restoreRecordedPcm(mda_loop::RecordedPcm saved) noexcept {
         if (!loop.restoreRecordedPcm(saved)) return false;
