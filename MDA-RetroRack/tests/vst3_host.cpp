@@ -24,6 +24,7 @@
 #undef Status
 #endif
 #include "LooplexHostOracle.hpp"
+#include "BeatBoxHostOracle.hpp"
 #include <string_view>
 #include <array>
 #include <bit>
@@ -447,12 +448,92 @@ static void looplexRecallTest(const char* module){
     std::printf("Public Looplex: %zu bytes, active/idle/inactive saves, cold reopen, %u replayed frames, rollback and restart PASS\n",saved.data.size(),2*oracle::frames);
 }
 
+static Stream beatBoxProject(){
+    Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1.f);encodeFloat(s,0.f);
+    encode32(s,1);encode32(s,1);s.data.push_back(30);s.data.push_back(0);
+    for(unsigned k=0;k<14;++k)encodeFloat(s,k==2||k==5||k==8?.5f:0.f);
+    encode32(s,crc32(s.data));return s;
+}
+static void beatBoxRecallTest(const char* module){
+    namespace oracle=beatbox_host_oracle;
+    const auto config=beatBoxProject();Stream recorded,migrated;
+    auto play=[&](Host& host,const Stream& state,float rate){
+        oracle::Kit kit;require(oracle::inspect(state.data,config.data,rate,kit),"invalid recorded BeatBox state");
+        for(unsigned first=0;first<kit.length+256;first+=128)
+            require(oracle::playback(kit,host.run(nullptr,0,0),first),"BeatBox playback mismatch");
+    };
+    {
+        Host h(module);require(h.recall(config),"BeatBox legacy project");h.start(48000);
+        Queue q;bool found=false;
+        for(const auto& info:h.metadata)if(std::u16string_view(info.title)==u"Slot 1 P11"){q.id=info.id;found=true;}
+        require(found,"BeatBox record parameter identity");
+        Changes changes;changes.queues.push_back(&q);
+        for(unsigned voice=0;voice<3;++voice){
+            q.points={{0,voice==0?.5:voice==1?.7:1.}};
+            for(unsigned block=0;block<oracle::blocks;++block){
+                const auto l=oracle::left(voice,block),r=oracle::right(voice,block);
+                auto pcm=h.run(block==0?&changes:nullptr,l,r);
+                for(float value:pcm)require(value==.5f*(l+r),"BeatBox record monitor");
+            }
+        }
+        q.points={{0,0.}};auto first=h.run(&changes,0,0);
+        recorded=h.state();oracle::Kit kit;
+        require(oracle::inspect(recorded.data,config.data,48000,kit),"BeatBox active idle recorded state");
+        require(oracle::playback(kit,first,0),"BeatBox first playback");
+        for(unsigned i=128;i<kit.length+256;i+=128)
+            require(oracle::playback(kit,h.run(nullptr,0,0),i),"BeatBox remaining playback");
+        std::atomic<bool> good=true;std::atomic<unsigned> calls=0;
+        std::jthread worker([&](std::stop_token stop){
+            try{
+                while(!stop.stop_requested()){
+                    require(h.run(nullptr,0,0)==std::array<float,256>{},"BeatBox finished kit must be silent");
+                    ++calls;std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            }catch(...){good=false;}
+        });
+        auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+        while(!calls.load()&&good.load()&&std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+        require(calls.load()>0&&good.load(),"BeatBox worker startup");
+        auto live=h.state();worker.request_stop();worker.join();
+        require(good.load()&&live.data==recorded.data,"BeatBox concurrent save");
+        auto stop=[&]{
+            require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"BeatBox deactivate");
+            h.active=false;
+        };
+        stop();require(h.state().data==recorded.data,"BeatBox inactive save");
+        h.start(48000);require(h.state().data==recorded.data,"BeatBox same-rate retention");play(h,recorded,48000);
+        stop();h.start(96000);migrated=h.state();play(h,migrated,96000);
+        h.close();
+    }
+    {
+        Host h(module);recorded.maxRead=13;
+        require(h.recall(recorded)&&h.state().data==recorded.data,"BeatBox fragmented cold recall");
+        h.start(48000);play(h,recorded,48000);
+        auto invalid=recorded;invalid.data.back()^=1;
+        require(!h.recall(invalid)&&h.state().data==recorded.data,"BeatBox invalid CRC rollback");
+        invalid=recorded;invalid.data.resize(invalid.data.size()-4);
+        constexpr unsigned at=12+86+8+24;
+        invalid.data[at]=0;invalid.data[at+1]=0;invalid.data[at+2]=0xc0;invalid.data[at+3]=0x7f;
+        encode32(invalid,crc32(invalid.data));
+        require(!h.recall(invalid)&&h.state().data==recorded.data,"BeatBox NaN with repaired CRC rollback");
+        require(h.run(nullptr,0,0)==std::array<float,256>{},"BeatBox rollback changed playback");
+        require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"BeatBox cold deactivate");
+        h.active=false;h.start(96000);require(h.state().data==migrated.data,"BeatBox cold rate migration");play(h,migrated,96000);
+        require(h.recall(recorded)&&h.state().data==migrated.data,"BeatBox active different-rate recall");play(h,migrated,96000);
+        require(h.recall(config),"BeatBox legacy factory reset");
+        auto factory=h.state();require(factory.data.size()>134&&oracle::word(factory.data.data()+114)==0,"BeatBox legacy reset must clear recorded mask");
+        h.close();
+    }
+    std::printf("Public BeatBox: %zu/%zu byte states, recorded kit, idle/live/inactive saves, cold/same-rate/different-rate recall, PCM and rollback PASS\n",recorded.data.size(),migrated.data.size());
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
 #if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
 #endif
+        if(argc==3&&std::string_view(argv[2])=="beatbox-recall"){beatBoxRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="looplex-recall"){looplexRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="recall-order"){
             Host target(argv[1]);

@@ -1457,6 +1457,35 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_beatbox_kit_rate.cpp -o rate && ./rate
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie -ffp-contract=off tests/test_beatbox_kit_rate.cpp -o rate-san && ./rate-san
 
+### MDA-04 — consolidated native BeatBox regression preparation
+
+Added an independent single-bank recorded BeatBox fixture oracle for
+MDR3/BBK1, not using the production project reader or DSP. It checks
+exact wire identity/CRC/length/rate and all original recording words,
+selected constant plateau levels after 48 to 96 kHz migration, and
+complete output including the tail's return to silence. Actual local
+GCC Release and ASan/UBSan/float-cast-overflow each passed 3072
+recorded and 3584 replayed stereo frames on the actual current
+adapter, snapshot, project encoder and rate converter. Repaired-CRC
+sample change and modified playback negative controls both detected.
+Exact local tested blobs oracle 55f2c41cff6f722e97c770ffeca955cc0f815e9e,
+test 06c4e3a6e1f3fe28808d792249dc8521908165d3. Local BeatBoxDSP,
+Capture, KitRate, KitWire, ProjectLoopState and ProjectPcmRecords
+matched the pinned source blobs.
+
+The public native host now has beatbox-recall mode: host parameter
+ID discovery, all three actual recordings, monitor PCM, idle/live/
+inactive save, same-rate reactivation, cold reopen, rate transition,
+active recall at a different rate, corrupt CRC and NaN with repaired
+CRC rejection, playback rollback and legacy factory initialization.
+The native code is a candidate until it compiles and runs; the local
+oracle regression does NOT instantiate the VST3 wrapper. Existing
+Looplex host modes retained, mixed rack coverage currently portable
+only. Trigger one consolidated public Windows development check
+covering accumulated BeatBox changes, new fixture and all previous
+portable/native modes. No release artifact requested or sealed.
+No full audit, realtime or DAW acceptance claimed.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

@@ -109,3 +109,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — BeatBox sample-rate migration
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, existing reading record retained. Product parent 65d4f5fe5d6a96a2bb55e1b749c82bde2a33d8f4 verified. Reopened actual RecordedPcmRate, BeatBoxDSP, ProjectLoopState, capture/wire, Processor rebuild; verified local base blobs. Candidate and adapter tests run Release and ASan/UBSan, periodic boundary negative and four regression groups. Native integration and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — native BeatBox test preparation
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent fd2d32877d5b460821509e5674ca4d0f29775ac5 verified. Reopened actual public host and Windows workflow. Retained local exact BeatBox and project source hashes verified; independent oracle and portable regression actually run Release and ASan/UBSan. Native public fixture and full audit NOT VERIFIED pending actual Windows evidence.
