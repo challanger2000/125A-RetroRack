@@ -10,6 +10,27 @@ concurrent saves, unsupported sample rates and loop recall have reproducible
 failures. Native Windows GUI, Studio Pro and ASIO remain unverified. See
 [the current self-audit](docs/SELF-AUDIT-V0.1.0.md).
 
+## Post-audit correction candidates
+
+MDA-03: candidate `6388ec55daa93326a1d1ee294ffde65222895415`
+adds rate rejection at the pinned JUCE VST3 setup boundary, before any
+setup state is modified. Regression `fa8249146266f315378be341ad57c46b1d475900`
+adds public host mode `rates`: three supported rates, eight invalid values
+per rate, then verify the previously accepted setup with actual stereo PCM
+and saved state. Pinned upstream wrapper blob
+`40d8a747328b09dfea5b032de27774c0a5f5af2a` inspected; the replacement anchor
+was checked unique and located in setupProcessing. The exact isolated rate
+predicate was exercised locally using GCC 14.2.0, C++20, -O2,
+-fno-fast-math: three accepted and eight rejected (including NaN, infinities
+and adjacent out-of-range double values); deleting the predicate gives
+negative-control exit 2. This is a predicate-only test, not a VST3 test.
+Current complete plugin sources and pinned JUCE checkout unavailable locally;
+direct GitHub DNS resolution fails in the local environment. Public host
+test, compiled wrapper, native regression and failure handling during
+prepareToPlay remain NOT RUN / NOT VERIFIED. MDA-03 stays open pending
+actual binary evidence. No CI requested; EMU unchanged. MDA-01/02/04/05/06
+remain open. NO-GO unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
