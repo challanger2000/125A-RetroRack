@@ -17,3 +17,7 @@ Engineering f7ce9a7b27a07571a7970744224f7a038ffb633c. START-HERE read in full. C
 ## Continuation 2026-12-04 — concurrent PCM snapshot research
 
 Engineering 06e17cac074e58a9259acbb3ffeed62f5070e092. START-HERE read in full. Compared from f7ce9a7b27a07571a7970744224f7a038ffb633c: only eight appended Guardrails lines, 3381–3388 with context 3378–3380, inspected in full. New asset admission rule requires checking actual resource budgets before destructive transitions; applicable to future aggregate recorded PCM admission. Earlier unchanged reading record retained. Local Loop, adapter, codec and test matched previous tested blob IDs. Product parent 079b92ea997d41101078b148e5609649920b14fe. Scope standalone concurrency research only, no full audit claim.
+
+## Continuation 2026-12-04 — snapshot request cancellation
+
+Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d; START-HERE read in full. Compared from 06e17cac074e58a9259acbb3ffeed62f5070e092: eight appended Guardrails lines 3389–3396, context 3386–3388, inspected. New recall-invocation ordering rule (identity before host callbacks, revalidate at commit) informs unique snapshot tickets; actual host stream recall ordering remains unverified. Earlier unchanged reading checkpoint retained. Parent 1187a6b80ac892ea479277bd2fe6e238eb34a85c. Scoped portable snapshot research only.

@@ -351,6 +351,44 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie tests/test_pcm_snapshot.cpp -o snapshot-san && ./snapshot-san
     g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_pcm_snapshot.cpp -o snapshot-tsan && ./snapshot-tsan
 
+### MDA-04 — snapshot cancellation and full-capacity concurrent regression
+
+The prior phase-only prototype had no cancellation path. A request can remain
+unserviced when transport stops. The research storage now gives every request
+a unique 62-bit identity in the atomic state word; service publishes readiness
+with an exact-token CAS. A cancelled old request cannot acknowledge a new one.
+The serialized control owner can cancel pending or completed requests (never
+during copy) and retry; it still needs an exclusive owner at a real stopped-host
+boundary. Generation exhaustion rejects a new request rather than wrapping.
+Copy catches bad_alloc and preserves the output on failure; this exception path
+and generation exhaustion have not been independently injected.
+
+Actual local GCC 14.2.0 Release and ASan/UBSan runs: existing 120 snapshot
+cases plus 2,000 cancellation/acknowledgement races and exact stale-ticket
+rejection, followed by concurrent copy and overwrite of all 19,200,000 stereo
+words (200 s at 96 kHz). Both frozen snapshot and final live words compared
+against independent patterns. An intentionally unconditional acknowledgement
+mutant fails with exit 134. ThreadSanitizer: existing 120 cases PASS, the full
+new test was killed by the environment (NOT VERIFIED); a separate reduced
+capacity variant (65,537 frames, same 2,000 race cases) completed successfully.
+The old header and existing regression were verified against parent blobs
+ee52e765730a3f76895040e2c05dc3326b7fa3df and
+48088440e9473d62e1fb4d967cef179bfffc11c0 before modification.
+New exact tested blobs 4847586020fb646b4e730339126f36cc7dbce46c and
+53b1fb87574a818adb6c6d107751c6b276658ea8.
+
+Reproduce from MDA-RetroRack using g++ -std=c++20 -O2 -Wall -Wextra -Werror
+-pthread tests/test_pcm_snapshot_cancel.cpp -o snapshot-cancel, then execute.
+ASan/UBSan: -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie.
+TSan: -O1 -g -fsanitize=thread -no-pie; full-capacity run can require
+substantial memory. The reduced run changes only the full-capacity frame
+constant to 65537u. No actual host callbacks or DSP render in these tests.
+No chosen production storage policy; aggregate memory admission, coherent
+parameter/audio snapshot, exclusive stopped-host ownership, real-time deadline
+measurements and VST3 integration remain open. No new CI, no EMU changes.
+Local GitHub clone failed due to DNS; exact scoped files were reconstructed
+from the connector and verified by Git blob hashes.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
