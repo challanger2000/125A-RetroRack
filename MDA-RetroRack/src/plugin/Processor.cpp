@@ -1,0 +1,430 @@
+#include "Processor.hpp"
+#include <bit>
+#include <bitset>
+
+namespace mda_rack::plugin {
+namespace {
+constexpr int wireId=0x3152444d;
+constexpr int maxState=8192;
+
+std::uint32_t crc32(std::span<const std::uint8_t> bytes) noexcept {
+    std::uint32_t crc=0xffffffff;
+    for (auto byte:bytes) {
+        crc^=byte;
+        for (int bit=0;bit<8;++bit)
+            crc=(crc>>1)^(0xedb88320u & (0u-(crc&1)));
+    }
+    return ~crc;
+}
+
+bool normalized(float value) noexcept { return std::isfinite(value)&&value>=0.f&&value<=1.f; }
+
+juce::String parameterName(unsigned index) {
+    if(index==masterIndex)return "Master Mix";
+    if(index==bypassIndex)return "Host Bypass";
+    const auto slot=(index-2)/controlsPerBank+1, knob=(index-2)%controlsPerBank;
+    const auto prefix="Slot "+juce::String(slot)+" ";
+    return prefix+(knob==controls?"Bypass":"P"+juce::String(knob+1));
+}
+}
+
+class Processor::Parameter final : public juce::RangedAudioParameter {
+    std::atomic<std::uint64_t> word;
+    std::atomic<unsigned>& liveEpoch;
+    const float initialValue;
+    const juce::NormalisableRange<float> range;
+    static std::uint64_t pack(unsigned tag,float v) noexcept {
+        return (std::uint64_t(tag)<<32)|std::bit_cast<std::uint32_t>(v);
+    }
+    static float value(std::uint64_t record) noexcept {
+        return std::bit_cast<float>(std::uint32_t(record));
+    }
+public:
+    Parameter(unsigned index,std::atomic<unsigned>& active,bool toggle)
+        :RangedAudioParameter({"mda.v1."+juce::String(index),1},parameterName(index)),
+         word(pack(1,index==masterIndex?1.f:0.f)), liveEpoch(active),
+         initialValue(index==masterIndex?1.f:0.f), range(0.f,1.f,toggle?1.f:0.f) {}
+    float getValue() const override { return value(word.load()); }
+    bool isDiscrete() const override { return range.interval>0.f; }
+    bool isBoolean() const override { return isDiscrete(); }
+    float getDefaultValue() const override { return initialValue; }
+    const juce::NormalisableRange<float>& getNormalisableRange() const override { return range; }
+    juce::String getText(float v,int n) const override {
+        const auto text=range.interval>0.f?(v>=.5f?juce::String("On"):juce::String("Off"))
+                                          :juce::String(v*100.f,1)+"%";
+        return n>0?text.substring(0,n):text;
+    }
+    float getValueForText(const juce::String& text) const override {
+        if(range.interval>0.f)return text.trim().equalsIgnoreCase("On")||text.trim()=="1"?1.f:0.f;
+        const auto value=text.trim().trimCharactersAtEnd("%").trim();
+        if(value.isEmpty()||!value.containsOnly("0123456789."))return getValue();
+        const auto parsed=value.getFloatValue()*.01f;
+        return normalized(parsed)?parsed:getValue();
+    }
+    float read(unsigned tag,float fallback) const noexcept {
+        const auto snapshot=word.load(std::memory_order_acquire);
+        return (snapshot>>32)==tag?value(snapshot):fallback;
+    }
+    void seed(unsigned tag,float v) noexcept { word.store(pack(tag,v),std::memory_order_release); }
+    void setValue(float v) override {
+        if(!normalized(v))return;
+        if(range.interval>0.f)v=v>=.5f?1.f:0.f;
+        const auto tag=liveEpoch.load(std::memory_order_acquire);
+        auto before=word.load(std::memory_order_acquire);
+        // A concurrent recall revokes writes aimed at the preceding project.
+        for(unsigned retry=0;retry<8&&(before>>32)==tag;++retry)
+            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel))return;
+    }
+};
+
+struct Processor::Instance {
+    RowInfo info;
+    RackKernel dsp;
+    const unsigned parameterCount;
+    std::atomic<bool> fault{};
+    std::array<std::atomic<float>,26> bands{};
+    float appliedBypass{};
+    juce::SmoothedValue<float> wet;
+
+    Instance(Fx type,unsigned bank,float rate)
+        :info{type,bank,{}},dsp(type),parameterCount(static_cast<unsigned>(dsp.count())) {
+        if(!dsp.prepare(rate))throw std::bad_alloc{};
+        info.defaults=dsp.p;
+        wet.reset(rate,.005);
+        wet.setCurrentAndTargetValue(1.f);
+    }
+};
+
+struct Processor::Graph {
+    std::array<std::shared_ptr<Instance>,banks> nodes{};
+    std::bitset<banks> reserved;
+    std::size_t count{};
+    unsigned epoch{1};
+};
+
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+static_assert(std::atomic<void*>::is_always_lock_free);
+
+Processor::Processor()
+    :AudioProcessor(BusesProperties().withInput("Input",juce::AudioChannelSet::stereo(),true)
+                                     .withOutput("Output",juce::AudioChannelSet::stereo(),true)) {
+    for(unsigned i=0;i<parameters.size();++i) {
+        const bool toggle=i==bypassIndex||(i>=2&&(i-2)%controlsPerBank==controls);
+        auto parameter=std::make_unique<Parameter>(i,epoch,toggle);
+        parameters[i]=parameter.get();
+        addParameter(parameter.release());
+    }
+    current=displayed=new Graph;
+    master.setCurrentAndTargetValue(1.f);
+}
+
+Processor::~Processor() {
+    delete pending.exchange(nullptr);
+    collect();
+    delete current;
+}
+
+void Processor::collect() noexcept {
+    auto read=retireRead.load(std::memory_order_relaxed);
+    const auto end=retireWrite.load(std::memory_order_acquire);
+    while(read!=end) delete retired[read++%retired.size()];
+    retireRead.store(read,std::memory_order_release);
+}
+
+void Processor::publish(std::unique_ptr<Graph> replacement) noexcept {
+    collect();
+    displayed=replacement.release();
+    delete pending.exchange(displayed,std::memory_order_acq_rel);
+    revision.fetch_add(1,std::memory_order_release);
+}
+
+void Processor::adopt() noexcept {
+    auto write=retireWrite.load(std::memory_order_relaxed);
+    if(write-retireRead.load(std::memory_order_acquire)==retired.size())
+        return;
+    if(auto* incoming=pending.exchange(nullptr,std::memory_order_acq_rel)) {
+        retired[write%retired.size()]=current;
+        current=incoming;
+        retireWrite.store(write+1,std::memory_order_release);
+    }
+}
+
+bool Processor::isBusesLayoutSupported(const BusesLayout& layout) const {
+    return layout.getMainInputChannelSet()==juce::AudioChannelSet::stereo()
+        && layout.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();
+}
+
+juce::AudioProcessorParameter* Processor::getBypassParameter() const { return parameters[bypassIndex]; }
+juce::RangedAudioParameter& Processor::parameter(unsigned index) noexcept { return *parameters[index]; }
+
+void Processor::prepareToPlay(double rate,int) {
+    prepared.store(false,std::memory_order_release);
+    if(!std::isfinite(rate)||rate<44100.||rate>96000.)return;
+    std::scoped_lock lock(control);
+    try {
+        rebuildState(static_cast<float>(rate));
+        master.reset(rate,.005);
+        activeMaster=parameters[masterIndex]->getValue();
+        activeBypass=parameters[bypassIndex]->getValue()>=.5f;
+        master.setCurrentAndTargetValue(activeMaster);
+        prepared.store(true,std::memory_order_release);
+    } catch (const std::bad_alloc&) {}
+}
+
+void Processor::rebuildState(float rate) {
+    auto replacement=std::make_unique<Graph>(*displayed);
+    for(std::size_t i=0;i<replacement->count;++i) {
+        const auto& row=displayed->nodes[i]->info;
+        auto instance=std::make_shared<Instance>(row.type,row.bank,rate);
+        for(unsigned k=0;k<instance->dsp.count();++k) {
+            const auto v=parameters[parameterIndex(row.bank,k)]->getValue();
+            if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
+        }
+        instance->dsp.finishRecall();
+        replacement->nodes[i]=std::move(instance);
+    }
+    sampleRate=rate;
+    publish(std::move(replacement));
+}
+
+void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexcept {
+    const juce::ScopedNoDenormals noDenormals;
+    adopt();
+    if(buffer.getNumChannels()!=2) { buffer.clear(); return; }
+    const auto frames=static_cast<std::size_t>(buffer.getNumSamples());
+    if(frames==0)return;
+    for(unsigned channel=0;channel<2;++channel) {
+        auto* samples=buffer.getWritePointer(int(channel));
+        for(std::size_t i=0;i<frames;++i)if(!std::isfinite(samples[i]))samples[i]=0.f;
+    }
+    if(!prepared.load(std::memory_order_acquire))return;
+
+    activeMaster=parameters[masterIndex]->read(current->epoch,activeMaster);
+    activeBypass=parameters[bypassIndex]->read(current->epoch,activeBypass?1.f:0.f)>=.5f;
+    if(forcedBypass||activeBypass)return;
+    master.setTargetValue(activeMaster);
+
+    for(std::size_t position=0;position<current->count;++position) {
+        auto& instance=*current->nodes[position];
+        for(unsigned k=0;k<instance.dsp.count();++k) {
+            const auto old=instance.dsp.p[k];
+            const auto next=parameters[parameterIndex(instance.info.bank,k)]->read(current->epoch,old);
+            if(next!=old)instance.dsp.set(k,next);
+        }
+        instance.appliedBypass=parameters[parameterIndex(instance.info.bank,controls)]->read(current->epoch,instance.appliedBypass);
+        instance.wet.setTargetValue(1.f-instance.appliedBypass);
+    }
+    for(std::size_t first=0;first<frames;) {
+        const auto n=std::min(dry[0].size(),frames-first);
+        auto l=std::span(buffer.getWritePointer(0)+first,n);
+        auto r=std::span(buffer.getWritePointer(1)+first,n);
+        std::copy(l.begin(),l.end(),dry[0].begin());
+        std::copy(r.begin(),r.end(),dry[1].begin());
+
+        for(std::size_t position=0;position<current->count;++position) {
+            auto& instance=*current->nodes[position];
+            if(instance.fault.load(std::memory_order_relaxed))continue;
+            if(instance.wet.getCurrentValue()==0.f&&!instance.wet.isSmoothing())continue;
+            auto a=std::span(scratch[0]).first(n), b=std::span(scratch[1]).first(n);
+            const auto good=instance.dsp.process(l,r,a,b) && instance.dsp.finite()
+                         && std::all_of(a.begin(),a.end(),[](float v){return std::isfinite(v);})
+                         && std::all_of(b.begin(),b.end(),[](float v){return std::isfinite(v);});
+            if(!good) {
+                instance.fault.store(true,std::memory_order_relaxed);
+                continue;
+            }
+            if(const auto* values=instance.dsp.spectrum())
+                for(unsigned channel=0;channel<2;++channel)
+                    for(unsigned band=0;band<13;++band)
+                        instance.bands[channel*13+band].store(values->channels[channel].bands[band],std::memory_order_relaxed);
+            for(std::size_t i=0;i<n;++i) {
+                const auto wet=instance.wet.getNextValue();
+                if(wet==1.f) { l[i]=a[i]; r[i]=b[i]; }
+                else if(wet!=0.f) {
+                    l[i]=std::lerp(l[i],a[i],wet);
+                    r[i]=std::lerp(r[i],b[i],wet);
+                }
+            }
+        }
+        for(std::size_t i=0;i<n;++i) {
+            const auto wet=master.getNextValue();
+            if(wet==0.f) { l[i]=dry[0][i]; r[i]=dry[1][i]; }
+            else if(wet!=1.f) {
+                l[i]=std::lerp(dry[0][i],l[i],wet);
+                r[i]=std::lerp(dry[1][i],r[i],wet);
+            }
+        }
+        first+=n;
+    }
+}
+
+bool Processor::add(Fx type,unsigned expected) {
+    {
+        std::scoped_lock lock(control);
+        if(!describe(type)||displayed->epoch!=expected||displayed->count>=banks)return false;
+        unsigned bank=0;
+        while(bank<banks&&displayed->reserved[bank])++bank;
+        if(bank==banks)return false;
+        try {
+            auto next=std::make_unique<Graph>(*displayed);
+            auto instance=std::make_shared<Instance>(type,bank,sampleRate);
+            for(unsigned k=0;k<controls;++k)
+                parameters[parameterIndex(bank,k)]->seed(next->epoch,instance->info.defaults[k]);
+            parameters[parameterIndex(bank,controls)]->seed(next->epoch,0.f);
+            next->nodes[next->count++]=std::move(instance);
+            next->reserved.set(bank);
+            publish(std::move(next));
+        } catch(const std::bad_alloc&) { return false; }
+    }
+    updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true).withParameterInfoChanged(true));
+    return true;
+}
+
+bool Processor::remove(unsigned bank,unsigned expected) {
+    {
+        std::scoped_lock lock(control);
+        if(displayed->epoch!=expected)return false;
+        auto i=std::size_t{};
+        for(;i<displayed->count;++i)if(displayed->nodes[i]->info.bank==bank)break;
+        if(i==displayed->count)return false;
+        auto next=std::unique_ptr<Graph>(new(std::nothrow) Graph(*displayed));
+        if(!next)return false;
+        while(i+1<next->count) {next->nodes[i]=std::move(next->nodes[i+1]);++i;}
+        next->nodes[--next->count].reset();
+        publish(std::move(next));
+    }
+    updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
+    return true;
+}
+
+bool Processor::move(unsigned bank,int direction,unsigned expected) {
+    {
+        std::scoped_lock lock(control);
+        if(displayed->epoch!=expected||(direction!=-1&&direction!=1))return false;
+        int i=0, count=static_cast<int>(displayed->count);
+        for(;i<count;++i)if(displayed->nodes[static_cast<std::size_t>(i)]->info.bank==bank)break;
+        if(i==count||i+direction<0||i+direction>=count)return false;
+        auto next=std::unique_ptr<Graph>(new(std::nothrow) Graph(*displayed));
+        if(!next)return false;
+        std::swap(next->nodes[static_cast<std::size_t>(i)],next->nodes[static_cast<std::size_t>(i+direction)]);
+        publish(std::move(next));
+    }
+    updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
+    return true;
+}
+
+View Processor::view() {
+    std::scoped_lock lock(control);
+    collect();
+    View result{{},displayed->count,revision.load(),displayed->epoch,width.load()};
+    for(std::size_t i=0;i<result.count;++i)result.rows[i]=displayed->nodes[i]->info;
+    return result;
+}
+
+bool Processor::editParameter(unsigned index,unsigned expected,float value) noexcept {
+    if(!normalized(value)||index>=parameters.size()||epoch.load()!=expected)return false;
+    auto& p=*parameters[index];
+    p.setValueNotifyingHost(value);
+    return epoch.load()==expected;
+}
+
+bool Processor::setSizeFromEditor(int value,unsigned expected) noexcept {
+    if(epoch.load()!=expected||value<minWidth||value>maxWidth)return false;
+    width.store(value);
+    return true;
+}
+
+bool Processor::failed(unsigned bank) {
+    std::scoped_lock lock(control);
+    for(std::size_t i=0;i<displayed->count;++i)
+        if(displayed->nodes[i]->info.bank==bank)return displayed->nodes[i]->fault.load();
+    return false;
+}
+
+std::array<float,26> Processor::meter(unsigned bank) {
+    std::scoped_lock lock(control);
+    std::array<float,26> reading{};
+    for(std::size_t i=0;i<displayed->count;++i) {
+        const auto& node=*displayed->nodes[i];
+        if(node.info.bank==bank&&node.info.type==Fx::SpecMeter)
+            for(unsigned bin=0;bin<reading.size();++bin)reading[bin]=node.bands[bin].load();
+    }
+    return reading;
+}
+
+void Processor::getStateInformation(juce::MemoryBlock& state) {
+    std::scoped_lock lock(control);
+    juce::MemoryOutputStream out;
+    out.writeInt(wireId);
+    out.writeInt(width.load());
+    out.writeFloat(parameters[masterIndex]->getValue());
+    out.writeFloat(parameters[bypassIndex]->getValue());
+    out.writeInt(std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(displayed->reserved.to_ulong())));
+    out.writeInt(static_cast<int>(displayed->count));
+    for(std::size_t i=0;i<displayed->count;++i) {
+        const auto& node=*displayed->nodes[i];
+        const auto& row=node.info;
+        out.writeByte(static_cast<char>(row.type));
+        out.writeByte(static_cast<char>(row.bank));
+        for(unsigned k=0;k<controlsPerBank;++k)
+            out.writeFloat(k<node.parameterCount||k==controls?parameters[parameterIndex(row.bank,k)]->getValue():0.f);
+    }
+    const auto bytes=std::span(static_cast<const std::uint8_t*>(out.getData()),out.getDataSize());
+    out.writeInt(std::bit_cast<std::int32_t>(crc32(bytes)));
+    state=out.getMemoryBlock();
+}
+
+bool Processor::restore(const void* data,int size,bool keepWindow) {
+    constexpr int header=24, row=2+4*controlsPerBank, crc=4;
+    if(!data||size<header+crc||size>maxState)return false;
+    juce::MemoryInputStream in(data,static_cast<std::size_t>(size),false);
+    if(in.readInt()!=wireId)return false;
+    const auto savedWidth=in.readInt();
+    const float mix=in.readFloat(),bypass=in.readFloat();
+    const auto reserved=static_cast<std::uint32_t>(in.readInt());
+    const auto count=in.readInt();
+    if(savedWidth<minWidth||savedWidth>maxWidth||!normalized(mix)||(bypass!=0.f&&bypass!=1.f)
+       ||count<0||count>static_cast<int>(banks)||size!=header+count*row+crc)return false;
+    const auto raw=std::span(static_cast<const std::uint8_t*>(data),static_cast<std::size_t>(size)-crc);
+    juce::MemoryInputStream tail(raw.data()+raw.size(),crc,false);
+    if(static_cast<std::uint32_t>(tail.readInt())!=crc32(raw))return false;
+    {
+        std::scoped_lock lock(control);
+        if(displayed->epoch==std::numeric_limits<unsigned>::max())return false;
+        try {
+            auto next=std::make_unique<Graph>();
+            next->epoch=displayed->epoch+1;
+            next->reserved=std::bitset<banks>(reserved);
+            next->count=static_cast<std::size_t>(count);
+            std::bitset<banks> seen;
+            std::array<float,parameterCount> values{};
+            values[masterIndex]=mix;
+            values[bypassIndex]=bypass;
+            for(std::size_t i=0;i<next->count;++i) {
+                const auto type=static_cast<Fx>(static_cast<unsigned char>(in.readByte()));
+                const auto bank=static_cast<unsigned char>(in.readByte());
+                if(!describe(type)||bank>=banks||!next->reserved[bank]||seen[bank])return false;
+                seen.set(bank);
+                auto node=std::make_shared<Instance>(type,bank,sampleRate);
+                for(unsigned k=0;k<controlsPerBank;++k) {
+                    const auto v=in.readFloat();
+                    if(!normalized(v)||(k==controls&&v!=0.f&&v!=1.f)
+                         ||(k>=node->dsp.count()&&k<controls&&v!=0.f))return false;
+                    values[parameterIndex(bank,k)]=v;
+                    if(k<node->dsp.count()&&v!=node->dsp.p[k])node->dsp.set(k,v);
+                    if(k==controls){node->appliedBypass=v;node->wet.setCurrentAndTargetValue(1.f-v);}
+                }
+                node->dsp.finishRecall();
+                next->nodes[i]=std::move(node);
+            }
+            for(unsigned i=0;i<parameters.size();++i) parameters[i]->seed(next->epoch,values[i]);
+            epoch.store(next->epoch,std::memory_order_release);
+            if(!keepWindow)width.store(savedWidth);
+            publish(std::move(next));
+        } catch(const std::bad_alloc&) { return false; }
+    }
+    if(keepWindow)updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
+    return true;
+}
+}
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new mda_rack::plugin::Processor; }

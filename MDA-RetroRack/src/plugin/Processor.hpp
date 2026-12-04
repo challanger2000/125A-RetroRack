@@ -1,0 +1,93 @@
+#pragma once
+#include "../Catalog.hpp"
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <atomic>
+#include <mutex>
+
+namespace mda_rack::plugin {
+inline constexpr std::size_t banks=32, controls=13, controlsPerBank=controls+1;
+inline constexpr int initialWidth=920, initialHeight=600, minWidth=552, maxWidth=1380;
+inline constexpr unsigned masterIndex=0, bypassIndex=1;
+inline constexpr unsigned parameterCount=2+banks*controlsPerBank;
+inline constexpr unsigned parameterIndex(unsigned bank,unsigned param) noexcept {
+    return 2+bank*controlsPerBank+param;
+}
+
+struct RowInfo {
+    Fx type{};
+    unsigned bank{};
+    std::array<float,controls> defaults{};
+};
+
+struct View {
+    std::array<RowInfo,banks> rows{};
+    std::size_t count{};
+    unsigned revision{}, epoch{};
+    int width{};
+};
+
+class Processor final : public juce::AudioProcessor {
+    class Parameter;
+    struct Instance;
+    struct Graph;
+
+    std::mutex control;
+    std::array<Parameter*,parameterCount> parameters{};
+    std::atomic<Graph*> pending{nullptr};
+    Graph* current{};
+    Graph* displayed{};
+    std::atomic<unsigned> epoch{1}, revision{0};
+    std::atomic<int> width{initialWidth};
+    std::atomic<bool> prepared{};
+    std::array<Graph*,8> retired{};
+    std::atomic<unsigned> retireRead{}, retireWrite{};
+    std::array<std::array<float,8192>,2> scratch{};
+    std::array<std::array<float,8192>,2> dry{};
+    juce::SmoothedValue<float> master;
+    float sampleRate=44100.f;
+    float activeMaster=1.f;
+    bool activeBypass=false;
+
+    void collect() noexcept;
+    void publish(std::unique_ptr<Graph>) noexcept;
+    void adopt() noexcept;
+    bool restore(const void*, int, bool keepWindow);
+    void rebuildState(float);
+    void render(juce::AudioBuffer<float>&,bool) noexcept;
+
+public:
+    Processor();
+    ~Processor() override;
+    const juce::String getName() const override { return "125A MDA RetroRack"; }
+    void prepareToPlay(double,int) override;
+    void releaseResources() override { prepared.store(false); }
+    bool isBusesLayoutSupported(const BusesLayout&) const override;
+    void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer&) override { render(b,false); }
+    void processBlockBypassed(juce::AudioBuffer<float>& b,juce::MidiBuffer&) override { render(b,true); }
+    double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    bool hasEditor() const override { return true; }
+    juce::AudioProcessorEditor* createEditor() override;
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return "Rack"; }
+    void changeProgramName(int,const juce::String&) override {}
+    juce::AudioProcessorParameter* getBypassParameter() const override;
+    void getStateInformation(juce::MemoryBlock&) override;
+    void setStateInformation(const void* data,int size) override { restore(data,size,false); }
+
+    bool add(Fx,unsigned expected);
+    bool remove(unsigned bank,unsigned expected);
+    bool move(unsigned bank,int direction,unsigned expected);
+    View view();
+    juce::RangedAudioParameter& parameter(unsigned index) noexcept;
+    bool editParameter(unsigned index,unsigned expected,float value) noexcept;
+    bool setSizeFromEditor(int value,unsigned expected) noexcept;
+    bool loadPreset(const juce::MemoryBlock& bytes) { return restore(bytes.getData(),int(bytes.getSize()),true); }
+    bool failed(unsigned bank);
+    std::array<float,26> meter(unsigned bank);
+};
+}

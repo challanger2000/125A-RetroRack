@@ -1,0 +1,187 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+
+// mda BeatBox DSP, copyright (c) 2008 Paul Kellett, MIT.
+namespace mda_rack {
+class BeatBoxDSP {
+    std::array<float, 40000> hats{}, kicks{};
+    std::array<float, 120000> snareLeft{}, snareRight{};
+    std::array<double, 12> p{.30, .45, .50, .46, .15, .50, .50, .70, .50, 0., 0., 0.};
+    const float rate;
+    const int hatSize, snareSize;
+    const int kickDelay, snareDelay;
+    int hatPosition{}, kickPosition{}, snarePosition{}, hatDelay{};
+    int hatSamples{5000}, kickSamples{14000}, snareSamples{7000};
+    int snarePreview{}, kickPreview{};
+    int record{}, recordPosition{};
+    float hatThreshold{}, kickThreshold{}, snareThreshold{};
+    float hatLevel{}, kickLevel{}, snareLevel{}, mix{}, dynamics{};
+    float previous{}, envelope{};
+    float kickState1{}, kickState2{}, snareState1{}, snareState2{};
+    float kickCos{}, kickSin{}, snareCos{}, snareSin{};
+    std::uint32_t randomState{1};
+
+    float noise() noexcept {
+        randomState = randomState * 214013u + 2531011u;
+        return static_cast<float>(static_cast<int>((randomState >> 16) & 32767u) % 2000 - 1000);
+    }
+
+    void generate() noexcept {
+        float e = .00012f, o = 0.f, o1 = 0.f, o2 = 0.f, phase = .2f;
+        float decay = static_cast<float>(std::pow(10.0, -36.0 / rate));
+        for (int n = 0; n < hatSamples; ++n) {
+            o = noise();
+            hats[n] = e * (2.f * o1 - o2 - o);
+            e *= decay;
+            o2 = o1;
+            o1 = o;
+        }
+
+        decay = static_cast<float>(std::pow(10.0, -3.8 / rate));
+        float increment = 1588.f / rate;
+        e = .5f;
+        for (int n = 0; n < kickSamples; ++n) {
+            kicks[n] = e * std::sin(phase);
+            e *= decay;
+            phase = std::fmod(phase + increment * e, 6.2831853f);
+        }
+
+        decay = static_cast<float>(std::pow(10.0, -15.0 / rate));
+        e = .38f;
+        for (int n = 0; n < snareSamples; ++n) {
+            o = .3f * o + noise();
+            snareLeft[n] = snareRight[n] =
+                static_cast<float>(e * (std::sin(static_cast<double>(phase)) + .0004 * o));
+            e *= decay;
+            phase = static_cast<float>(std::fmod(phase + .025, 6.2831853));
+        }
+    }
+
+    void update() noexcept {
+        hatThreshold = std::pow(10.f, static_cast<float>(2.f * p[0] - 2.f));
+        hatDelay = static_cast<int>((.04 + .20 * p[1]) * rate);
+        snareThreshold = static_cast<float>(40.0 * std::pow(10.f, static_cast<float>(2.f * p[6] - 2.f)));
+        kickThreshold = static_cast<float>(220.0 * std::pow(10.f, static_cast<float>(2.f * p[3] - 2.f)));
+        hatLevel = static_cast<float>(.0001f + p[2] * p[2] * 4.f);
+        kickLevel = static_cast<float>(.0001f + p[5] * p[5] * 4.f);
+        snareLevel = static_cast<float>(.0001f + p[8] * p[8] * 4.f);
+        const auto snareFrequency = static_cast<float>(std::pow(10.0, -3.0 + 2.2 * p[7]));
+        const auto kickFrequency = static_cast<float>(std::pow(10.0, -3.0 + 2.2 * p[4]));
+        snareCos = static_cast<float>(std::cos(3.1415927 * snareFrequency));
+        snareSin = static_cast<float>(std::sin(3.1415927 * snareFrequency));
+        kickCos = static_cast<float>(std::cos(3.1415927 * kickFrequency));
+        kickSin = static_cast<float>(std::sin(3.1415927 * kickFrequency));
+        mix = static_cast<float>(p[11]);
+        dynamics = static_cast<float>(p[9]);
+    }
+
+    float monitor(float left, float right) noexcept {
+        const float input = .5f * (left + right);
+        if (recordPosition == 0 && std::abs(input) < .004f)
+            return 0.f;
+        switch (record) {
+            case 2:
+                if (recordPosition == hatSize - 2) return 0.f;
+                hats[recordPosition++] = input;
+                hatSamples = recordPosition;
+                break;
+            case 3:
+                if (recordPosition == hatSize - 2) return 0.f;
+                kicks[recordPosition++] = input;
+                kickSamples = recordPosition;
+                break;
+            case 4:
+                if (recordPosition == snareSize - 2) return 0.f;
+                snareLeft[recordPosition] = left;
+                snareRight[recordPosition++] = right;
+                snareSamples = recordPosition;
+                break;
+            default:
+                break;
+        }
+        return input;
+    }
+
+    static int advance(int pos, int delay, int limit, float value, float threshold) noexcept {
+        return pos > delay && value > threshold ? 0 : std::min(pos + 1, limit - 2);
+    }
+
+public:
+    explicit BeatBoxDSP(float sr) noexcept
+        : rate(sr), hatSize(sr > 49000.f ? 40000 : 20000),
+          snareSize(sr > 49000.f ? 120000 : 60000),
+          kickDelay(static_cast<int>(.10 * sr)), snareDelay(static_cast<int>(.12 * sr)) {
+        generate();
+        update();
+    }
+
+    void finishRecall() noexcept { snarePreview = kickPreview = recordPosition = record = 0; }
+    void setParameter(int index, float value) noexcept {
+        if (p[static_cast<std::size_t>(index)] == value)
+            return;
+        p[static_cast<std::size_t>(index)] = value;
+        if (index == 4) kickPreview = static_cast<int>(2 * rate);
+        if (index == 7) snarePreview = static_cast<int>(2 * rate);
+        if (index == 10) {
+            const auto next = static_cast<int>(4.9 * value);
+            if (next != record) {
+                record = next;
+                recordPosition = 0;
+            }
+        }
+        update();
+    }
+
+    bool finite() const noexcept {
+        for (float value : {previous, envelope, kickState1, kickState2, snareState1, snareState2})
+            if (!std::isfinite(value))
+                return false;
+        return true;
+    }
+
+    void processReplacing(const float** in, float** out, int frames) noexcept {
+        for (int n = 0; n < frames; ++n) {
+            const float l = in[0][n], r = in[1][n];
+            const bool auditionKick = kickPreview > 0;
+            const bool auditionSnare = snarePreview > 0;
+            kickPreview -= auditionKick;
+            snarePreview -= auditionSnare;
+            if (record != 0) {
+                out[0][n] = out[1][n] = monitor(l, r);
+                continue;
+            }
+
+            const float sum = l + r, high = sum - previous;
+            previous = sum;
+            // The upstream attack and release coefficients are both initialized to zero.
+            envelope = sum < envelope ? 0.f : sum;
+            hatPosition = advance(hatPosition, hatDelay, hatSize, high, hatThreshold);
+            const float low = sum + kickState1 * kickCos - kickState2 * kickSin;
+            kickState2 = .991f * (kickState1 * kickSin + kickState2 * kickCos);
+            kickState1 = .991f * low;
+            kickPosition = advance(kickPosition, kickDelay, hatSize, low, kickThreshold);
+
+            const float cosine = auditionKick ? kickCos : snareCos;
+            const float sine = auditionKick ? kickSin : snareSin;
+            const float mid = high + (.3f * sum) + snareState1 * cosine - snareState2 * sine;
+            snareState2 = .991f * (snareState1 * sine + snareState2 * cosine);
+            snareState1 = .991f * mid;
+            snarePosition = advance(snarePosition, snareDelay, snareSize, mid, snareThreshold);
+
+            if (auditionKick || auditionSnare) {
+                out[0][n] = out[1][n] = mid * (auditionKick ? .03f : .08f);
+                continue;
+            }
+            float drums = hatLevel * (hatPosition < hatSamples ? hats[hatPosition] : 0.f);
+            drums += kickLevel * (kickPosition < kickSamples ? kicks[kickPosition] : 0.f);
+            const float slope = 1.f + dynamics * (envelope + envelope - 1.f);
+            const float thru = mix * l;
+            out[0][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareLeft[snarePosition] : 0.f));
+            out[1][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareRight[snarePosition] : 0.f));
+        }
+    }
+};
+}

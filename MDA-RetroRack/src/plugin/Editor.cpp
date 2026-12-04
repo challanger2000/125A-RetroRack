@@ -1,0 +1,307 @@
+#include "Processor.hpp"
+#include <BinaryData.h>
+
+namespace mda_rack::plugin {
+namespace {
+const auto canvas=juce::Colour(0xff17191c), panel=juce::Colour(0xff24282d);
+const auto edge=juce::Colour(0xff54585e), text=juce::Colour(0xffe6e5e3), red=juce::Colour(0xffde4435);
+
+juce::String string(std::string_view value) {
+    return juce::String::fromUTF8(value.data(),static_cast<int>(value.size()));
+}
+
+class Control final : public juce::Slider {
+    Processor& processor;
+    const unsigned index, epoch;
+    bool gesture{};
+    float defaultValue{};
+
+    void begin() {
+        if(gesture)return;
+        gesture=true;
+        processor.parameter(index).beginChangeGesture();
+    }
+    void end() {
+        if(!gesture)return;
+        gesture=false;
+        processor.parameter(index).endChangeGesture();
+    }
+
+public:
+    Control(Processor& p,unsigned hostIndex,unsigned expected,float initial)
+        :Slider(SliderStyle::RotaryHorizontalVerticalDrag,TextEntryBoxPosition::TextBoxBelow),
+         processor(p),index(hostIndex),epoch(expected),defaultValue(initial) {
+        setRange(0.,100.,.1);
+        setTextValueSuffix("%");
+        setTextBoxStyle(TextBoxBelow,false,64,18);
+        setColour(rotarySliderFillColourId,red);
+        setColour(textBoxTextColourId,text);
+        setComponentID("mda-param-"+juce::String(index));
+        onDragStart=[this]{begin();};
+        onDragEnd=[this]{end();};
+        onValueChange=[this]{
+            const bool standalone=!gesture;
+            if(standalone)begin();
+            processor.editParameter(index,epoch,static_cast<float>(getValue()*.01));
+            if(standalone)end();
+        };
+        sync();
+    }
+    ~Control() override { end(); }
+    void mouseDown(const juce::MouseEvent& event) override {
+        if(event.mods.isCtrlDown()&&event.mods.isLeftButtonDown()) {
+            setValue(defaultValue*100.f,juce::sendNotificationSync);
+            return;
+        }
+        Slider::mouseDown(event);
+    }
+    void sync() {
+        if(!isMouseButtonDown())
+            setValue(processor.parameter(index).getValue()*100.f,juce::dontSendNotification);
+    }
+};
+
+class Row final : public juce::Component {
+    Processor& processor;
+    RowInfo info;
+    const unsigned epoch;
+    juce::Label title;
+    juce::TextButton up{"Up"},down{"Down"},remove{"Remove"};
+    juce::ToggleButton bypass{"Bypass"};
+    struct Cell { std::unique_ptr<juce::Label> label; std::unique_ptr<Control> control; };
+    std::vector<Cell> cells;
+    std::array<float,26> meter{};
+public:
+    Row(Processor& p,RowInfo row,unsigned expected,bool first,bool last)
+        :processor(p),info(row),epoch(expected) {
+        const auto* definition=describe(info.type);
+        title.setText(string(definition->name)+"  ·  "+juce::String(info.bank+1),
+                      juce::dontSendNotification);
+        title.setFont(juce::FontOptions(15.f,juce::Font::bold));
+        title.setColour(juce::Label::textColourId,text);
+        addAndMakeVisible(title);
+        for(auto* button : {&up,&down,&remove}) addAndMakeVisible(button);
+        addAndMakeVisible(bypass);
+        up.setEnabled(!first);
+        down.setEnabled(!last);
+        up.onClick=[this]{processor.move(info.bank,-1,epoch);};
+        down.onClick=[this]{processor.move(info.bank,1,epoch);};
+        remove.onClick=[this]{processor.remove(info.bank,epoch);};
+        bypass.onClick=[this]{
+            const auto idx=parameterIndex(info.bank,controls);
+            auto& target=processor.parameter(idx);
+            target.beginChangeGesture();
+            processor.editParameter(idx,epoch,bypass.getToggleState()?1.f:0.f);
+            target.endChangeGesture();
+        };
+        for(unsigned k=0;k<definition->parameters.size()&&!definition->parameters[k].empty();++k) {
+            Cell cell{std::make_unique<juce::Label>(),
+                      std::make_unique<Control>(processor,parameterIndex(info.bank,k),epoch,info.defaults[k])};
+            cell.label->setText(string(definition->parameters[k]),juce::dontSendNotification);
+            cell.label->setJustificationType(juce::Justification::centred);
+            cell.label->setColour(juce::Label::textColourId,text);
+            cell.control->setTitle(string(definition->parameters[k]));
+            addAndMakeVisible(*cell.label);
+            addAndMakeVisible(*cell.control);
+            cells.push_back(std::move(cell));
+        }
+        sync();
+    }
+    int preferredHeight() const noexcept {
+        if(info.type==Fx::SpecMeter)return 104;
+        return 36+88*static_cast<int>((cells.size()+8)/9);
+    }
+    void sync() {
+        bypass.setToggleState(processor.parameter(parameterIndex(info.bank,controls)).getValue()>=.5f,
+                              juce::dontSendNotification);
+        for(auto& cell:cells)cell.control->sync();
+        if(info.type==Fx::SpecMeter) {
+            meter=processor.meter(info.bank);
+            repaint();
+        }
+        const auto* definition=describe(info.type);
+        title.setText(string(definition->name)+"  ·  "+juce::String(info.bank+1)
+                      +(processor.failed(info.bank)?"  ·  DSP fault (dry)":""),
+                      juce::dontSendNotification);
+    }
+    void paint(juce::Graphics& g) override {
+        auto body=getLocalBounds().toFloat().reduced(.5f);
+        g.setColour(panel);
+        g.fillRoundedRectangle(body,5.f);
+        g.setColour(edge);
+        g.drawRoundedRectangle(body,5.f,1.f);
+        if(info.type!=Fx::SpecMeter)return;
+        const float bar=float(getWidth()-40)/26.f;
+        for(unsigned i=0;i<26;++i) {
+            const float db=juce::Decibels::gainToDecibels(meter[i],-70.f);
+            const float value=std::clamp((db+70.f)/70.f,0.f,1.f);
+            g.setColour(i<13?red:juce::Colour(0xffd69a60));
+            g.fillRect(20.f+float(i)*bar,96.f-53.f*value,bar-3.f,53.f*value);
+        }
+    }
+    void resized() override {
+        auto header=getLocalBounds().removeFromTop(34).reduced(5,3);
+        remove.setBounds(header.removeFromRight(76));
+        bypass.setBounds(header.removeFromRight(77));
+        down.setBounds(header.removeFromRight(56));
+        up.setBounds(header.removeFromRight(48));
+        title.setBounds(header);
+        constexpr int perRow=9;
+        const auto cellWidth=(getWidth()-12)/perRow;
+        for(std::size_t n=0;n<cells.size();++n) {
+            auto rect=juce::Rectangle<int>(6+int(n%perRow)*cellWidth,35+int(n/perRow)*88,cellWidth,86);
+            cells[n].label->setBounds(rect.removeFromTop(17));
+            cells[n].control->setBounds(rect.reduced(3,0));
+        }
+    }
+};
+
+class Canvas final : public juce::Component {
+    std::unique_ptr<juce::Drawable> logo=juce::Drawable::createFromImageData(
+        MdaBranding::_125A_Logo_Master_FINAL_svg,MdaBranding::_125A_Logo_Master_FINAL_svgSize);
+public:
+    void paint(juce::Graphics& g) override {
+        g.fillAll(canvas);
+        g.setColour(juce::Colour(0xff22252a));
+        for(int y=0;y<getHeight();y+=4)
+            for(int x=(y%8);x<getWidth();x+=8)
+                g.fillRect(x,y,5,2);
+        g.setColour(panel);
+        g.fillRoundedRectangle(12.f,10.f,896.f,68.f,7.f);
+        g.setColour(edge);
+        g.drawRoundedRectangle(12.f,10.f,896.f,68.f,7.f,1.f);
+        if(logo)logo->drawWithin(g,{24.f,21.f,84.f,44.f},juce::RectanglePlacement::centred,1.f);
+        g.setColour(text);
+        g.setFont(juce::FontOptions(22.f,juce::Font::bold));
+        g.drawText("MDA RetroRack",117,18,190,43,juce::Justification::centredLeft);
+        g.setFont(juce::FontOptions(13.f));
+        g.drawText("Master Mix",760,12,76,15,juce::Justification::centred);
+    }
+};
+
+class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
+    Processor& processor;
+    Canvas content;
+    juce::Viewport viewport;
+    juce::Component list;
+    juce::TextButton add{"Add Effect"},load{"Load Rack"},save{"Save Rack"};
+    juce::ToggleButton bypass{"Bypass"};
+    juce::Label status;
+    std::unique_ptr<Control> master;
+    std::vector<std::unique_ptr<Row>> rows;
+    std::unique_ptr<juce::FileChooser> chooser;
+    unsigned revision=std::numeric_limits<unsigned>::max(), epoch{};
+    bool applySize{};
+
+    void choose(bool saving) {
+        const auto expected=epoch;
+        chooser=std::make_unique<juce::FileChooser>(saving?"Save MDA rack":"Open MDA rack",
+                                                   juce::File{},"*.mdarack");
+        chooser->launchAsync(juce::FileBrowserComponent::canSelectFiles|
+                             (saving?juce::FileBrowserComponent::saveMode|
+                                      juce::FileBrowserComponent::warnAboutOverwriting
+                                    :juce::FileBrowserComponent::openMode),
+                             [safe=juce::Component::SafePointer<Editor>(this),expected,saving](const auto& file){
+            if(!safe||safe->processor.view().epoch!=expected)return;
+            const auto path=file.getResult();
+            if(path==juce::File{})return;
+            juce::MemoryBlock bytes;
+            bool ok;
+            if(saving) {
+                safe->processor.getStateInformation(bytes);
+                ok=path.withFileExtension("mdarack").replaceWithData(bytes.getData(),bytes.getSize());
+            } else {
+                ok=path.getSize()>0&&path.getSize()<=8192
+                    &&path.loadFileAsData(bytes)&&safe->processor.loadPreset(bytes);
+            }
+            safe->status.setText(ok?juce::String{}:juce::String("The rack could not be saved or loaded."),
+                                 juce::dontSendNotification);
+        });
+    }
+
+    void timerCallback() override {
+        const auto view=processor.view();
+        if(epoch!=view.epoch||!master) {
+            epoch=view.epoch;
+            master=std::make_unique<Control>(processor,masterIndex,epoch,1.f);
+            master->setTitle("Master Mix");
+            content.addAndMakeVisible(*master);
+            master->setBounds(759,24,80,54);
+            const juce::ScopedValueSetter scoped(applySize,true);
+            setSize(view.width,juce::roundToInt(float(view.width)*initialHeight/initialWidth));
+        }
+        if(revision!=view.revision) {
+            revision=view.revision;
+            rows.clear();
+            int y=0;
+            const int w=viewport.getWidth()-viewport.getScrollBarThickness()-2;
+            for(std::size_t i=0;i<view.count;++i) {
+                auto row=std::make_unique<Row>(processor,view.rows[i],epoch,i==0,i+1==view.count);
+                const auto h=row->preferredHeight();
+                row->setBounds(0,y,w,h);
+                list.addAndMakeVisible(*row);
+                rows.push_back(std::move(row));
+                y+=h+5;
+            }
+            add.setBounds(0,y,w,34);
+            list.setSize(w,y+40);
+        }
+        master->sync();
+        bypass.setToggleState(processor.parameter(bypassIndex).getValue()>=.5f,juce::dontSendNotification);
+        for(auto& row:rows)row->sync();
+    }
+
+public:
+    explicit Editor(Processor& p):AudioProcessorEditor(p),processor(p) {
+        addAndMakeVisible(content);
+        content.setSize(initialWidth,initialHeight);
+        for(auto* button : {&load,&save})content.addAndMakeVisible(button);
+        content.addAndMakeVisible(bypass);
+        content.addAndMakeVisible(status);
+        content.addAndMakeVisible(viewport);
+        status.setBounds(16,570,880,24);
+        viewport.setBounds(15,86,890,483);
+        viewport.setViewedComponent(&list,false);
+        viewport.setScrollBarsShown(true,false);
+        list.addAndMakeVisible(add);
+        load.setBounds(330,27,105,34);
+        save.setBounds(445,27,105,34);
+        bypass.setBounds(838,27,70,34);
+        load.onClick=[this]{choose(false);};
+        save.onClick=[this]{choose(true);};
+        bypass.onClick=[this]{
+            auto& p=processor.parameter(bypassIndex);
+            p.beginChangeGesture();
+            processor.editParameter(bypassIndex,epoch,bypass.getToggleState()?1.f:0.f);
+            p.endChangeGesture();
+        };
+        add.onClick=[this]{
+            juce::PopupMenu menu;
+            for(std::size_t i=0;i<std::size(effects);++i)
+                menu.addItem(int(i+1),string(effects[i].name));
+            menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&add),
+                               [safe=juce::Component::SafePointer<Editor>(this),expected=epoch](int id){
+                if(safe&&id>0&&static_cast<std::size_t>(id)<=std::size(effects)
+                   &&!safe->processor.add(effects[static_cast<std::size_t>(id-1)].type,expected))
+                    safe->status.setText("The rack could not add this effect.",juce::dontSendNotification);
+            });
+        };
+        setResizable(true,true);
+        setResizeLimits(minWidth,360,maxWidth,900);
+        getConstrainer()->setFixedAspectRatio(double(initialWidth)/initialHeight);
+        timerCallback();
+        startTimerHz(20);
+    }
+    ~Editor() override { stopTimer(); viewport.setViewedComponent(nullptr,false); }
+
+    void resized() override {
+        const auto w=getWidth();
+        if(w<=0)return;
+        content.setTransform(juce::AffineTransform::scale(float(w)/initialWidth));
+        if(!applySize)processor.setSizeFromEditor(w,epoch);
+    }
+};
+}
+
+juce::AudioProcessorEditor* Processor::createEditor(){return new Editor(*this);}
+}
