@@ -711,6 +711,69 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_looplex_restart.cpp -o restart && ./restart
     g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_looplex_restart.cpp -o restart-san && ./restart-san
 
+### MDA-04 — preserve recorded loop duration on sample-rate migration
+
+Control-thread-only periodic PCM conversion candidate. Keep same-rate PCM
+bit-identical; at a different rate, map the whole loop onto the nearest
+representable target frame count (minimum one for nonempty input). Centered
+Blackman-windowed sinc with 192 taps, normalized per phase, cutoff 0.90
+times the minimum of unity, physical rate ratio and rounded length ratio.
+Use exact rational phases up to 1024, otherwise interpolate a phase table;
+wrap the input periodically to preserve the loop seam. No new third-party
+dependency or changes to the Looplex render arithmetic. The native int16
+storage entails rounding and saturation; rate changes are not bit-identical.
+The 0.90 cutoff and 192-tap candidate are measured choices, not a fully
+qualified production SRC response. RESEARCH/RESAMPLING-OVERSAMPLING.md
+reopened; a periodic offline loop conversion is not plugin oversampling.
+A dependency-based resampler would require separate pinned Windows builds
+and verified periodic boundary behavior. Same-rate bypass remains mandatory.
+
+Actual local GCC 14.2.0 Release (O2 strict FP) and ASan/UBSan/
+float-cast-overflow executables each passed 36 tone conversions,
+45 edge/DC/length cases, nine actual adapter migrations and nine versioned
+project-envelope restores across every 44.1/48/96 kHz pair, plus a
+nonstandard-rate phase-interpolation case. Source PCM retained and
+pre-existing capture request retained on rejected migration. Three invalid
+inputs preserve output. Independent analytical stereo tone RMS relative
+error <=5.70783345e-5 for tested tones 100/1k/10k/17k Hz; three selected
+above-Nyquist tone alias ratios <=2.86154863e-5 (about -90.87 dB).
+This is not a full passband or worst-case stopband measurement. Disabling
+rate-dependent cutoff triggers exit 134. Existing nine same-rate restart
+scenes (162 exact playback blocks) and three two-instance project bridge
+scenes rerun in Release before the final internal SRC optimization; neither
+uses the differing-rate convolution path.
+
+Optional --full run uses a 200-second 96 kHz synthetic stereo DC recording,
+converts to 8,820,000 frames at 44.1 kHz with exact DC content. Initial
+generic interpolation implementation took 8.655 s, optimized exact-phase
+and contiguous input path took 2.403 s in an isolated benchmark, final
+committed regression --full took 2.098 s locally. No DAW or Windows
+performance claim; full-duration arbitrary music and upsampling runtime
+not measured. This operation must never execute in processBlock.
+
+Exact tested local blobs: RecordedPcmRate
+9fe8528cb370cd0f356ef9a7ad03c5a7011c852b, LooplexAdapter
+30a9e8dec067576f77a540d2cca72a496a580a66, ProjectLoopState
+39b84fbdbc4c48a3e1b68095fed3636164990fee, test
+78ed2157b9f7e11a930b3009c595ce2421eed3b4. Local retained dependency
+hashes checked before changes.
+
+Processor lifecycle source candidate now migrates Looplex PCM to a new
+unpublished instance when the sample rate changes; a failed conversion
+does not publish the replacement graph, and existing prepare failure
+leaves prepared=false. The actual Processor/JUCE build and lifecycle
+host tests NOT RUN (complete checkout unavailable; GitHub direct DNS
+failure). The bridge's restoreStaged supports different target rates but
+the host project format is not yet enabled. Future cold recall must avoid
+resampling to the default rate before the real setup is known, and avoid
+avoidable repeated conversion. Aggregate memory admission, full SRC
+response/real-audio qualification, live host state capture and actual DAW
+recall remain open. No new CI, EMU unchanged, MDA-04 remains open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_recorded_pcm_rate.cpp -o rate && ./rate --full
+    g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_recorded_pcm_rate.cpp -o rate-san && ./rate-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

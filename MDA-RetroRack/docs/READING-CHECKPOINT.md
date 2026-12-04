@@ -49,3 +49,7 @@ Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read 
 ## Continuation 2026-12-04 — same-rate Looplex activation
 
 Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Parent 5ed178cc81941c5387fd9260b541a9c05e0a26cf verified. Reopened exact Processor lifecycle/state, RackKernel Looplex branch, adapter and public host harness. Local snapshot/adapter/bridge headers matched pinned blobs. Scoped adapter restart regression; native host and wrapper NOT RUN, no full audit assertion.
+
+## Continuation 2026-12-04 — recorded PCM rate migration
+
+Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full and RESEARCH/RESAMPLING-OVERSAMPLING.md reopened. Prior unchanged reading record retained. Parent 14b590b1a54912222341e9520c71982d531a26fc verified. Reopened actual Processor lifecycle/restore, RackKernel Looplex access, ProjectLoopState, Processor.hpp, VST3 patch and pinned JUCE lifecycle/stream/callback-lock passages. Exact retained local Looplex, adapter, bridge and wire dependencies matched prior Git blobs. Scope local PCM rate conversion/migration and unbuilt Processor candidate; no full audit assertion.

@@ -1,6 +1,7 @@
 #pragma once
 #include "LooplexAdapter.hpp"
 #include "ProjectPcmRecords.hpp"
+#include "RecordedPcmRate.hpp"
 
 namespace mda_rack::project_loops {
 struct Entry { unsigned bank{}; LooplexAdapter* loop{}; };
@@ -62,6 +63,19 @@ public:
         return project_pcm::encode(config,std::span(records).first(count),budget,out);
     }
 };
+// Control-thread migration into a newly prepared, unpublished adapter.
+inline bool restoreAtRate(mda_loop::RecordedPcm pcm,LooplexAdapter& loop) {
+    if(pcm.rate==loop.recordingRate())return loop.restoreRecordedPcm(pcm);
+    recorded_pcm::Owned converted;
+    return recorded_pcm::convertRate(pcm,loop.recordingRate(),converted)&&loop.restoreRecordedPcm(converted.view());
+}
+// Caller has exclusive ownership of the source for this entire operation.
+inline bool migrateQuiescent(LooplexAdapter& source,LooplexAdapter& target) {
+    if(&source==&target||!source.requestSnapshot())return false;
+    struct Release { LooplexAdapter& loop; ~Release(){loop.cancelSnapshot();} } release{source};
+    LooplexAdapter::Snapshot saved;
+    return source.serviceSnapshot()&&source.copySnapshot(saved)&&restoreAtRate(saved.view(),target);
+}
 // Restore only into a newly prepared, unpublished instance after its controls
 // and finishRecall were applied. Legacy config has no recorded audio.
 // The caller discards the entire staged graph on any failure.
@@ -70,6 +84,6 @@ inline bool restoreStaged(const project_pcm::View& view,unsigned bank,LooplexAda
     if(bank>=project_pcm::banks||!project_pcm::legacyLayout(view.configuration,loops)||!(loops&(std::uint32_t(1)<<bank)))return false;
     if(view.legacy)return view.payloads[bank].empty();
     recorded_pcm::Owned pcm;
-    return recorded_pcm::decode(view.payloads[bank],pcm)&&loop.restoreRecordedPcm(pcm.view());
+    return recorded_pcm::decode(view.payloads[bank],pcm)&&restoreAtRate(pcm.view(),loop);
 }
 }

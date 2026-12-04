@@ -1,4 +1,5 @@
 #include "Processor.hpp"
+#include "../ProjectLoopState.hpp"
 #include <bit>
 #include <bitset>
 
@@ -164,7 +165,7 @@ void Processor::prepareToPlay(double rate,int) {
     if(!std::isfinite(rate)||rate<44100.||rate>96000.)return;
     std::scoped_lock lock(control);
     try {
-        rebuildState(static_cast<float>(rate));
+        if(!rebuildState(static_cast<float>(rate)))return;
         master.reset(rate,.005);
         activeMaster=parameters[masterIndex]->getValue();
         activeBypass=parameters[bypassIndex]->getValue()>=.5f;
@@ -173,7 +174,7 @@ void Processor::prepareToPlay(double rate,int) {
     } catch (const std::bad_alloc&) {}
 }
 
-void Processor::rebuildState(float rate) {
+bool Processor::rebuildState(float rate) {
     auto replacement=std::make_unique<Graph>(*displayed);
     for(std::size_t i=0;i<replacement->count;++i) {
         const auto& row=displayed->nodes[i]->info;
@@ -186,6 +187,12 @@ void Processor::rebuildState(float rate) {
             if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
         }
         instance->dsp.finishRecall();
+        // Lifecycle is quiescent. Stage the migrated PCM before publication;
+        // never discard the previous graph on a failed conversion.
+        if(auto* loop=instance->dsp.looplex()){
+            auto* previous=displayed->nodes[i]->dsp.looplex();
+            if(!previous||!project_loops::migrateQuiescent(*previous,*loop))return false;
+        }
         replacement->nodes[i]=std::move(instance);
     }
     // Do not touch the retained instances until all new allocations succeed.
@@ -197,6 +204,7 @@ void Processor::rebuildState(float rate) {
             }
     sampleRate=rate;
     publish(std::move(replacement));
+    return true;
 }
 
 void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexcept {

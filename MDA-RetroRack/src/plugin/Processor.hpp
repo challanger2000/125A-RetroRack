@@ -53,7 +53,7 @@ class Processor final : public juce::AudioProcessor {
     void publish(std::unique_ptr<Graph>) noexcept;
     void adopt() noexcept;
     bool restore(const void*, int, bool keepWindow);
-    void rebuildState(float);
+    bool rebuildState(float);
     void render(juce::AudioBuffer<float>&,bool) noexcept;
 
 public:

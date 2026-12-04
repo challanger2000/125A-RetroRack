@@ -70,6 +70,7 @@ public:
         return true;
     }
 
+    unsigned recordingRate() const noexcept { return allocatedRate; }
     bool finite() const noexcept { return good; }
     std::size_t length() const noexcept { return loop.length(); }
     void processReplacing(const float** in, float** out, int frames) noexcept {
