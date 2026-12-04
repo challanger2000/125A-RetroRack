@@ -113,6 +113,23 @@ mono-sum guard gives negative-control exit 134. Full current rack/VST3
 build, host deadline and native regression remain NOT RUN. MDA-05 open;
 no CI requested or EMU modification.
 
+### MDA-01 — portable automation curve candidate
+
+Commit `5fd22cb8873a36c888ee0434614d344f825c9ae1`: based on the Steinberg IParamValueQueue linear segment contract:
+implicit point at sample -1 with previous value, adjacent explicit points for a
+jump, and constant continuation after the final point. The separate curve cursor
+does not allocate or lock and rejects malformed point offsets/values before
+rendering under the immutable queue contract. It is not yet wired to JUCE.
+The saved source/test blob IDs match the locally executed files (9d5561a45e5ad971a1dea311136e46d211ab866b and eaaec2681e31da59e85774b22cb8253089d9b9cf).
+Release and ASan/UBSan executables rerun: each 761,234 independent affine sample
+checks across 771 partition settings, plus step, piecewise, zero-frame flush,
+empty and invalid queue cases. Negative replacing interpolation with the next
+point value: exit 134. Product wrapper, grouped state publication, ramp/DSP
+partition equivalence and realtime deadlines remain NOT VERIFIED.
+The local historical archive and compiler are accessible; the pinned JUCE checkout
+and complete current product sources are not locally available, and local GitHub
+DNS resolution fails. MDA-01 and MDA-02 remain open. No Actions requested.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
