@@ -145,3 +145,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — atomic immutable parameter bank experiment
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent b255897dcaab428948856482d01babe92becb8ed verified; reopened actual HostBlock entry/Parameter storage context and current reading ledger. Implemented independent fixed-slot CAS bank and executed Release, ASan/UBSan, TSan, partial-publication negative and paced wall-clock probe. Prototype not used by current Processor. Native integration, contention policy and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — parameter bank read views and native endpoint coverage
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 19d563dc7f0ffc3ce1a5b4403a2ec55ad0e56661 verified. Reopened actual Processor/HostBlock/Parameter context and pinned JUCE Param setNormalized, setValueAndNotifyIfChanged, notification path; public host project/queue APIs and workflow. Exact local prior bank blob verified; new read-view test Release/ASan/UBSan/TSan, detecting release mutation and previous bank regression executed. Native fixture and production integration NOT VERIFIED; no full audit assertion.

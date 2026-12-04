@@ -69,6 +69,38 @@ public:
     explicit ParameterBank(State initial={}) noexcept {slots[0].state=initial;slots[0].pins.store(1);}
     ParameterBank(const ParameterBank&)=delete;
     ParameterBank& operator=(const ParameterBank&)=delete;
+    // A view pins one immutable revision. It never owns a heap object.
+    // Do not keep views across callbacks in production: pinned old slots
+    // reduce available writer capacity. The bank must outlive every view.
+    class ReadView {
+        friend class ParameterBank;
+        ParameterBank* owner{};
+        std::uint64_t token{};
+        explicit ReadView(ParameterBank& bank,unsigned attempts) noexcept {
+            for(unsigned i=0;i<attempts;++i)
+                if(bank.pin(token)){owner=&bank;break;}
+        }
+    public:
+        ReadView() noexcept=default;
+        ReadView(const ReadView&)=delete;
+        ReadView& operator=(const ReadView&)=delete;
+        ReadView(ReadView&& other) noexcept :owner(other.owner),token(other.token){other.owner=nullptr;}
+        ReadView& operator=(ReadView&& other) noexcept {
+            if(this!=&other){reset();owner=other.owner;token=other.token;other.owner=nullptr;}
+            return *this;
+        }
+        ~ReadView(){reset();}
+        void reset() noexcept {if(owner){owner->release(slot(token));owner=nullptr;}}
+        explicit operator bool() const noexcept {return owner!=nullptr;}
+        const State* get() const noexcept {return owner?&owner->slots[slot(token)].state:nullptr;}
+    };
+    ReadView view(unsigned attempts=8) noexcept {return ReadView(*this,attempts);}
+    bool readLane(unsigned lane,float& out,unsigned attempts=8) noexcept {
+        if(lane>=N)return false;
+        auto state=view(attempts);
+        if(!state)return false;
+        out=state.get()->values[lane];return true;
+    }
     bool snapshot(State& out,unsigned attempts=8) noexcept {
         for(unsigned attempt=0;attempt<attempts;++attempt){
             std::uint64_t token{};

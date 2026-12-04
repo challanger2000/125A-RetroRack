@@ -660,6 +660,51 @@ int main(int argc,char** argv) {
             std::printf("Public automation isolation: %u stereo frames at 3 rates; unchanged Leslie + downstream ramp and unused lane PASS\n",frames);
             return 0;
         }
+        if(argc==3&&std::string_view(argv[2])=="automation-endpoints"){
+            unsigned groups=0,renderedFrames=0;
+            for(double rate:{44100.,48000.,96000.}){
+                Host h(argv[1]);require(h.recall(project(.5f,.5f)),"endpoint initial project");h.start(rate);
+                auto set=[&](ParamID id,double value){
+                    require(h.controller->setParamNormalized(id,value)==kResultOk,"independent controller edit");
+                };
+                // Establish that the actual connected controller changes
+                // the component while the process context is not playing.
+                set(h.lane,.75);set(h.second,.75);
+                require(h.state().data==project(.75f,.75f).data,"controller preflight state");
+                expect(h.run(),10.f);
+                Queue explicitValue,empty;explicitValue.id=h.lane;empty.id=h.second;
+                Changes changes;changes.queues={&explicitValue,&empty};
+                for(unsigned n=0;n<20;++n){
+                    // Force a cache change on both lanes, including after a
+                    // previous host commit that may not update the UI cache.
+                    set(h.lane,.25);set(h.second,.25);
+                    set(h.lane,.5);set(h.second,.5);
+                    require(h.state().data==project(.5f,.5f).data,"endpoint baseline");
+                    const bool flush=n%2!=0;
+                    explicitValue.points={{flush?0:127,.5}};
+                    unsigned edits=0;
+                    changes.onData=[&](int32 i){
+                        if(i!=1)return;
+                        set(h.lane,.75);set(h.second,.75);
+                        Stream partial;
+                        require(h.component->getState(&partial)!=kResultOk&&partial.data.empty(),"mid-group state accepted");
+                        ++edits;
+                    };
+                    if(flush){
+                        ProcessData data{};data.inputParameterChanges=&changes;
+                        require(h.audio->process(data)==kResultOk,"constant endpoint flush");
+                    }else{
+                        expect(h.run(&changes),1.f);renderedFrames+=128;
+                    }
+                    require(edits==1,"controller conflict executed");
+                    require(h.state().data==project(.5f,.75f).data,"constant endpoint or empty lane lost");
+                    expect(h.run(),std::sqrt(10.f));renderedFrames+=128;++groups;
+                }
+                h.close();
+            }
+            std::printf("Public constant endpoints: %u reentrant controller edit groups, %u stereo frames, flush and save rejection PASS\n",groups,renderedFrames);
+            return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="automation-ramp"){
             Host target(argv[1]);require(target.recall(project(.5f,.5f)),"initial ramp");target.start();
             Queue first,second;first.id=target.lane;second.id=target.second;

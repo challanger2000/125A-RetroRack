@@ -1869,6 +1869,49 @@ notifications and group commit failure after audio rendering require
 integration and tests. Current parameter path remains unchanged.
 No CI triggered, EMU unchanged, NO-GO/full audit open.
 
+### MDA-02 — retained immutable views and public controller endpoint regression
+
+The prototype bank now provides a move-only RAII read view and a
+single-lane bounded read. No full parameter-array copy is needed for
+a scalar read. The bank must outlive all views; production should
+not retain them across callbacks. A held old revision is immutable.
+All-slots-pinned conflicts are explicit, not partial writes. Local
+actual GCC Release, ASan/UBSan and TSan each passed 7200 retained
+revision checks, 600 deterministic slot-exhaustion conflicts (group,
+scalar, recall), recovery after one released pin and 20000 writer
+publications while a reader retained an earlier complete snapshot.
+Invalid/zero-attempt scalar reads preserve caller output. Mutation
+omitting view release fails at line 39, exit 134. Exact tested blobs
+ParameterBank 38613caada63382f4e5eb4dc64593f13eb94e488 and view
+regression 00db675503a7a1f7976985f621650bbbb910fd01.
+Existing bank Release regression rerun: 18682/20000 host operations
+accepted, 20000/20000 GUI writes, 20000/20000 coherent snapshots,
+200 concurrent recalls and 400 stale checks passed. The difference
+between accepted and attempted groups remains a contention limitation.
+No full production integration: the pinned JUCE controller Param
+setNormalized calls a void setValueNotifyingHost path while stopped;
+the component's setValue interface cannot report bounded conflicts.
+Do not replace an accepted user edit by a silently rejected write.
+The new view API likewise reports failure explicitly; JUCE getValue
+has no such result. These semantic boundaries still need a solution.
+
+Add actual public VST3 automation-endpoints test to qualify already
+integrated constant endpoint and independent-write snapshot fixes.
+Preflight verifies the connected IEditController actually updates
+component state and stereo audio. During a subsequent host group,
+reenter from its second queue retrieval and set both output gains.
+Explicit constant queue must win over the reentrant edit, empty
+queue must preserve the separate controller edit. Reject mid-group
+getState, check full serialized config and stereo output, including
+the next ordinary block. 60 groups (half zero-frame flush) at
+44.1/48/96 kHz, expected 11520 stereo frames. Native test not
+compiled or executed locally. This is a deterministic stopped
+controller reentry fixture, not true simultaneous native thread
+coverage. Trigger one consolidated Windows development run for the
+accumulated endpoint, independent-write and prototype regressions;
+retain all ten earlier public host modes. No release artifact seal.
+Production bank integration and full audit/realtime remain open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
