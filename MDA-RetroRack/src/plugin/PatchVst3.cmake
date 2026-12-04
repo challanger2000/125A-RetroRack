@@ -19,20 +19,18 @@ function(mda_patch_vst3)
         {
             if (state->seek (0, IBStream::kIBSeekSet, nullptr) != kResultTrue)
                 return kResultFalse;
-            std::array<char, mda_rack::plugin::maximumProjectBytes + 1> bytes;
-            size_t used = 0;
-            while (used < bytes.size())
+            using mda_rack::project_stream::Status;
+            using mda_rack::project_stream::Transfer;
+            std::vector<std::uint8_t> bytes;
+            const auto read = [state] (std::uint8_t* dest, std::int32_t capacity) -> Transfer
             {
-                const auto capacity = static_cast<Steinberg::int32> (bytes.size() - used);
-                Steinberg::int32 read = 0;
-                const auto result = state->read (bytes.data() + used, capacity, &read);
-                if (read < 0 || read > capacity || (result != kResultTrue && (result != kResultFalse || read != 0)))
-                    return kResultFalse;
-                if (read == 0)
-                    return mda->restoreProjectState (bytes.data(), static_cast<int> (used)) ? kResultTrue : kResultFalse;
-                used += static_cast<size_t> (read);
-            }
-            return kResultFalse;
+                Steinberg::int32 count = 0;
+                const auto result = state->read (dest, capacity, &count);
+                return { result == kResultTrue ? Status::ok : result == kResultFalse ? Status::eof : Status::error, count };
+            };
+            if (! mda_rack::project_stream::readAll (read, mda_rack::plugin::maximumProjectBytes, bytes))
+                return kResultFalse;
+            return mda->restoreProjectState (bytes.data(), static_cast<int> (bytes.size())) ? kResultTrue : kResultFalse;
         }]=])
 
     replace_exact([=[        MemoryBlock mem;
@@ -41,10 +39,16 @@ function(mda_patch_vst3)
         {
             MemoryBlock project;
             mda->getStateInformation (project);
-            Steinberg::int32 written = 0;
-            const auto size = static_cast<Steinberg::int32> (project.getSize());
-            const auto status = state->write (project.getData(), size, &written);
-            return size > 0 && status == kResultTrue && written == size ? kResultTrue : kResultFalse;
+            using mda_rack::project_stream::Status;
+            using mda_rack::project_stream::Transfer;
+            const auto write = [state] (const std::uint8_t* src, std::int32_t size) -> Transfer
+            {
+                Steinberg::int32 written = 0;
+                const auto result = state->write (const_cast<std::uint8_t*> (src), size, &written);
+                return { result == kResultTrue ? Status::ok : Status::error, written };
+            };
+            const std::span<const std::uint8_t> bytes (static_cast<const std::uint8_t*> (project.getData()), project.getSize());
+            return mda_rack::project_stream::writeAll (write, bytes, mda_rack::plugin::maximumProjectBytes) ? kResultTrue : kResultFalse;
         }
         MemoryBlock mem;
         getStateInformation (mem);]=])
@@ -58,9 +62,11 @@ function(mda_patch_vst3)
 
     replace_exact([=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>]=]
         [=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>
-#include "MdaRackProcessorForWrapper.hpp"]=])
+#include "MdaRackProcessorForWrapper.hpp"
+#include "MdaProjectStreamForWrapper.hpp"]=])
     set(generated "${CMAKE_CURRENT_BINARY_DIR}/MdaVst3Wrapper.cpp")
     string(REPLACE "MdaRackProcessorForWrapper.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/Processor.hpp" source "${source}")
+    string(REPLACE "MdaProjectStreamForWrapper.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/ProjectStream.hpp" source "${source}")
     file(WRITE "${generated}" "${source}")
     get_target_property(sources juce_audio_plugin_client_VST3 INTERFACE_SOURCES)
     list(FIND sources "${upstream}" index)

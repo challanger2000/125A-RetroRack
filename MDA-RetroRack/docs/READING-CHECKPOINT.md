@@ -41,3 +41,7 @@ Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45 unchanged; START-HERE read 
 ## Continuation 2026-12-04 — adapter-to-project bridge
 
 Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d; START-HERE read in full. Compared from 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45: seven appended Guardrails lines 3405–3411 with context 3402–3404, inspected in full (identified NoteOff admission on every supported channel, actual PCM counterprobe); unrelated to PCM bridge. Prior unchanged reading record retained. Product parent 9156936a53cd0a642c3a92c36813a10d9871ab71 verified. Reopened exact adapter, snapshot storage, envelope, recorded PCM codec, RackKernel configuration and actual Processor save/restore paths. Verified exact local base blobs. Scoped adapter and wire integration tests only; no full audit assertion.
+
+## Continuation 2026-12-04 — project-stream transport
+
+Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Parent 663ed6ed49f07b46c08db2f8ab1681dd3e014131 verified. Reopened exact Processor.hpp, PatchVst3.cmake, CMake, public host stream regression and pinned JUCE IBStream declaration. Scoped transport implementation and local tests, not full audit or native wrapper proof.

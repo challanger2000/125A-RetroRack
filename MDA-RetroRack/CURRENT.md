@@ -630,6 +630,46 @@ open. Complete source/dependency checkout unavailable locally; exact scoped
 sources reconstructed and verified. TSan and full existing suite not rerun
 in this continuation. No CI requested; EMU unchanged. MDA-04 remains open.
 
+### MDA-04 — bounded project-stream transport
+
+Added a control-thread stream transport with a caller-provided byte budget
+and the signed int interface limit. Reads accept successful fragments,
+preserve the existing zero-count EOF policy, reject invalid counts and
+errors, and probe one byte at the exact limit to detect oversize data.
+Destination changes only on successful complete read. Writes retain the
+existing MDA short-success rejection contract, with checked chunks.
+A partial host stream on failure is not claimed to be a committed save.
+The generated VST3 wrapper now calls this component (source integration
+candidate), retaining the existing 8192-byte product state limit. No
+MDR2 host persistence or new aggregate memory limit is enabled yet.
+
+Actual local GCC 14.2.0 Release and ASan/UBSan executables each passed
+34 transport round trips and 77 rejection checks: seven-byte reads,
+two EOF conventions, exact limits, chunk boundaries, a 76,800,012-byte
+synthetic record, independent byte oracle, malformed counts/statuses,
+over-budget and empty streams, simulated bad_alloc and rollback,
+zero-progress and short-success writes. Accepting an oversize prefix
+or allowing a single short write followed by successful completion
+both fail the negative regressions (exit 134). The first repeated-short
+negative was insufficient (also rejected zero progress); the oracle
+was corrected to distinguish this behavior.
+Exact local tested blobs 1cb11897ee6f1c0dfb1b3dfd76ca303204364c63
+and ecbc79300eff5e2b3fecfaa418725360bdec05b7.
+Pinned JUCE IBStream declaration reviewed (f25fd78bd296db33002e1918f33e17f5d13d7fe8),
+existing PatchVst3.cmake and public host short-write test reviewed.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror tests/test_project_stream.cpp -o project-stream && ./project-stream
+    g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie tests/test_project_stream.cpp -o project-stream-san && ./project-stream-san
+
+Full source/JUCE checkout not present; git clone fails DNS. Generated
+wrapper and actual VST3 host tests NOT RUN. Tests use synthetic streams,
+not a real host or actual recording. Simulated bad_alloc originates in
+the reader, not a forced allocator failure in vector growth. The byte
+limit is not a total RAM bound; allocation peaks, graph ownership,
+snapshot handoff, sample-rate changes, aggregate admission, real-time
+and actual host recall remain open. No new CI, no EMU changes.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
