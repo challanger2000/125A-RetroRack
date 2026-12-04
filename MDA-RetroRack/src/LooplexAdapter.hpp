@@ -55,6 +55,9 @@ public:
     bool requestSnapshot() noexcept { return loop.requestSnapshot(); }
     bool cancelSnapshot() noexcept { return loop.cancelSnapshot(); }
     bool serviceSnapshot() noexcept { return loop.serviceSnapshot(); }
+    bool describeSnapshot(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {
+        return loop.describeSnapshot(rate,seconds,frames);
+    }
     bool copySnapshot(Snapshot& saved) const { return loop.copySnapshot(saved); }
     bool releaseSnapshot() noexcept { return loop.releaseSnapshot(); }
     // Exclusive non-audio ownership only, after applying configuration.

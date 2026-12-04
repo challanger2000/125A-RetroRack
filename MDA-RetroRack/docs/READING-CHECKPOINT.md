@@ -37,3 +37,7 @@ Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45; START-HERE read in full. C
 ## Continuation 2026-12-04 — project PCM envelope
 
 Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45 unchanged; START-HERE read in full. Retained prior reading checkpoint. Product parent 2afe7da2a3a719c66ff661178a1621763c1e7b91 verified; reopened actual Processor state paths, RackKernel configuration and RecordedPcmWire. Reconstructed exact local Loop and codec verified against blob IDs. Scope control-thread candidate format and local tests, no full audit assertion.
+
+## Continuation 2026-12-04 — adapter-to-project bridge
+
+Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d; START-HERE read in full. Compared from 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45: seven appended Guardrails lines 3405–3411 with context 3402–3404, inspected in full (identified NoteOff admission on every supported channel, actual PCM counterprobe); unrelated to PCM bridge. Prior unchanged reading record retained. Product parent 9156936a53cd0a642c3a92c36813a10d9871ab71 verified. Reopened exact adapter, snapshot storage, envelope, recorded PCM codec, RackKernel configuration and actual Processor save/restore paths. Verified exact local base blobs. Scoped adapter and wire integration tests only; no full audit assertion.

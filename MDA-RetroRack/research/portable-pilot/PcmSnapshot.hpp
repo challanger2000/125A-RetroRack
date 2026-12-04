@@ -104,6 +104,11 @@ public:
             p[1]=std::bit_cast<int16_t>(static_cast<uint16_t>(word>>16));
         });
     }
+    // Serialized control reader; never concurrently cancel or release.
+    bool describe(std::size_t& frames,unsigned& duration) const noexcept {
+        if((state.load()&phaseMask)!=ready)return false;
+        frames=length;duration=seconds;return true;
+    }
     bool release() noexcept {
         auto old=state.load();
         return (old&phaseMask)==ready && state.compare_exchange_strong(old,old&~phaseMask);

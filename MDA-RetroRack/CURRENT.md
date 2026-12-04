@@ -588,6 +588,48 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off tests/test_project_pcm_records.cpp -o project-pcm && ./project-pcm
     g++ -std=c++20 -O1 -g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie -fno-fast-math -ffp-contract=off tests/test_project_pcm_records.cpp -o project-pcm-san && ./project-pcm-san
 
+### MDA-04 — adapter-to-project PCM bridge
+
+A fixed-capacity capture group acquires the actual LooplexAdapter snapshots
+at a single externally owned audio boundary. It rolls back only its own
+requests on failure. A serialized control reader can inspect the captured
+length and duration and check the encoded size budget before PCM allocation.
+Bank identity, rather than row order, determines the destination. A separate
+helper restores decoded PCM into an already prepared, unpublished adapter
+after configuration and finishRecall. The caller must retain all instances,
+publish boundary completion, and discard the whole staged graph on failure.
+The budget bounds encoded bytes, NOT the total retained/temporary RAM.
+
+Actual local GCC 14.2.0 Release (C++20 O2 strict FP) and ASan/UBSan/
+float-cast-overflow executables each passed three two-instance scenarios
+at 44.1/48/96 kHz: distinct stereo PCM, differing lengths, reordered
+configuration, forced overwrite and separate writer thread, restore into
+fresh adapters, playback of the old saved and new live signals, duplicate
+identity rejection, rollback preserving a pre-existing snapshot request,
+insufficient encoded-size budget, CRC rejection and legacy no-audio recall.
+Swapping bank identity during encoding is detected (exit 134).
+Thread overlap is not forced in every schedule. Test checks audible PCM
+against independently selected constant levels, tolerance 0.0001 FS.
+Exact tested blobs:
+c1a938a9a17e4493ac975e2fd66a177b4829e200 (storage),
+9dabd49268965296239a8adb504d079a985300a0 (Loop),
+d9c8d6c9694ebbeb4387d346cc2002ca41699fc0 (adapter),
+31b40b68778234c61568d426c6c65edfc2bc3fb2 (bridge),
+7058a411c8b823d60fb8ad48b599583d764aaa7a (test).
+Exact local base blobs verified before modification.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_loop_state.cpp -o project-loop && ./project-loop
+    g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_project_loop_state.cpp -o project-loop-san && ./project-loop-san
+
+No Processor or JUCE wrapper changes. The bridge is a tested integration
+component, not the host persistence fix. Whole-graph lifetime/ownership,
+coherent parameter capture, stopped-host handoff, actual aggregate RAM
+admission, sample-rate changes, full build and real DAW/ASIO tests remain
+open. Complete source/dependency checkout unavailable locally; exact scoped
+sources reconstructed and verified. TSan and full existing suite not rerun
+in this continuation. No CI requested; EMU unchanged. MDA-04 remains open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

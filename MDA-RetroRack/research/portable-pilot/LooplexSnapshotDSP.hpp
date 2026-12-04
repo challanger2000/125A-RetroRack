@@ -58,6 +58,10 @@ public:
  struct Snapshot { unsigned rate{}, seconds{}; std::vector<int16_t> samples;
     RecordedPcm view() const noexcept { return {rate,seconds,samples}; }
  };
+ bool describeSnapshot(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {
+    if(!data||!data->describe(frames,seconds))return false;
+    rate=sampleRate;return true;
+ }
  bool copySnapshot(Snapshot& out) const {
     if(!data)return false;
     Snapshot next{sampleRate,0,{}};
