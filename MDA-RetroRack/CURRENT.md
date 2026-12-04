@@ -78,6 +78,23 @@ Reproduce from MDA-RetroRack:
 Negative: remove the per-write isfinite condition in a temporary copy;
 require a nonzero exit. Never ship this mutant.
 
+### MDA-05 — DubDelay checked-write candidate
+
+Product candidate `1ddfadbff4c7ceb1c13b06a73810c40a344ca9bb` replaces
+the per-block scan of 323,768 floats with a checked feedback write and a
+range/finite check before converting the interpolated delay index.
+The derived routine retains the original defined arithmetic. Exact source
+and test blobs `67048d581172724e2c91592753ca508c9e168cb9` and
+`48d05344ee289f8276e6f26b430b778791b79926` match the locally compiled files.
+Actual local Release and ASan/UBSan/float-cast-overflow executables each
+completed 64,800 bit-exact stereo blocks, including dynamic controls,
+three rates, three block sizes and eight scenarios, with identical final
+ring states. Six injected state fault/latch/reset checks across three
+rates. Removing the delay-index guard reproduces NaN-to-int undefined
+conversion with UBSan exit 1. No assertion of full VST3 or native
+realtime correctness; current integrated product not compiled locally.
+MDA-05 remains open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
