@@ -308,6 +308,49 @@ injection, outer CRC, host stream integration, sample-rate changes,
 activation and real DAW verification remain NOT RUN. MDA-04 open.
 No change to the original DSP, no EMU changes, no CI requested.
 
+### MDA-04 — coherent concurrent recording snapshot research
+
+A full copy in the audio callback is unsuitable (up to 76.8 MB for one
+200-second, 96 kHz stereo loop). A mutex in the callback is forbidden;
+a retry-only sequence counter cannot guarantee a successful long save
+during continuous recording. This isolated prototype instead uses
+preallocated atomic stereo frame words, a frozen copy and generation
+tags for 256-frame pages. One audio owner acknowledges a serialized
+control request at a boundary; the first subsequent write to a covered
+page copies only that page's original data. The reader loads the live
+word BEFORE the tag using sequential consistency, then uses the frozen
+word if tagged for that snapshot. The tag publishes the ordinary frozen
+writes; release of the snapshot precedes reuse by a later generation.
+No whole-buffer copying, allocation or waiting on the audio owner.
+The control-side copy allocates. The prototype doubles PCM storage,
+plus tags (154.2 MB decimal at 96 kHz/200 s assuming 4-byte atomic
+frame words and 8-byte atomic tags); this is a tradeoff, not a chosen
+production architecture.
+
+Actual local GCC 14.2.0 Release, ASan/UBSan and ThreadSanitizer executables
+each passed 120 snapshot cases, including zero/partial page lengths,
+repeated generations, forced overwrites before copying, a concurrent
+writer and exact immutable snapshot and final live-word oracles. Removing
+the page-publication store aborts the Release regression (exit 134).
+Tested source/test blobs ee52e765730a3f76895040e2c05dc3326b7fa3df and
+48088440e9473d62e1fb4d967cef179bfffc11c0.
+
+This is research only, not a change to Looplex audio arithmetic or the
+product storage. It assumes one serialized reader and one audio owner,
+valid frame indices, exclusive construction/destruction, no release
+during copy and no concurrent service except the owner. Cancellation,
+allocation failure, generation exhaustion policy, stopped-host boundary
+handoff, coherent metadata and parameters, multi-instance aggregate
+memory admission, actual deadline measurements, full-capacity concurrent
+snapshot and complete VST3 integration remain NOT VERIFIED. No claim
+that sanitizer success proves all schedules. MDA-04 remains open.
+No new CI requested; EMU unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -pthread tests/test_pcm_snapshot.cpp -o snapshot && ./snapshot
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie tests/test_pcm_snapshot.cpp -o snapshot-san && ./snapshot-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_pcm_snapshot.cpp -o snapshot-tsan && ./snapshot-tsan
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

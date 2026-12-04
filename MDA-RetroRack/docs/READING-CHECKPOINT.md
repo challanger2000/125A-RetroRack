@@ -13,3 +13,7 @@ Engineering 9182d9e416af3c88fc2d81413ffe24f6036b7e08; START-HERE read and tail r
 ## Continuation 2026-12-04 — PCM wire codec
 
 Engineering f7ce9a7b27a07571a7970744224f7a038ffb633c. START-HERE read in full. Compared from 9182d9e416af3c88fc2d81413ffe24f6036b7e08: only eight appended Guardrails lines, 3373–3380 with context 3370–3372, fully inspected; exactly-once physical GUI gesture across reentrant recall, independent browser-row and acoustic tests. No change to exclusive PCM codec scope. Previous unchanged reading record retained. Reopened Processor.hpp, PatchVst3.cmake and actual local Looplex source/test verified by blob hashes. Parent f15a860098fa924d02be76904e493ef1f5c40aab. No full audit claim.
+
+## Continuation 2026-12-04 — concurrent PCM snapshot research
+
+Engineering 06e17cac074e58a9259acbb3ffeed62f5070e092. START-HERE read in full. Compared from f7ce9a7b27a07571a7970744224f7a038ffb633c: only eight appended Guardrails lines, 3381–3388 with context 3378–3380, inspected in full. New asset admission rule requires checking actual resource budgets before destructive transitions; applicable to future aggregate recorded PCM admission. Earlier unchanged reading record retained. Local Loop, adapter, codec and test matched previous tested blob IDs. Product parent 079b92ea997d41101078b148e5609649920b14fe. Scope standalone concurrency research only, no full audit claim.
