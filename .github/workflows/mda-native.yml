@@ -38,7 +38,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          ctest --test-dir core -C Release --output-on-failure --timeout 120 --no-tests=error
+          ctest --test-dir core -C Release --verbose --timeout 120 --no-tests=error
           exit $LASTEXITCODE
       - name: Compile the actual VST3
         shell: pwsh

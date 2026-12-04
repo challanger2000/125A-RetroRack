@@ -1109,6 +1109,62 @@ or failed test counts as PASS. One consolidated new Windows check is
 required; actual results remain NOT RUN for this revision.
 No product DSP/processor changes, no EMU changes. NO-GO unchanged.
 
+### Windows development check — actual native Looplex qualification and Stereo correction
+
+Actual run 47365709177, job 145154808142, product
+7ab9ba6e0b2ae7aeca96c03513feffdc8fded47c: 45/46 portable regressions
+passed. Both previously failing allocation tests passed under MSVC.
+The Windows VST3 and standalone native public host compiled; module
+SHA256 b7d56bafde4b04a30ef7b291fe5e79a419caa31e8d942e75d9ae359aa9b878e8.
+All five public host modes returned exit 0: state, rates (24 invalid
+setup rejections), recall-order (query/seek/read nested callbacks),
+looplex-lifecycle, looplex-recall (41,082-byte recorded state, active/
+idle/inactive saves, cold reopen, 20,480 replayed stereo frames, rollback
+and restart). This is actual native Windows public VST3 ABI evidence,
+NOT DAW/ASIO, full audit or release evidence. No artifact sealed because
+the separate Stereo regression failed.
+
+The sole remaining failure: Windows 44100 Hz, block size 63, scene 1,
+block 259, frame 1: original right 0x3d58da5d vs candidate 0x3d5db6fe,
+left both zero, final phase 0x401c6e0f, delay 793.968018, modulation
+2058.20996. Reconstructed the same state locally: phase at frame 1
+0x401c6ba3, buffer cursor 1326. Float expression rounds to 2116,
+double evaluation gives 2115.999953768604 (integer 2115).
+Reading original buffer offsets 2115/2116 reproduces BOTH exact
+Windows output bits. Local GCC original and previous checked candidate
+both use 2116. A forced-double test-only mutant reproduces precisely
+the native differing samples in reversed order and exits 134.
+This isolates the observed discrepancy to delay-index conversion
+precision, but the exact MSVC optimizer mechanism is inferred rather
+than proven by native disassembly.
+
+Candidate now uses the original direct int(del+fabs(mo*sin(ph)))
+expression with local coefficients instead of a separate rounded
+floating temporary. Check finite nonnegative delay/modulation and
+their double-precision sum <=4410 before the loop (normal parameter
+maximum 4200); check phase finiteness before every modulated access.
+Existing original 4410 write endpoint/read modulus unchanged. No
+forced cross-platform rounding policy. Added explicit integer-boundary
+reference test on the actual compiler, in addition to the complete
+bit-exact regression. GCC and Clang Release with NDEBUG and GCC
+ASan/UBSan/float-cast-overflow each passed 43,200 exact blocks,
+12 overflow/latch/reset cases, 15 invalid-state probes and the new
+boundary test (index 3442). The precision mutant fails.
+Exact tested blobs RackStereoDSP 117a373e1819c61ed2e4264ac4a348f8febaca7b,
+test_stereo_checked_write c88c021a6d7be496e2ff7525a2f0dab2d77760a4.
+Local original Stereo excerpt was previously verified against the
+pinned source; full actual VST3 on this new revision NOT RUN yet.
+
+Scanned all 46 registered test translation units on the parent revision;
+none contains an ordinary assert() call. The two without check/require
+use explicit error-return checks. This is only a direct assertion
+inventory, not proof of all included-header checks, negative controls
+or audit completeness. New consolidated Windows run prints actual
+portable test output even on success to preserve boundary evidence.
+No other DSP or EMU changes. MDA-01/02/04 (BeatBox/VocInput and remaining
+resource/lifecycle cases), realtime, full DSP fidelity and Studio Pro
+acceptance remain open; NO-GO unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

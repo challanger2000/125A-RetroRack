@@ -36,6 +36,25 @@ int main(){
         }
     }
     std::printf("%u bit-exact reference blocks passed\n",blocks);std::fflush(stdout);
+    // Exact state at the Windows mismatch (44100 Hz, 63-frame blocks,
+    // scene 1, block 259, frame 1). The integer delay address straddles
+    // 2116 depending on evaluation precision. Use the original expression
+    // on the actual compiler, not a Linux-derived fixed index.
+    {
+        batch3_dsp::Stereo original(44100.f);rack_stereo_dsp::Stereo tested(44100.f);
+        for(auto* d:{&original,static_cast<batch3_dsp::Stereo*>(&tested)}){
+            d->phi=std::bit_cast<float>(std::uint32_t(0x401c6ba3));
+            d->fdel=793.968018f;d->mod=2058.20996f;d->bufpos=1326;
+            d->fli=d->fld=d->fri=0.f;d->frd=-1.f;
+            for(int i=0;i<4800;++i)d->buffer[i]=float(i)/8192.f;
+        }
+        l[0]=r[0]=0.f;
+        run(original,l.data(),r.data(),a.data(),b.data(),1);
+        run(tested,l.data(),r.data(),x.data(),y.data(),1);
+        check(tested.finite()&&exact(a[0],x[0])&&exact(b[0],y[0]));
+        check(b[0]==float((1326+2115)%4410)/8192.f||b[0]==float((1326+2116)%4410)/8192.f);
+        std::printf("integer-boundary reference read index %d\n",int(b[0]*8192.f));
+    }
     unsigned faults=0;
     for(float sr:{44100.f,48000.f,96000.f})for(float sign:{-1.f,1.f})for(float modulation:{0.f,1.f}){
         rack_stereo_dsp::Stereo d(sr);d.setParameter(3,modulation);l[0]=r[0]=sign*std::numeric_limits<float>::max();
