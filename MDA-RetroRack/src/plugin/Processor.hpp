@@ -3,7 +3,7 @@
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
-#include "../AutomationRender.hpp"
+#include "../AutomationStages.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -71,6 +71,8 @@ class Processor final : public juce::AudioProcessor {
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
     void renderSegment(juce::AudioBuffer<float>&,bool,std::size_t firstFrame,std::size_t frames,const std::array<float,parameterCount>* values) noexcept;
+    void renderEffect(Instance&,std::span<float>,std::span<float>) noexcept;
+    void renderMasterMix(std::span<float>,std::span<float>,std::size_t dryOffset) noexcept;
 
 public:
     Processor();

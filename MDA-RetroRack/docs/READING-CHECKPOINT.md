@@ -129,3 +129,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — stage-specific automation projection
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 7d42c5c959727431bb6e8924f3168fb6fcad6d7e verified. Reopened actual RackKernel and original Batch7DSP Leslie, previous AutomationBlock/Curve/Render. Local exact planner blobs and Leslie excerpt length/CRC verified. Actual GCC Release and ASan/UBSan diagnostic/projection tests, three existing regressions and mutation test run. Full RackKernel matrix and native stage integration NOT VERIFIED; no full audit assertion.
+
+## Continuation 2026-12-04 — stage-local automation integration
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent f25e19ecfc2d99ac90688d7d5ac8fb279892cbae verified. Reopened actual Processor/HostBlock render, AutomationBlock/Render, RackKernel Leslie/count, Catalog, Pilot gain and public host. Local exact planner/stage/test compiled GCC Release and sanitizers, detecting negative and four prior regressions executed. Local Leslie excerpt as previously identified, not entire RackKernel. Actual native integration NOT RUN; no full audit assertion.

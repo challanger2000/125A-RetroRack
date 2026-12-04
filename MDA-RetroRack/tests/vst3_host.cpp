@@ -611,6 +611,55 @@ int main(int argc,char** argv) {
             std::puts("Three supported rates, 24 rejected setup calls, preserved stereo PCM and state");
             return 0;
         }
+        if(argc==3&&std::string_view(argv[2])=="automation-isolation"){
+            auto rack=[](bool downstream,float output){
+                Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1);encodeFloat(s,0);
+                encode32(s,downstream?9:1);encode32(s,downstream?2:1);
+                const std::array<float,9> leslie{.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f};
+                s.data.push_back(23);s.data.push_back(0);
+                for(unsigned k=0;k<14;++k)encodeFloat(s,k<leslie.size()?leslie[k]:0.f);
+                if(downstream){
+                    s.data.push_back(0);s.data.push_back(3);
+                    for(unsigned k=0;k<14;++k)encodeFloat(s,k==2?output:0.f);
+                }
+                encode32(s,crc32(s.data));return s;
+            };
+            constexpr unsigned blocks=128;
+            auto left=[](unsigned block){return .2f*float(int(block%7)-3)/3.f;};
+            auto right=[](unsigned block){return .15f*float(int(block%5)-2)/2.f;};
+            unsigned frames=0;
+            for(double rate:{44100.,48000.,96000.}){
+                std::vector<std::array<float,256>> reference;
+                {
+                    Host h(argv[1]);require(h.recall(rack(false,.5f)),"unautomated Leslie reference");h.start(rate);
+                    for(unsigned block=0;block<blocks;++block)reference.push_back(h.run(nullptr,left(block),right(block)));
+                    h.close();
+                }
+                {
+                    Host h(argv[1]);require(h.recall(rack(true,.5f)),"Leslie + downstream Overdrive");h.start(rate);
+                    Queue gain,unused;gain.id=h.second;bool found=false;
+                    for(const auto& info:h.metadata)if(std::u16string_view(info.title)==u"Slot 1 P13"){unused.id=info.id;found=true;}
+                    require(found,"unused Leslie lane identity");Changes change;change.queues={&gain,&unused};
+                    float previous=.5f;
+                    for(unsigned block=0;block<blocks;++block){
+                        const float target=(block%2==0?.75f:.5f);
+                        gain.points={{127,target}};unused.points={{127,block%2==0?.75:.25}};
+                        const auto pcm=h.run(&change,left(block),right(block));
+                        for(unsigned i=0;i<128;++i){
+                            const float v=float(double(previous)+(double(target)-previous)*double(i+1)/128.);
+                            const float g=std::pow(10.f,2.f*v-1.f);
+                            for(unsigned channel=0;channel<2;++channel)
+                                require(std::abs(pcm[2*i+channel]-reference[block][2*i+channel]*g)<2e-6f,"unrelated ramp changed Leslie phase/state");
+                            ++frames;
+                        }
+                        previous=target;
+                    }
+                    require(h.state().data==rack(true,previous).data,"isolated automation final config");h.close();
+                }
+            }
+            std::printf("Public automation isolation: %u stereo frames at 3 rates; unchanged Leslie + downstream ramp and unused lane PASS\n",frames);
+            return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="automation-ramp"){
             Host target(argv[1]);require(target.recall(project(.5f,.5f)),"initial ramp");target.start();
             Queue first,second;first.id=target.lane;second.id=target.second;

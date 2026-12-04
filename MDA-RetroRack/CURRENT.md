@@ -1672,6 +1672,57 @@ job 145272871828 completed portable regression step successfully
 and actual VST3 compile was in progress at inspection. No EMU
 changes. NO-GO, full audit and native timing remain open.
 
+### MDA-01 — stage-local automation rendering and original block preservation
+
+Actual Windows job 145272871828, run 47399237955, product
+7d42c5c959727431bb6e8924f3168fb6fcad6d7e: 55/55 portable groups,
+nine native public host modes all exit 0. Module SHA256
+b7c61ee7a08a7847d1e6f0117bd39d69fa889dea2ef2fcbf09f9154eed9349f5.
+Offset 59 full stereo PCM, two-lane/single-lane ramps, malformed
+point rollback, 40 partial-group save rejections and recall revocation
+passed. Looplex and BeatBox native regression passed. No artifact.
+These results cover the earlier whole-rack subdivision, not this change.
+
+Stage-local candidate uses the existing 8192-frame scratch/dry arrays.
+The host block owns one graph epoch and one group boundary. Only global
+host bypass and scratch capacity determine common chunks; inside each
+chunk, serial effects process their own relevant continuous/discrete
+lanes, not all other queues. An O(1) lane-index lookup avoids scanning
+all 450 active lanes at every stage sample. Inactive controls omitted
+from each effect's stage. Master mix gets its own timeline, retaining
+the original smoothing and dry samples with a chunk-relative offset.
+Global bypass stops all stages and smoothing while parameters still
+reach their final queued values. Existing DSP and wet/master routines
+are shared with the nonautomated path; no new audio allocations.
+No attempt to change the underlying original Leslie or other DSP.
+The borrowed queue contract remains immutable for the host call.
+Directly automated block-sensitive effects, GUI concurrency and
+measured realtime cost are still NOT VERIFIED.
+
+Actual local GCC Release with NDEBUG/strict FP and ASan/UBSan/
+float-cast-overflow passed 48 serial-rack scenes at 44.1/48/96 kHz,
+63/128/512/8193 frames, both orders, bypass/no bypass, master timeline,
+unused lane final delivery, flush and duplicate-stage rejection:
+106752 exact stereo frames against direct independent stage order.
+The test uses the actual verified Leslie-only excerpt and modeled
+gain/master (no JUCE smoothing in the portable oracle); this is not
+a full native processor execution. Mutant forcing sample-sized
+calls fails at line 68, exit 134. Four prior automation test groups
+rerun PASS (761234 affine checks, 263168 partition frames, 57600
+dense updates, 960 timeline frames, 188100 exact Leslie frames).
+New planner size 86552 bytes on local GCC x64. Exact tested blobs:
+AutomationBlock 13f3b72204f0ba2adce48ae8465a068addbf243a,
+AutomationStages 6040e0b4cdfbd6113166349e1e3c990405b7b352,
+test_automation_stages 5a64cf2b7d24b2fad9dcf393aa864ea963d17291.
+
+Processor uses the new candidate; native isolation test compares
+a separate actual Leslie-only VST3 against Leslie + downstream
+Overdrive with affine gain ramp and unused Leslie lane automation,
+49152 stereo frames at three rates, exact expected saved config.
+Previous nine public tests retained. Trigger one consolidated Windows
+check; current integration not yet compiled/run. No full audit,
+native realtime or DAW approval. EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

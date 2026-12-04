@@ -16,6 +16,8 @@ struct QueueReader {
     }
 };
 struct Update { unsigned lane{}; float value{}; };
+struct LaneRange { unsigned first{},count{}; };
+using StageLanes=std::array<LaneRange,2>;
 struct Batch { std::span<const Update> updates; int end{}; };
 template<std::size_t Lanes> class Block {
     struct Lane {
@@ -24,15 +26,24 @@ template<std::size_t Lanes> class Block {
         float previous{}, initial{};
     };
     std::array<Lane,Lanes> lanes{};
+    std::array<std::size_t,Lanes> index{};
     std::bitset<Lanes> seen, selected;
     std::array<Update,Lanes> updates{};
     std::size_t used{};
     int frames{}, next{};
     bool building{},ready{};
     bool fail() noexcept {building=ready=false;return false;}
+    bool advanceLane(Lane& lane,int at,int& boundary,std::size_t& count) noexcept {
+        double value=0;int following=0;
+        if(!lane.curve->valueAt(at,value)||!normalized(value)||!lane.curve->nextBoundary(following))return fail();
+        const float v=static_cast<float>(value);
+        if(v!=lane.previous){updates[count++]={lane.id,v};lane.previous=v;}
+        if(following<boundary)boundary=following;
+        return true;
+    }
 public:
     bool begin(int n) noexcept {
-        used=0;seen.reset();selected.set();frames=n;next=0;ready=false;
+        used=0;seen.reset();selected.set();index.fill(Lanes);frames=n;next=0;ready=false;
         building=n>=0;return building;
     }
     // Validate all queues before allowing any parameter write or audio render.
@@ -43,7 +54,7 @@ public:
         if(points==0)return true;
         auto& lane=lanes[used];lane.curve.emplace(reader);
         if(!lane.curve->prepare(frames,points,previous,discrete))return fail();
-        lane.origin=lane.curve;lane.id=id;lane.initial=lane.previous=static_cast<float>(previous);++used;return true;
+        lane.origin=lane.curve;lane.id=id;lane.initial=lane.previous=static_cast<float>(previous);index[id]=used;++used;return true;
     }
     bool seal() noexcept {
         if(!building)return fail();
@@ -62,6 +73,23 @@ public:
         }
         return true;
     }
+    // Independent lane cursors: each selected range advances monotonically
+    // on its own timeline. Limit is the common chunk/bypass boundary.
+    // Disjoint ranges are validated by the stage executor before rendering.
+    bool advanceRanges(std::span<const LaneRange> ranges,int at,int limit,Batch& out) noexcept {
+        const int end=frames?frames:1;
+        if(!ready||at<0||limit<=at||limit>end)return fail();
+        int boundary=limit;std::size_t count=0;
+        for(auto range:ranges){
+            if(range.first>Lanes||range.count>Lanes-range.first)return fail();
+            for(unsigned id=range.first;id<range.first+range.count;++id){
+                const auto i=index[id];
+                if(i!=Lanes&&!advanceLane(lanes[i],at,boundary,count))return false;
+            }
+        }
+        if(boundary<=at)return fail();
+        out={std::span(updates).first(count),boundary};return true;
+    }
     // All values at this offset are staged before exposing the batch. The
     // caller must apply them as a group, then render [at,end). A flush has
     // one virtual sample: apply offset zero, do not render audio.
@@ -72,11 +100,7 @@ public:
         std::size_t count=0;
         for(std::size_t i=0;i<used;++i){
             auto& lane=lanes[i];if(!selected.test(lane.id))continue;
-            double value=0;int following=0;
-            if(!lane.curve->valueAt(at,value)||!normalized(value)||!lane.curve->nextBoundary(following))return fail();
-            const float v=static_cast<float>(value);
-            if(v!=lane.previous){updates[count++]={lane.id,v};lane.previous=v;}
-            if(following<boundary)boundary=following;
+            if(!advanceLane(lane,at,boundary,count))return false;
         }
         if(boundary<=at||boundary>end)return fail();
         next=boundary;out={std::span(updates).first(count),boundary};return true;

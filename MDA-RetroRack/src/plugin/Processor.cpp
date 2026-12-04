@@ -283,10 +283,46 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
     if(!valid||(buffer&&(buffer->getNumChannels()!=2||buffer->getNumSamples()!=frames)))return false;
     valid=false;
     const juce::ScopedNoDenormals noDenormals;
-    return automation::execute(p.hostPlan,frames,initial,discrete,
-        [this]{return current();},
-        [this,buffer](int at,int count,const auto& values){
-            if(buffer)p.renderSegment(*buffer,false,std::size_t(at),std::size_t(count),&values);
+    std::array<automation::StageLanes,banks+1> stages{};
+    std::size_t stageCount=0;
+    const bool renderAudio=buffer&&p.prepared.load(std::memory_order_acquire);
+    if(renderAudio){
+        for(std::size_t i=0;i<p.current->count;++i){
+            const auto& node=*p.current->nodes[i];
+            stages[stageCount++]={{{parameterIndex(node.info.bank,0),node.parameterCount},
+                                    {parameterIndex(node.info.bank,controls),1}}};
+        }
+        stages[stageCount++]={{{masterIndex,1},{0,0}}};
+    }
+    return automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
+        std::span(stages).first(stageCount),[this]{return current();},
+        [this,buffer,renderAudio](int first,int count,bool bypassed){
+            if(!buffer)return true;
+            for(unsigned channel=0;channel<2;++channel){
+                auto* samples=buffer->getWritePointer(int(channel))+first;
+                for(int i=0;i<count;++i)if(!std::isfinite(samples[i]))samples[i]=0.f;
+                if(renderAudio&&!bypassed)std::copy_n(samples,count,p.dry[channel].begin());
+            }
+            if(renderAudio)p.activeBypass=bypassed;
+            return current();
+        },
+        [this,buffer](std::size_t stage,int chunk,int at,int count,const auto& values){
+            auto l=std::span(buffer->getWritePointer(0)+at,std::size_t(count));
+            auto r=std::span(buffer->getWritePointer(1)+at,std::size_t(count));
+            if(stage<p.current->count){
+                auto& node=*p.current->nodes[stage];
+                for(unsigned k=0;k<node.parameterCount;++k){
+                    const auto next=values[parameterIndex(node.info.bank,k)];
+                    if(next!=node.dsp.p[k])node.dsp.set(k,next);
+                }
+                node.appliedBypass=values[parameterIndex(node.info.bank,controls)];
+                node.wet.setTargetValue(1.f-node.appliedBypass);
+                p.renderEffect(node,l,r);
+            }else{
+                p.activeMaster=values[masterIndex];
+                p.master.setTargetValue(p.activeMaster);
+                p.renderMasterMix(l,r,std::size_t(at-chunk));
+            }
             return current();
         },
         [this](const auto& values,const auto& changed){
@@ -337,40 +373,49 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
         std::copy(l.begin(),l.end(),dry[0].begin());
         std::copy(r.begin(),r.end(),dry[1].begin());
 
-        for(std::size_t position=0;position<current->count;++position) {
-            auto& instance=*current->nodes[position];
-            if(instance.fault.load(std::memory_order_relaxed))continue;
-            if(instance.wet.getCurrentValue()==0.f&&!instance.wet.isSmoothing())continue;
-            auto a=std::span(scratch[0]).first(n), b=std::span(scratch[1]).first(n);
-            const auto good=instance.dsp.process(l,r,a,b) && instance.dsp.finite()
-                         && std::all_of(a.begin(),a.end(),[](float v){return std::isfinite(v);})
-                         && std::all_of(b.begin(),b.end(),[](float v){return std::isfinite(v);});
-            if(!good) {
-                instance.fault.store(true,std::memory_order_relaxed);
-                continue;
-            }
-            if(const auto* values=instance.dsp.spectrum())
-                for(unsigned channel=0;channel<2;++channel)
-                    for(unsigned band=0;band<13;++band)
-                        instance.bands[channel*13+band].store(values->channels[channel].bands[band],std::memory_order_relaxed);
-            for(std::size_t i=0;i<n;++i) {
-                const auto wet=instance.wet.getNextValue();
-                if(wet==1.f) { l[i]=a[i]; r[i]=b[i]; }
-                else if(wet!=0.f) {
-                    l[i]=std::lerp(l[i],a[i],wet);
-                    r[i]=std::lerp(r[i],b[i],wet);
-                }
-            }
-        }
-        for(std::size_t i=0;i<n;++i) {
-            const auto wet=master.getNextValue();
-            if(wet==0.f) { l[i]=dry[0][i]; r[i]=dry[1][i]; }
-            else if(wet!=1.f) {
-                l[i]=std::lerp(dry[0][i],l[i],wet);
-                r[i]=std::lerp(dry[1][i],r[i],wet);
-            }
-        }
+        for(std::size_t position=0;position<current->count;++position)
+            renderEffect(*current->nodes[position],l,r);
+        renderMasterMix(l,r,0);
         first+=n;
+    }
+}
+
+void Processor::renderEffect(Instance& instance,std::span<float> l,std::span<float> r) noexcept {
+    const auto n=l.size();
+    if(instance.fault.load(std::memory_order_relaxed))return;
+    if(instance.wet.getCurrentValue()==0.f&&!instance.wet.isSmoothing())return;
+    auto a=std::span(scratch[0]).first(n), b=std::span(scratch[1]).first(n);
+    const auto good=instance.dsp.process(l,r,a,b) && instance.dsp.finite()
+                 && std::all_of(a.begin(),a.end(),[](float v){return std::isfinite(v);})
+                 && std::all_of(b.begin(),b.end(),[](float v){return std::isfinite(v);});
+    if(!good) {
+        instance.fault.store(true,std::memory_order_relaxed);
+        return;
+    }
+    if(const auto* values=instance.dsp.spectrum())
+        for(unsigned channel=0;channel<2;++channel)
+            for(unsigned band=0;band<13;++band)
+                instance.bands[channel*13+band].store(values->channels[channel].bands[band],std::memory_order_relaxed);
+    for(std::size_t i=0;i<n;++i) {
+        const auto wet=instance.wet.getNextValue();
+        if(wet==1.f) { l[i]=a[i]; r[i]=b[i]; }
+        else if(wet!=0.f) {
+            l[i]=std::lerp(l[i],a[i],wet);
+            r[i]=std::lerp(r[i],b[i],wet);
+        }
+    }
+
+}
+
+void Processor::renderMasterMix(std::span<float> l,std::span<float> r,std::size_t dryOffset) noexcept {
+    const auto n=l.size();
+    for(std::size_t i=0;i<n;++i) {
+        const auto wet=master.getNextValue();
+        if(wet==0.f) { l[i]=dry[0][dryOffset+i]; r[i]=dry[1][dryOffset+i]; }
+        else if(wet!=1.f) {
+            l[i]=std::lerp(dry[0][dryOffset+i],l[i],wet);
+            r[i]=std::lerp(dry[1][dryOffset+i],r[i],wet);
+        }
     }
 }
 
