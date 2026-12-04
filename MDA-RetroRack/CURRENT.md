@@ -95,6 +95,24 @@ conversion with UBSan exit 1. No assertion of full VST3 or native
 realtime correctness; current integrated product not compiled locally.
 MDA-05 remains open.
 
+### MDA-05 — RePsycho checked-write candidate
+
+Product candidate `3e2de43de004f57f54a9cdfebd083fc1c6c5c5c0` removes
+per-block scans of both 22,050-sample recording buffers. Original
+Batch5DSP.hpp blob 2c9478d263fe7224ba7be08ed1b2b2703d272efb matched the
+local archive. All original defined arithmetic is retained; finite
+stereo input and the mono sum are checked before storing. Numerical
+fault latches until reconstruction. Remote adapter and test blobs
+f607fd34fcf68ef69385a665abecd6d3b1cd2422 and
+294472cf58c617e3aae43871d27c1fa4f4653f2b match executed local files.
+GNU C++20 Release and ASan/UBSan/float-cast-overflow executables each
+completed 43,200 bit-exact stereo blocks and exact final ring states,
+across three rates, three block sizes, eight scenarios, live controls,
+silence and six signed overflow/latch/reset cases. Removing the
+mono-sum guard gives negative-control exit 134. Full current rack/VST3
+build, host deadline and native regression remain NOT RUN. MDA-05 open;
+no CI requested or EMU modification.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
