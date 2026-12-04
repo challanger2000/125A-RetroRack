@@ -1342,6 +1342,63 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-fast-math -ffp-contract=off -no-pie tests/test_beatbox_capture.cpp -o capture-san && ./capture-san
     g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_beatbox_capture.cpp -o capture-tsan && ./capture-tsan
 
+### MDA-04 — mixed Looplex/BeatBox project state candidate
+
+Extended the existing bounded project encoder and mailbox, not a second
+capture mechanism. MDR3 uses the same header and bank/length records,
+with one mandatory BBK1 payload per BeatBox row and original PCM payload
+per Looplex row. Effect type is determined by the CRC-protected MDR1
+configuration; mixed, duplicate, missing, invalid bank or malformed
+float data is rejected. MDR1/MDR2 legacy BeatBox rows retain factory
+initialization; Looplex-only encoding remains byte-identical MDR2.
+Capture requires every recorded-capable row, even if its recording is
+empty/factory. One boundary services both types. The stopped-host
+optimistic path uses atomic mirror words and the same outer AudioEpoch.
+BeatBox data now goes directly from the retained/live generation to the
+private project wire buffer without the previous full intermediate copy.
+No new audio-thread allocation or full kit copy.
+
+Processor save now gathers both adapters under the existing retained
+owner and capture mailbox scheme. Restore stages BeatBox at the saved
+rate on cold load and applies its kit after controls/finishRecall.
+**Recorded BeatBox rate migration is not implemented yet**: active
+different-rate custom recall is rejected and lifecycle rebuild returns
+false rather than replace the recording with factory samples. The
+existing prepare failure behavior can leave processing unprepared;
+this is a release blocker, not final UX. Factory-only kits at a
+different rate use the newly generated factory kit. Native Processor
+compilation and actual host/DAW roundtrip NOT RUN. MDA-02 parameter
+coherence and realtime/overall memory admission remain open.
+
+Actual GCC Release with strict FP, ASan/UBSan/float-cast-overflow
+and TSan each passed 12 mixed rack scenes (two distinct recorded
+BeatBoxes, one Looplex and ordinary effect), frozen and active-idle
+exact payload round trips, reordered rack identities, cold saved-rate
+selection, legacy MDR1/MDR2 factory migration, 96 deterministic
+rejections, including wrong bank and NaN with repaired CRC, forced
+recording change between payload copies, missing record, size budget
+and pre-existing snapshot rollback. These are adapter/envelope/mailbox
+tests, not an actual VST3 execution. A mutant replacing frozen-word
+reads with live-word reads fails (exit 134).
+Nine prior regression groups rerun Release PASS: project_pcm_records
+(12/10190), project_loop_state (3), project_capture_mailbox (200),
+project_idle_capture (200/400/2000), project_direct_wire (76801228
+bytes, one allocation), cold_loop_recall (9), beatbox_capture (60),
+beatbox_kit_wire (26/288), beatbox_restart (9).
+Exact locally tested blobs:
+PcmSnapshot eedb3b268ba4d891464099faecc0ff498cd729ad,
+BeatBoxCapture 7303976ce51379e5f4bf6376133903071dfdb996,
+BeatBoxKitWire cd34b60a4a4736eaaafbbe8005ffc3c44d815651,
+ProjectPcmRecords 2a403f4c5aac69b61fc4bd4c2849547e194b624b,
+ProjectLoopState c54806f0edf4e3686517f11cbf2e0d1c6b9f9e12,
+test_project_mixed_pcm 007e4cddd742b1d8211e67f2e884dae18da8e6ab.
+No CI launched; EMU unchanged. NO-GO and full audit open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_mixed_pcm.cpp -o mixed && ./mixed
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie -ffp-contract=off tests/test_project_mixed_pcm.cpp -o mixed-san && ./mixed-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_project_mixed_pcm.cpp -o mixed-tsan && ./mixed-tsan
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

@@ -112,6 +112,12 @@ private:
         } catch(const std::bad_alloc&) { return false; }
     }
 public:
+    // Serialized reader, while its generation is retained.
+    bool readFrozen(std::size_t i,uint32_t& word) const noexcept {
+        const auto token=state.load();
+        if((token&phaseMask)!=ready||i>=length)return false;
+        word=frozenWord(i,token>>2);return true;
+    }
     bool copy(std::vector<uint32_t>& out,unsigned* duration=nullptr) const {
         return copyFrames<uint32_t,1>(out,duration,[](uint32_t* p,uint32_t word){*p=word;});
     }

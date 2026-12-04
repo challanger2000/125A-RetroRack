@@ -26,5 +26,10 @@ public:
     bool cancel() noexcept {return storage.cancel();}
     bool copy(std::vector<uint32_t>& out) const {return storage.copy(out);}
     bool idle() const noexcept {return storage.isIdle();}
+    bool readWord(bool frozen,std::size_t i,uint32_t& word) const noexcept {
+        if(i>=words)return false;
+        if(frozen)return storage.readFrozen(i,word);
+        word=storage.read(i);return true;
+    }
 };
 }

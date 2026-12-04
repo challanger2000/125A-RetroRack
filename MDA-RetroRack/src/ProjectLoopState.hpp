@@ -4,7 +4,7 @@
 #include "RecordedPcmRate.hpp"
 
 namespace mda_rack::project_loops {
-struct Entry { unsigned bank{}; LooplexAdapter* loop{}; };
+struct Entry { unsigned bank{}; LooplexAdapter* loop{}; BeatBoxCapture* box{}; };
 // Single writer marks every audio callback, including setters and graph adoption.
 // SC ordering is intentional: live words and shape are also SC. An unchanged
 // even sequence brackets one interval with no audio mutations. Never read
@@ -23,17 +23,31 @@ struct Shape { unsigned rate{}, seconds{};std::size_t frames{}; };
 // The caller retains all adapters; Consistent verifies the optimistic epoch.
 template<class Describe,class Copy,class Consistent>
 bool encodeRows(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
-                Describe describe,Copy copy,Consistent consistent,std::vector<std::uint8_t>& out) {
+                Describe describe,Copy copy,Consistent consistent,std::vector<std::uint8_t>& out,bool frozen=false) {
     if(!consistent()||rows.size()>project_pcm::banks)return false;
+    std::uint32_t loops=0,boxes=0,seenBoxes=0;
+    if(!project_pcm::legacyLayout(config,loops,&boxes))return false;
     std::array<Shape,project_pcm::banks> shapes{};
     std::array<project_pcm::Descriptor,project_pcm::banks> descriptors{};
     for(std::size_t i=0;i<rows.size();++i){
         const auto& e=rows[i];auto& shape=shapes[i];
-        if(!e.loop||!describe(*e.loop,shape))return false;
-        descriptors[i]={e.bank,shape.rate,shape.seconds,shape.frames};
+        if(bool(e.loop)==bool(e.box))return false;
+        if(e.box){
+            if(e.bank>=project_pcm::banks)return false;
+            seenBoxes|=std::uint32_t(1)<<e.bank;
+            descriptors[i].bank=e.bank;descriptors[i].beatbox=true;
+            if(!beatbox_wire::describeCapture(*e.box,frozen,descriptors[i].kit))return false;
+        }else{
+            if(!describe(*e.loop,shape))return false;
+            descriptors[i]={e.bank,shape.rate,shape.seconds,shape.frames};
+        }
     }
+    if(seenBoxes!=boxes)return false;
     return project_pcm::encodeDescriptors(config,std::span(descriptors).first(rows.size()),budget,
-        [&](std::size_t i,std::span<uint8_t> dest){return copy(*rows[i].loop,shapes[i],dest);},consistent,out);
+        [&](std::size_t i,std::span<uint8_t> dest){
+            if(rows[i].box)return beatbox_wire::writeCapture(*rows[i].box,frozen,descriptors[i].kit,dest);
+            return copy(*rows[i].loop,shapes[i],dest);
+        },consistent,out);
 }
 inline bool encodeLiveIfUnchanged(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
                                  const AudioEpoch& epoch,uint64_t expected,std::vector<std::uint8_t>& out) {
@@ -54,23 +68,23 @@ public:
     Capture& operator=(const Capture&)=delete;
     ~Capture(){release();}
     void release() noexcept {
-        while(count){auto& e=entries[--count];e.loop->cancelSnapshot();e={};}
+        while(count){auto& e=entries[--count];if(e.loop)e.loop->cancelSnapshot();else e.box->cancel();e={};}
     }
     bool captureAtBoundary(std::span<const Entry> rows) noexcept {
         if(count||rows.size()>entries.size())return false;
         std::uint32_t seen=0;
         for(std::size_t i=0;i<rows.size();++i){
             const auto& e=rows[i];
-            if(!e.loop||e.bank>=entries.size())return false;
+            if(bool(e.loop)==bool(e.box)||e.bank>=entries.size())return false;
             const auto bit=std::uint32_t(1)<<e.bank;
             if(seen&bit)return false;
-            for(std::size_t j=0;j<i;++j)if(rows[j].loop==e.loop)return false;
+            for(std::size_t j=0;j<i;++j)if((e.loop&&rows[j].loop==e.loop)||(e.box&&rows[j].box==e.box))return false;
             seen|=bit;
         }
         for(const auto& e:rows){
-            if(!e.loop->requestSnapshot()){release();return false;}
+            if(!(e.loop?e.loop->requestSnapshot():e.box->request())){release();return false;}
             entries[count++]=e;
-            if(!e.loop->serviceSnapshot()){release();return false;}
+            if(!(e.loop?e.loop->serviceSnapshot():e.box->service())){release();return false;}
         }
         return true;
     }
@@ -80,7 +94,7 @@ public:
         return encodeRows(config,std::span(entries).first(count),budget,
             [](const LooplexAdapter& loop,Shape& s){return loop.describeSnapshot(s.rate,s.seconds,s.frames);},
             [](const LooplexAdapter& loop,const Shape& s,std::span<uint8_t> dest){return loop.writeSnapshotLE(s.rate,s.seconds,dest);},
-            []{return true;},out);
+            []{return true;},out,true);
     }
 };
 // Choose a staging rate from an already inspected project. An inactive
@@ -119,4 +133,27 @@ inline bool restoreStaged(const project_pcm::View& view,unsigned bank,LooplexAda
     recorded_pcm::Owned pcm;
     return recorded_pcm::decode(view.payloads[bank],pcm)&&restoreAtRate(pcm.view(),loop);
 }
+// Legacy MDR1/MDR2 contains no BeatBox samples. Preserve the existing
+// factory initialization. A cold MDR3 recall stages at the saved rate;
+// different-rate custom kits require the not-yet-integrated rate converter.
+inline bool beatBoxPreparationRate(const project_pcm::View& view,unsigned bank,float hostRate,bool hostPrepared,float& result) noexcept {
+    std::uint32_t loops=0,boxes=0;
+    if(!std::isfinite(hostRate)||hostRate<44100.f||hostRate>96000.f||bank>=project_pcm::banks||
+       !project_pcm::legacyLayout(view.configuration,loops,&boxes)||!(boxes&(std::uint32_t(1)<<bank)))return false;
+    if(!view.mixed){if(!view.payloads[bank].empty())return false;result=hostRate;return true;}
+    beatbox_wire::Shape kit;
+    if(!beatbox_wire::inspect(view.payloads[bank],kit))return false;
+    if(hostPrepared&&hostRate!=kit.rate&&kit.mask)return false;
+    result=hostPrepared?hostRate:kit.rate;return true;
+}
+inline bool restoreBeatBoxStaged(const project_pcm::View& view,unsigned bank,BeatBoxDSP& box) {
+    std::uint32_t loops=0,boxes=0;
+    if(bank>=project_pcm::banks||!project_pcm::legacyLayout(view.configuration,loops,&boxes)||!(boxes&(std::uint32_t(1)<<bank)))return false;
+    if(!view.mixed)return view.payloads[bank].empty();
+    beatbox_wire::Owned kit;
+    if(!beatbox_wire::decode(view.payloads[bank],kit))return false;
+    if(kit.rate!=box.kit().rate)return kit.recorded==0;
+    return box.restoreKit(kit.view());
+}
+
 }

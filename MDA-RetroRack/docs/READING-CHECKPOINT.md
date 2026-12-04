@@ -101,3 +101,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — BeatBox snapshot capture
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent b0cfc23e55e2d583896a1c8219877cea45bc35ad verified. Reopened actual Processor render and Instance lifecycle, RackKernel reset and actual BeatBox, wire and shared Storage sources; local hashes matched prior exact blobs. Three local execution configurations and distinguishing negative control completed. Native Instance attachment and full project integration NOT RUN; no full audit assertion.
+
+## Continuation 2026-12-04 — mixed project recording envelope
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent ed7db5fad26056ec66da91cd324b8bd244e48d7c verified; reopened actual project envelope, mailbox, shared storage, BeatBox capture/wire, Processor save/restore and lifecycle. Exact local base blobs checked. Mixed adapter/codec tests and nine regressions executed; native integration, recorded BeatBox rate migration and full audit NOT VERIFIED.

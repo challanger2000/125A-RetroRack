@@ -201,9 +201,16 @@ bool Processor::rebuildState(float rate) {
             auto* previous=displayed->nodes[i]->dsp.looplex();
             if(!previous||!project_loops::migrateQuiescent(*previous,*loop))return false;
         }
-        if(auto* box=instance->dsp.beatBox();box&&rate==displayed->nodes[i]->preparedRate){
+        if(auto* box=instance->dsp.beatBox()){
             auto* previous=displayed->nodes[i]->dsp.beatBox();
-            if(!previous||!box->copyKitFrom(*previous))return false;
+            if(!previous)return false;
+            if(rate==displayed->nodes[i]->preparedRate){
+                if(!box->copyKitFrom(*previous))return false;
+            }else if(previous->kit().recorded){
+                // Do not silently erase the recorded kit. Rate migration
+                // remains a blocking development requirement.
+                return false;
+            }
         }
         replacement->nodes[i]=std::move(instance);
     }
@@ -412,11 +419,15 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     std::size_t loopCount=0;
     bool idleCopy=false;
     uint64_t idleEpoch=0;
-    for(std::size_t i=0;i<displayed->count;++i)
-        if(auto* loop=displayed->nodes[i]->dsp.looplex()){
+    for(std::size_t i=0;i<displayed->count;++i){
+        auto& node=*displayed->nodes[i];
+        auto* loop=node.dsp.looplex();
+        auto* box=node.beatBoxCapture.get();
+        if(loop||box){
             saveOwners[loopCount]=displayed->nodes[i];
-            rows[loopCount++]={displayed->nodes[i]->info.bank,loop};
+            rows[loopCount++]={node.info.bank,loop,box};
         }
+    }
     if(loopCount){
         if(!saveCapture.begin(std::span(rows).first(loopCount)))return false;
         // An inactive VST3 lifecycle has no DSP rendering owner. Active hosts
@@ -443,6 +454,7 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     }
     static_assert(banks==project_pcm::banks&&2+4*controlsPerBank==project_pcm::configRow);
     static_assert(static_cast<unsigned>(Fx::Looplex)==project_pcm::looplexType);
+    static_assert(static_cast<unsigned>(Fx::BeatBox)==project_pcm::beatboxType);
     // Build the exact legacy configuration without any unchecked stream writes.
     std::array<std::uint8_t,project_pcm::configHeader+banks*project_pcm::configRow+4> config{};
     using recorded_pcm::put32;
@@ -519,6 +531,7 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                 seen.set(bank);
                 float stagingRate=sampleRate;
                 if(type==Fx::Looplex&&!project_loops::preparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
+                if(type==Fx::BeatBox&&!project_loops::beatBoxPreparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
                 auto node=std::make_shared<Instance>(type,bank,stagingRate);
                 for(unsigned k=0;k<controlsPerBank;++k) {
                     const auto v=in.readFloat();
@@ -531,6 +544,8 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                 node->dsp.finishRecall();
                 if(auto* loop=node->dsp.looplex())
                     if(!project_loops::restoreStaged(project,bank,*loop))return false;
+                if(auto* box=node->dsp.beatBox())
+                    if(!project_loops::restoreBeatBoxStaged(project,bank,*box))return false;
                 next->nodes[i]=std::move(node);
             }
             for(unsigned i=0;i<parameters.size();++i) parameters[i]->seed(next->epoch,values[i]);
