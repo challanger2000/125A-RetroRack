@@ -1,4 +1,5 @@
 #pragma once
+#include "PcmStorageBudget.hpp"
 #include <atomic>
 #include <bit>
 #include <algorithm>
@@ -17,7 +18,16 @@ class Storage {
     static_assert(std::atomic<uint64_t>::is_always_lock_free);
     enum Phase : uint64_t { idle, requested, ready };
     static constexpr uint64_t phaseMask=3;
+    static std::size_t backingBytes(std::size_t frames,std::size_t pages) {
+        constexpr auto max=std::numeric_limits<std::size_t>::max();
+        constexpr auto frameBytes=sizeof(std::atomic<uint32_t>)+sizeof(uint32_t);
+        constexpr auto tagBytes=sizeof(std::atomic<uint64_t>);
+        if(pages>max/tagBytes||frames>(max-pages*tagBytes)/frameBytes)throw std::bad_alloc{};
+        return frames*frameBytes+pages*tagBytes;
+    }
     const std::size_t capacity, pages;
+    // Construct before, destroy after the arrays; failed construction rolls back.
+    StorageReservation reservation;
     std::unique_ptr<std::atomic<uint32_t>[]> live;
     std::unique_ptr<uint32_t[]> frozen;
     std::unique_ptr<std::atomic<uint64_t>[]> tags;
@@ -26,7 +36,9 @@ class Storage {
     std::size_t length=0;
     unsigned seconds=0;
 public:
-    explicit Storage(std::size_t frames):capacity(frames),pages(frames/pageFrames+(frames%pageFrames!=0)),
+    explicit Storage(std::size_t frames,StorageBudget& budget=processStorageBudget)
+        :capacity(frames),pages(frames/pageFrames+(frames%pageFrames!=0)),
+        reservation(budget,backingBytes(capacity,pages)),
         live(new std::atomic<uint32_t>[capacity]{}),frozen(new uint32_t[capacity]{}),
         tags(new std::atomic<uint64_t>[pages]{}) {}
     // Control owner only. A request requires service at an audio boundary,

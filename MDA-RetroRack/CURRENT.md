@@ -882,6 +882,57 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_idle_capture.cpp -o idle-san && ./idle-san
     g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_project_idle_capture.cpp -o idle-tsan && ./idle-tsan
 
+### MDA-04 — aggregate Looplex backing-array admission
+
+Each Storage now reserves the checked byte total of the live atomic
+stereo words, frozen words and page tags before allocating any of the
+three arrays. A shared atomic budget counts actual Storage ownership,
+including pending replacements and old instances still held by a graph
+or save operation. The reservation unwinds on any constructor failure
+and is released after destruction of the arrays. The audio writer and
+PCM encoding are unchanged; reservation takes place off the audio path.
+
+A **provisional development policy**, not an owner-approved release
+limit, is 2 GiB of these backing arrays per loaded plugin module across
+its instances. It deliberately accounts staged replacements as well as
+current storage. With the tested 4/4/8-byte array element sizes, each
+200-second allocation uses 70,835,632 bytes at 44.1 kHz, 77,100,000 at
+48 kHz, and 154,200,000 at 96 kHz. At a single rate, before allowing
+headroom for replacements, this permits 30, 27 and 13 allocations
+respectively. Individual maximum recording duration remains unchanged.
+The candidate limit can reject an add/recall/rate transition even when
+more physical RAM is available. The final limit and failure UX remain
+to be qualified. This is NOT a total RAM bound: temporary PCM and
+encoded buffers, JUCE/host copies, allocator overhead and other effects
+are excluded; separate modules/processes need separate accounting.
+
+Actually executed GCC 14.2.0 Release, ASan/UBSan/float-cast-overflow
+and TSan each passed seven allocation boundaries, three separately
+injected real backing-array allocation failures, 50 rounds of eight
+simultaneous reservations (exactly three admitted per round), actual
+adapter rate-replacement rejection preserving existing PCM, retry and
+shared-owner lifetime checks. The artificial budget occupier reserves
+bytes without allocating a giant dummy buffer. Removing rejection on
+failed acquisition triggers exit 134. Release reruns of six current
+Looplex regressions: restart (9 scenes/162 blocks), project loop bridge
+(3), mailbox (200), idle capture (200 stable/400 deterministic rejected/
+2,000 concurrent attempts), cold recall (9), rate conversion (36 tones/
+45 edge cases/9 migrations) all passed. Exact tested source blobs:
+02bb05db49ad5d5578a64b2d27c508083a5aeee9,
+5f1e4f7ffec474cb4a9c2221aaf4bbdd95a53594,
+48e9767c4d008eea0a609a04eed3d079b75bfa88.
+Local input blobs for Storage, Loop, adapter and bridge checked before work.
+
+Full native Processor/JUCE checkout and Windows build not present in
+this environment. Native rejection result/GUI, total memory admission,
+temporary-state copies, full audit and actual DAW qualification NOT RUN.
+No new CI requested; EMU unchanged. MDA-04 remains open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -fno-fast-math -ffp-contract=off -pthread tests/test_pcm_storage_budget.cpp -o budget && ./budget
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_pcm_storage_budget.cpp -o budget-san && ./budget-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_pcm_storage_budget.cpp -o budget-tsan && ./budget-tsan
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
