@@ -4,10 +4,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <span>
 #include <vector>
 namespace mda_loop {
 struct Event { unsigned offset; enum Kind { Toggle, Resync, Wheel } kind; unsigned value=0; };
+// Non-owning view: obtain/copy only with exclusive ownership, never during render.
+struct RecordedPcm { unsigned rate, seconds; std::span<const int16_t> samples; };
 class Loop {
  std::vector<int16_t> data;
  size_t pos=0, len=0, limit=0;
@@ -34,6 +37,25 @@ public:
     if(!on&&status==1){status=len?2:0;pos=0;}
  }
  bool controls(float input,float p,float fb,float output){for(float v:{input,p,fb,output})if(!std::isfinite(v)||v<0||v>1)return false;imix=2.f*input*input;pan=p;feedback=fb;omix=.000030517578f*output*output;return true;}
+ // Project content is recorded PCM, not a running transport. Both methods
+ // require exclusive non-audio ownership. A view expires on any modification.
+ RecordedPcm recordedPcm() const noexcept {
+    return {sampleRate, sampleRate ? unsigned(limit/(2u*sampleRate)) : 0u,
+            {data.data(),len}};
+ }
+ bool restoreRecordedPcm(RecordedPcm saved) noexcept {
+    if(!sampleRate || saved.rate!=sampleRate || saved.seconds<10 || saved.seconds>200)
+        return false;
+    const auto capacity=std::size_t(sampleRate)*saved.seconds*2;
+    if(capacity>data.size() || saved.samples.size()>capacity || saved.samples.size()%2)
+        return false;
+    // Validate before touching existing state. No allocation, no resampling.
+    if(!saved.samples.empty())
+        std::memmove(data.data(),saved.samples.data(),saved.samples.size_bytes());
+    limit=capacity; len=saved.samples.size(); pos=0; status=len?2:0;
+    recording=false; rng=1; wheel=1.f; dither=0.f;
+    return true;
+ }
  size_t length()const{return len/2;} size_t position()const{return pos/2;} bool isRecording()const{return recording;}
  bool render(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b,std::span<const Event> events={}){
   const size_t n=l.size();if(limit==0||r.size()!=n||a.size()!=n||b.size()!=n)return false;

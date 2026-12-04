@@ -47,6 +47,15 @@ public:
             loop.controls(parameters[3], parameters[4], parameters[5], parameters[6]);
     }
 
+    // Exclusive non-audio ownership only. The caller must copy the view
+    // before allowing rendering, and restore after applying configuration.
+    mda_loop::RecordedPcm recordedPcm() const noexcept { return loop.recordedPcm(); }
+    bool restoreRecordedPcm(mda_loop::RecordedPcm saved) noexcept {
+        if (!loop.restoreRecordedPcm(saved)) return false;
+        good = true;
+        return true;
+    }
+
     bool finite() const noexcept { return good; }
     std::size_t length() const noexcept { return loop.length(); }
     void processReplacing(const float** in, float** out, int frames) noexcept {

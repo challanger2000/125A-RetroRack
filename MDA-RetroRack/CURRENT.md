@@ -244,6 +244,38 @@ No measured speedup claimed. Current complete rack build, JUCE ABI and
 native realtime qualification NOT RUN. MDA-05 remains open.
 Engineering pin unchanged. No CI requested; EMU and original DSP unchanged.
 
+### MDA-04 — Looplex recorded-content persistence primitive
+
+The actual pinned Loop and LooplexAdapter headers were matched byte-for-byte
+against the local originals. Preserve interleaved original int16 PCM and
+the actual recording capacity (which may differ from the current duration
+control until Reset). The new exclusive-owner view and restore operation
+copy only the recorded prefix, validate the original sample rate, capacity
+and stereo alignment before changing state, and require no new allocation
+on restore. The proposed project recall semantics are playback from frame
+zero, with record stopped and transient wheel/dither state reset; no
+resampling or replay of a record trigger. These are candidate semantics,
+not owner-approved final host behavior. The render arithmetic is unchanged.
+
+Actual local GCC 14.2.0 Release and ASan/UBSan/float-cast-overflow executables
+each passed nine record/restore/clear cases at 44.1/48/96 kHz (1/63/512 frames),
+45 rollback cases with retained PCM and position, a full-capacity wrap
+and endpoint at 8 kHz, and actual LooplexAdapter record/recall/stereo
+playback at 44.1 kHz including a saved record-on control that must not
+retrigger recording. The missing-copy and odd-length-validation mutants
+each abort with exit 134. Local tested source/test blobs:
+a9be8d7362fc0add0c6b941b51d9f58f6f153ec0,
+2daf645e3218a1c3dd9998e5957eabe9e890e51b,
+8bba66e8b7c150ec94f478f0b01cb6e8ade2e3bb.
+
+This is a non-concurrent persistence primitive, NOT a host state fix.
+The view is unsafe during simultaneous rendering; no audio-thread view
+copy, mutex or live state inspection is authorized. The remaining MDA-04
+work is coherent snapshot ownership, versioned stream serialization,
+activation/reactivation, sample-rate transition policy, BeatBox recordings
+and VocInput seed, followed by actual host PCM and rollback tests.
+MDA-04 remains open; no new CI requested. No EMU change.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
