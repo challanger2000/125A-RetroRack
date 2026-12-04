@@ -45,8 +45,8 @@ int main(){
         token=epoch.read();unsigned copied=0;
         const bool ok=encodeRows(c,rows,65536,
             [](const LooplexAdapter& loop,Shape& s){return loop.describeLive(s.rate,s.seconds,s.frames);},
-            [&](const LooplexAdapter& loop,const Shape& s,LooplexAdapter::Snapshot& out){
-                bool done=loop.copyLive(s.rate,s.seconds,s.frames,out);
+            [&](const LooplexAdapter& loop,const Shape& s,std::span<uint8_t> dest){
+                bool done=loop.writeLiveLE(s.rate,s.seconds,dest);
                 if(++copied==1){std::thread audio([&]{pair(int16_t(-level),n+1);});audio.join();}
                 return done;
             },[&]{return epoch.unchanged(token);},bytes);

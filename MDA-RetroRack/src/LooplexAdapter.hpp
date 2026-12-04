@@ -61,6 +61,12 @@ public:
     bool describeSnapshot(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {
         return loop.describeSnapshot(rate,seconds,frames);
     }
+    bool writeSnapshotLE(unsigned rate,unsigned seconds,std::span<uint8_t> dest) const noexcept {
+        return loop.writeSnapshotLE(rate,seconds,dest);
+    }
+    bool writeLiveLE(unsigned rate,unsigned seconds,std::span<uint8_t> dest) const noexcept {
+        return loop.writeLiveLE(rate,seconds,dest);
+    }
     bool copySnapshot(Snapshot& saved) const { return loop.copySnapshot(saved); }
     bool releaseSnapshot() noexcept { return loop.releaseSnapshot(); }
     bool describeLive(unsigned& rate,unsigned& seconds,std::size_t& frames) const noexcept {

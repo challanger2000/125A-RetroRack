@@ -933,6 +933,54 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_pcm_storage_budget.cpp -o budget-san && ./budget-san
     g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_pcm_storage_budget.cpp -o budget-tsan && ./budget-tsan
 
+### MDA-04 — direct project PCM encoding
+
+Frozen and optimistic live captures now emit their stereo words directly
+as little-endian bytes into the private MDR2 staging vector. Both
+record-view and direct paths share descriptor validation, exact size
+measurement, envelope writing and CRC. The old intermediate array of PCM
+copies is no longer allocated during project encoding. Frozen reads
+retain the same sequentially consistent live-before-tag protocol.
+Optimistic reads still require an unchanged whole-rack epoch through the
+last copied byte. Only verified complete output is published. Audio
+render arithmetic and maximum recording duration are unchanged.
+
+Actually executed GCC 14.2.0 Release and ASan/UBSan/float-cast-overflow
+each passed a 76,801,228-byte two-loop envelope (200-second 96 kHz
+synthetic imported stereo recording plus 257 frames at 48 kHz), actual
+DSP overwrite of the first 513 frames, exact independent byte-pattern
+oracle, equality to the PCM-view encoding, frozen/live capture, exact
+budget acceptance, one-byte-short rejection before allocation, and
+injected allocation failure preserving old output. The encoding allocates
+exactly one output vector; 76,801,028 bytes of intermediate PCM are
+eliminated for this fixture. A mutant reading the overwritten live
+instead of frozen words fails (exit 134). This is encoding memory
+reduction, not a measured total process peak or a claim that the final
+JUCE/host copies have been removed.
+
+Release reruns: six existing Looplex regression groups (restart, bridge,
+mailbox, idle capture, cold recall, rate conversion) PASS. Original
+envelope test: 12 round trips, 10,190 rejections, full-duration and
+aggregate signed-limit test PASS. Updated idle-capture test (same
+forced change between copies, now directly into wire bytes) also
+passes TSan: 200 stable, 400 deterministic rejections, 2,000 concurrent
+attempts rejected, final stable capture. The actual plugin and wrapper
+remain unbuilt; no real DAW or Windows memory measurements, no total
+memory bound, no full audit. No CI requested; EMU unchanged.
+
+Exact tested blobs (in path order):
+PcmSnapshot e8f1fb87ee5366d9366275ad89327e85da146b83,
+LooplexSnapshotDSP 411cb84ed56868e9a05289f9105e9233f7196acf,
+LooplexAdapter 17cf52566920c452ae024eeb302f019ac723cd33,
+ProjectPcmRecords e2c6571469186fda5b3cee554a86da31cee063d9,
+ProjectLoopState 5315293b44777590d117e180735d735be863bd07,
+idle test 26f6eb62ba4be48d5ea97a7c58e9438dade72868,
+direct test 4f1eb4eb56dcb9c985b7a5f74f982b737d1818ab.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -fno-fast-math -ffp-contract=off -pthread tests/test_project_direct_wire.cpp -o direct && ./direct
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_direct_wire.cpp -o direct-san && ./direct-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

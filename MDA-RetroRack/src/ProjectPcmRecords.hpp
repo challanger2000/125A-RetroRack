@@ -54,49 +54,81 @@ struct View {
 inline bool validPcm(unsigned rate,unsigned seconds,std::size_t frames) noexcept {
     return rate>=44100&&rate<=96000&&recorded_pcm::valid(rate,seconds,frames);
 }
+struct Descriptor { unsigned bank{},rate{},seconds{}; std::size_t frames{}; };
 // Caller supplies its actual resource budget; host API int bound is mandatory.
 // Fail before allocating or reading sample content when the total exceeds it.
-inline bool measure(Bytes config,std::span<const Record> records,std::size_t budget,std::size_t& total) noexcept {
+inline bool measureDescriptors(Bytes config,std::span<const Descriptor> records,std::size_t budget,std::size_t& total) noexcept {
     budget=std::min(budget,hostLimit);
     std::uint32_t loops=0,seen=0;
     if(!legacyLayout(config,loops)||records.size()>banks)return false;
     auto size=envelopeHeader+config.size()+4;
     if(size>budget)return false;
     for(const auto& record:records){
-        const auto& pcm=record.pcm;
-        if(record.bank>=banks||pcm.samples.size()%2||!validPcm(pcm.rate,pcm.seconds,pcm.samples.size()/2))return false;
+        if(record.bank>=banks||!validPcm(record.rate,record.seconds,record.frames))return false;
         const auto bit=std::uint32_t(1)<<record.bank;
         if((seen&bit)||!(loops&bit))return false;
         seen|=bit;
-        const auto extra=8+recorded_pcm::headerBytes+pcm.samples.size()*2;
+        const auto extra=8+recorded_pcm::headerBytes+record.frames*4;
         if(extra>budget-size)return false;
         size+=extra;
     }
     if(seen!=loops)return false;
     total=size;return true;
 }
-inline bool encode(Bytes config,std::span<const Record> records,std::size_t budget,std::vector<std::uint8_t>& out) {
-    std::size_t size=0;if(!measure(config,records,budget,size))return false;
+inline bool describeRecords(std::span<const Record> records,std::span<Descriptor> dest) noexcept {
+    if(records.size()!=dest.size()||records.size()>banks)return false;
+    for(std::size_t i=0;i<records.size();++i){
+        const auto& pcm=records[i].pcm;
+        if(pcm.samples.size()%2)return false;
+        dest[i]={records[i].bank,pcm.rate,pcm.seconds,pcm.samples.size()/2};
+    }
+    return true;
+}
+inline bool measure(Bytes config,std::span<const Record> records,std::size_t budget,std::size_t& total) noexcept {
+    std::array<Descriptor,banks> storage{};
+    if(records.size()>storage.size())return false;
+    const auto descriptors=std::span(storage).first(records.size());
+    return describeRecords(records,descriptors)&&measureDescriptors(config,descriptors,budget,total);
+}
+// All writes target a private staging vector; only publish a complete,
+// coherent envelope. Fill writes exact little-endian stereo frame bytes.
+template<class Fill,class Consistent>
+bool encodeDescriptors(Bytes config,std::span<const Descriptor> records,std::size_t budget,
+                       Fill fill,Consistent consistent,std::vector<std::uint8_t>& out) {
+    std::size_t size=0;if(!consistent()||!measureDescriptors(config,records,budget,size))return false;
     try {
         std::vector<std::uint8_t> next(size);
         put32(next.data(),magic);put32(next.data()+4,std::uint32_t(config.size()));
         put32(next.data()+8,std::uint32_t(records.size()));
         std::copy(config.begin(),config.end(),next.begin()+envelopeHeader);
         auto offset=envelopeHeader+config.size();
-        for(const auto& record:records){
-            const auto& pcm=record.pcm;const auto bytes=recorded_pcm::headerBytes+pcm.samples.size()*2;
+        for(std::size_t i=0;i<records.size();++i){
+            const auto& record=records[i];const auto bytes=recorded_pcm::headerBytes+record.frames*4;
             auto* p=next.data()+offset;
             put32(p,record.bank);put32(p+4,std::uint32_t(bytes));
-            put32(p+8,pcm.rate);put32(p+12,pcm.seconds);put32(p+16,std::uint32_t(pcm.samples.size()/2));
-            for(std::size_t i=0;i<pcm.samples.size();++i){
-                const auto v=std::bit_cast<std::uint16_t>(pcm.samples[i]);
-                p[20+2*i]=std::uint8_t(v);p[21+2*i]=std::uint8_t(v>>8);
-            }
+            put32(p+8,record.rate);put32(p+12,record.seconds);put32(p+16,std::uint32_t(record.frames));
+            if(!consistent()||!fill(i,std::span(next).subspan(offset+20,record.frames*4)))return false;
             offset+=8+bytes;
         }
+        if(!consistent())return false;
+        // Independent, verified bytes no longer depend on live audio state.
         put32(next.data()+offset,crc32(Bytes(next).first(offset)));
         out.swap(next);return true;
     } catch(const std::bad_alloc&) {return false;}
+}
+inline bool encode(Bytes config,std::span<const Record> records,std::size_t budget,std::vector<std::uint8_t>& out) {
+    std::array<Descriptor,banks> storage{};
+    if(records.size()>storage.size())return false;
+    const auto descriptors=std::span(storage).first(records.size());
+    if(!describeRecords(records,descriptors))return false;
+    return encodeDescriptors(config,descriptors,budget,[&](std::size_t i,std::span<std::uint8_t> dest){
+        const auto& pcm=records[i].pcm;
+        for(std::size_t j=0;j<pcm.samples.size();++j){
+            const auto v=std::bit_cast<std::uint16_t>(pcm.samples[j]);
+            dest[2*j]=std::uint8_t(v);dest[2*j+1]=std::uint8_t(v>>8);
+        }
+        return true;
+    },[]{return true;},out);
 }
 inline bool inspect(Bytes bytes,std::size_t budget,View& out) noexcept {
     if(bytes.size()<4||bytes.size()>std::min(budget,hostLimit))return false;

@@ -24,39 +24,22 @@ struct Shape { unsigned rate{}, seconds{};std::size_t frames{}; };
 template<class Describe,class Copy,class Consistent>
 bool encodeRows(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
                 Describe describe,Copy copy,Consistent consistent,std::vector<std::uint8_t>& out) {
-    std::uint32_t loops=0,seen=0;
-    if(!consistent()||rows.size()>project_pcm::banks||!project_pcm::legacyLayout(config,loops))return false;
-    budget=std::min(budget,project_pcm::hostLimit);
-    auto bytes=project_pcm::envelopeHeader+config.size()+4;
-    if(bytes>budget)return false;
+    if(!consistent()||rows.size()>project_pcm::banks)return false;
     std::array<Shape,project_pcm::banks> shapes{};
+    std::array<project_pcm::Descriptor,project_pcm::banks> descriptors{};
     for(std::size_t i=0;i<rows.size();++i){
         const auto& e=rows[i];auto& shape=shapes[i];
-        if(!e.loop||e.bank>=project_pcm::banks)return false;
-        const auto bit=std::uint32_t(1)<<e.bank;
-        if((seen&bit)||!(loops&bit)||!describe(*e.loop,shape)||!project_pcm::validPcm(shape.rate,shape.seconds,shape.frames))return false;
-        const auto extra=8+recorded_pcm::headerBytes+shape.frames*4;
-        if(extra>budget-bytes)return false;
-        bytes+=extra;seen|=bit;
+        if(!e.loop||!describe(*e.loop,shape))return false;
+        descriptors[i]={e.bank,shape.rate,shape.seconds,shape.frames};
     }
-    if(seen!=loops||!consistent())return false;
-    std::array<LooplexAdapter::Snapshot,project_pcm::banks> snapshots;
-    std::array<project_pcm::Record,project_pcm::banks> records{};
-    for(std::size_t i=0;i<rows.size();++i){
-        const auto& shape=shapes[i];auto& pcm=snapshots[i];
-        if(!consistent()||!copy(*rows[i].loop,shape,pcm)||pcm.rate!=shape.rate||pcm.seconds!=shape.seconds||pcm.samples.size()!=shape.frames*2)return false;
-        records[i]={rows[i].bank,pcm.view()};
-    }
-    if(!consistent())return false;
-    // Once verified, these independent PCM arrays are immutable; the audio
-    // owner may run during encoding and must not invalidate an accepted copy.
-    return project_pcm::encode(config,std::span(records).first(rows.size()),budget,out);
+    return project_pcm::encodeDescriptors(config,std::span(descriptors).first(rows.size()),budget,
+        [&](std::size_t i,std::span<uint8_t> dest){return copy(*rows[i].loop,shapes[i],dest);},consistent,out);
 }
 inline bool encodeLiveIfUnchanged(project_pcm::Bytes config,std::span<const Entry> rows,std::size_t budget,
                                  const AudioEpoch& epoch,uint64_t expected,std::vector<std::uint8_t>& out) {
     return encodeRows(config,rows,budget,
         [](const LooplexAdapter& loop,Shape& s){return loop.describeLive(s.rate,s.seconds,s.frames);},
-        [](const LooplexAdapter& loop,const Shape& s,LooplexAdapter::Snapshot& out){return loop.copyLive(s.rate,s.seconds,s.frames,out);},
+        [](const LooplexAdapter& loop,const Shape& s,std::span<uint8_t> dest){return loop.writeLiveLE(s.rate,s.seconds,dest);},
         [&]{return epoch.unchanged(expected);},out);
 }
 // Callers retain every instance and provide exclusive boundary ownership for
@@ -96,7 +79,7 @@ public:
     bool encode(project_pcm::Bytes config,std::size_t budget,std::vector<std::uint8_t>& out) const {
         return encodeRows(config,std::span(entries).first(count),budget,
             [](const LooplexAdapter& loop,Shape& s){return loop.describeSnapshot(s.rate,s.seconds,s.frames);},
-            [](const LooplexAdapter& loop,const Shape&,LooplexAdapter::Snapshot& out){return loop.copySnapshot(out);},
+            [](const LooplexAdapter& loop,const Shape& s,std::span<uint8_t> dest){return loop.writeSnapshotLE(s.rate,s.seconds,dest);},
             []{return true;},out);
     }
 };

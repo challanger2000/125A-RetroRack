@@ -88,6 +88,14 @@ public:
     }
 private:
     // One serialized control reader. Read live BEFORE tag (both SC).
+    uint32_t frozenWord(std::size_t i,uint64_t generation) const noexcept {
+        const auto current=live[i].load();
+        return tags[i/pageFrames].load()==generation?frozen[i]:current;
+    }
+    static void putWord(uint8_t* dest,uint32_t word) noexcept {
+        for(unsigned j=0;j<4;++j)dest[j]=static_cast<uint8_t>(word>>(8*j));
+    }
+    // One serialized control reader. Read live BEFORE tag (both SC).
     // The converter runs only on the control thread, using pre-sized output.
     template<class T, std::size_t stride, class Convert>
     bool copyFrames(std::vector<T>& out,unsigned* duration,Convert convert) const {
@@ -98,9 +106,7 @@ private:
         try {
             std::vector<T> next(length*stride);
             for(std::size_t i=0;i<length;++i){
-                const auto current=live[i].load();
-                const auto word=tags[i/pageFrames].load()==generation?frozen[i]:current;
-                convert(next.data()+stride*i,word);
+                convert(next.data()+stride*i,frozenWord(i,generation));
             }
             out.swap(next);if(duration)*duration=seconds;return true;
         } catch(const std::bad_alloc&) { return false; }
@@ -115,6 +121,19 @@ public:
             p[0]=std::bit_cast<int16_t>(static_cast<uint16_t>(word));
             p[1]=std::bit_cast<int16_t>(static_cast<uint16_t>(word>>16));
         });
+    }
+    // Destination is private, preallocated state-encoding storage.
+    bool writeFrozenLE(std::span<uint8_t> dest) const noexcept {
+        const auto token=state.load();
+        if((token&phaseMask)!=ready||dest.size()%4||dest.size()/4!=length)return false;
+        for(std::size_t i=0;i<length;++i)putWord(dest.data()+4*i,frozenWord(i,token>>2));
+        return true;
+    }
+    // Caller validates the outer audio epoch before publishing dest.
+    bool writeLiveLE(std::span<uint8_t> dest) const noexcept {
+        if(dest.size()%4||dest.size()/4>capacity)return false;
+        for(std::size_t i=0;i<dest.size()/4;++i)putWord(dest.data()+4*i,live[i].load());
+        return true;
     }
     // Optimistic control copy of atomic live frames. Caller must verify
     // an unchanged whole-rack audio epoch before accepting this data.

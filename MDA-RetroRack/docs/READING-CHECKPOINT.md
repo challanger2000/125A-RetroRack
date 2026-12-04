@@ -65,3 +65,7 @@ Engineering advanced to 025a3f70fa33440f9352cc04ee948159fc2868ef during this con
 ## Continuation 2026-12-04 — aggregate PCM backing storage
 
 Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read in full; prior unchanged reading record retained. Product parent 9922d18f04f0570ec64f2a60dfdc1a8f808435c7 verified. Reopened exact Storage, Loop, adapter, project bridge and current idle regression; local blobs verified before modifying and testing. Scoped actual backing-array allocation accounting and candidate admission only; temporary and overall RAM policy, native host and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — direct project wire encoding
+
+Same Engineering revision 025a3f70fa33440f9352cc04ee948159fc2868ef as earlier full START-HERE reading in this continuation. Product parent 5ebc67541c7e5b3c1f624c1698c87a21d5d782b9 verified. Reopened exact envelope, project bridge, snapshot and Looplex storage paths; local retained sources checked against prior verified blobs. Scoped encoder and adversarial regression only. Native host and full audit NOT VERIFIED.

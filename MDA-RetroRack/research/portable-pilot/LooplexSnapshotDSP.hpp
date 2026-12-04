@@ -69,6 +69,11 @@ public:
     if(!data||!data->describe(frames,seconds))return false;
     rate=sampleRate;return true;
  }
+ bool writeSnapshotLE(unsigned rate,unsigned seconds,std::span<uint8_t> dest) const noexcept {
+    unsigned capturedRate=0,capturedSeconds=0;std::size_t frames=0;
+    return describeSnapshot(capturedRate,capturedSeconds,frames)&&rate==capturedRate&&seconds==capturedSeconds
+        &&dest.size()%4==0&&dest.size()/4==frames&&data->writeFrozenLE(dest);
+ }
  bool copySnapshot(Snapshot& out) const {
     if(!data)return false;
     Snapshot next{sampleRate,0,{}};
@@ -81,6 +86,10 @@ public:
     if(!data)return false;
     const auto shape=liveShape.load();
     rate=sampleRate;seconds=unsigned(shape>>32);frames=uint32_t(shape);return true;
+ }
+ bool writeLiveLE(unsigned rate,unsigned seconds,std::span<uint8_t> dest) const noexcept {
+    return data&&rate==sampleRate&&seconds>=10&&seconds<=200&&dest.size()%4==0
+        &&dest.size()/4<=std::size_t(rate)*seconds&&data->writeLiveLE(dest);
  }
  bool copyLive(unsigned rate,unsigned seconds,std::size_t frames,Snapshot& out) const {
     if(!data||rate!=sampleRate||seconds<10||seconds>200||frames>std::size_t(rate)*seconds)return false;
