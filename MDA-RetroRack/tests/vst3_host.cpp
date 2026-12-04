@@ -8,6 +8,8 @@
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/gui/iplugview.h"
 #include <dlfcn.h>
+#include <X11/Xlib.h>
+#undef Status
 #include <array>
 #include <bit>
 #include <bitset>
@@ -268,9 +270,113 @@ void expect(const std::array<float,256>& pcm,float gain) {
         require(std::abs(pcm[2*i]-.25f*gain)<2.e-6f&&std::abs(pcm[2*i+1]+.5f*gain)<2.e-6f,
                 "complete stereo PCM mismatch");
 }
+unsigned childCount(Display* display,Window parent) {
+    Window root{}, actualParent{}, *children=nullptr;
+    unsigned count{};
+    require(XQueryTree(display,parent,&root,&actualParent,&children,&count)!=0,"editor child count");
+    if(children)XFree(children);
+    return count;
+}
+
+void editorTest(const char* module) {
+    auto* display=XOpenDisplay(nullptr);
+    require(display,"X11 host requires a display");
+    for(const char* name:{"WM_PROTOCOLS","WM_TAKE_FOCUS","WM_DELETE_WINDOW","WM_CHANGE_STATE","WM_STATE",
+                         "_NET_WM_PING","_NET_WM_WINDOW_TYPE","_NET_WM_STATE","_NET_WM_STATE_HIDDEN",
+                         "_NET_WM_STATE_MAXIMIZED_HORZ","_NET_WM_STATE_MAXIMIZED_VERT","_NET_FRAME_EXTENTS",
+                         "_NET_WORKAREA","_MOTIF_WM_HINTS","_WIN_HINTS","KWM_WIN_DECORATION",
+                         "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE","_NET_WM_ALLOWED_ACTIONS",
+                         "_NET_WM_WINDOW_TYPE_NORMAL","_NET_WM_WINDOW_TYPE_COMBO"})
+        XInternAtom(display,name,False);
+    const auto parent=XCreateSimpleWindow(display,DefaultRootWindow(display),10,10,1200,800,0,0,0);
+    XMapWindow(display,parent);
+    XSync(display,False);
+    Host h(module);
+    require(h.recall(project(.75f,.5f)),"editor host initial state");
+    h.start();
+    std::atomic<bool> audioGood=true;
+    std::atomic<unsigned> calls=0;
+    std::jthread audio([&](std::stop_token stop) {
+        try {
+            while(!stop.stop_requested()) {
+                expect(h.run(),std::sqrt(10.f));
+                ++calls;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        } catch(...) { audioGood=false; }
+    });
+    for(int i=0;i<20;++i) {
+        auto* view=h.controller->createView(ViewType::kEditor);
+        require(view,"construct editor");
+        ViewRect before{};
+        require(view->getSize(&before)==kResultOk&&before.getWidth()>0,"editor size");
+        require(view->attached(reinterpret_cast<void*>(parent),kPlatformTypeX11EmbedWindowID)==kResultOk,"editor attach");
+        XSync(display,False);
+        require(childCount(display,parent)==1,"one embedded child");
+        const auto w=i%2==0?1012:920;
+        ViewRect resized{0,0,w,w*600/920};
+        require(view->onSize(&resized)==kResultOk,"editor onSize");
+        ViewRect after{};
+        require(view->getSize(&after)==kResultOk&&after.getWidth()==w,"resized width");
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
+        require(view->removed()==kResultOk,"editor remove");
+        view->release();
+        XSync(display,False);
+        require(childCount(display,parent)==0,"parent child must be removed");
+    }
+    audio.request_stop();
+    audio.join();
+    require(audioGood&&calls>20,"audio alongside editor");
+    require(h.state().data==project(.75f,.5f).data,"A/B resize returns initial width and intact project");
+    h.close();
+    XDestroyWindow(display,parent);
+    XCloseDisplay(display);
+    std::printf("20 X11 lifecycle and resize cycles alongside %u full stereo callbacks\n",calls.load());
+}
+
+
 int main(int argc,char** argv) {
     try {
-        require(argc==2,"pass shared VST3 module path");
+        require(argc==2||argc==3,"pass shared VST3 module path");
+        if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="offsets"){
+            Host target(argv[1]);
+            require(target.recall(project(.5f,.5f)),"initial timing state");
+            target.start();
+            expect(target.run(),1.f);
+            Queue q;q.id=target.lane;q.points={{58,.5},{59,.75}};
+            Changes change;change.queues.push_back(&q);
+            const auto rendered=target.run(&change);
+            std::printf("step offset 59: first=%g pre=%g at=%g last=%g\n",
+                        rendered[0],rendered[116],rendered[118],rendered[254]);
+            target.close();
+            return rendered[116]==.25f&&std::abs(rendered[118]-.25f*std::sqrt(10.f))<1e-6f?0:1;
+        }
+        if(argc==3&&std::string_view(argv[2])=="lock"){
+            Host target(argv[1]);
+            require(target.recall(project(.5f,.5f)),"initial trace state");
+            target.start();
+            const auto begin=reinterpret_cast<void(*)()>(dlsym(RTLD_DEFAULT,"rr_audit_lock_begin"));
+            const auto end=reinterpret_cast<void(*)()>(dlsym(RTLD_DEFAULT,"rr_audit_lock_end"));
+            require(begin&&end,"preloaded trace");
+            expect(target.run(),1.f);
+            begin();
+            const auto rendered=target.run();
+            end();
+            expect(rendered,1.f);
+            target.close();
+            return 0;
+        }
+        if(argc==3&&std::string_view(argv[2])=="reject"){
+            Host target(argv[1]);
+            auto invalid=project(.75f,.5f);
+            invalid.data.back()^=1;
+            invalid.maxRead=8192;
+            const auto code=target.component->setState(&invalid);
+            std::printf("return from setState(CRC failure)=%d\n",code);
+            target.close();
+            return code==kResultFalse?0:1;
+        }
         Host a(argv[1]);
         auto dry=project(.5f,.5f);
         require(a.recall(dry),"7-byte fragmented project restore");

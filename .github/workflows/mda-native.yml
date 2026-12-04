@@ -39,6 +39,8 @@ jobs:
           ctest --test-dir core -C Release --output-on-failure --timeout 120 --no-tests=error
           exit $LASTEXITCODE
       - name: Compile the actual VST3
+        id: compile
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
@@ -47,6 +49,7 @@ jobs:
           exit $LASTEXITCODE
       - name: Seal the build for local verification
         id: seal
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         shell: pwsh
         run: |
           $prefix = 'MDA-QA-Recipient: '
@@ -56,8 +59,8 @@ jobs:
           $cert = [Convert]::FromBase64String($line[0].Substring($prefix.Length).Trim())
           [IO.File]::WriteAllBytes("$pwd/recipient.der", $cert)
           $bundle = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3'
-          $module = Get-Item -LiteralPath "$bundle/Contents/x86_64-win/125A MDA RetroRack.vst3"
-          if (-not (Test-Path -LiteralPath "$bundle/Contents/Resources/moduleinfo.json")) { throw 'VST3 manifest missing' }
+          $module = Get-Item -LiteralPath "$($bundle.FullName)/Contents/x86_64-win/125A MDA RetroRack.vst3"
+          if (-not (Test-Path -LiteralPath "$($bundle.FullName)/Contents/Resources/moduleinfo.json")) { throw 'VST3 manifest missing' }
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           New-Item -ItemType Directory -Path stage | Out-Null
           Copy-Item -LiteralPath $bundle.FullName -Destination stage -Recurse
@@ -70,7 +73,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           'sealed=true' >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
-        if: steps.seal.outputs.sealed == 'true'
+        if: ${{ !cancelled() && steps.seal.outputs.sealed == 'true' }}
         with:
           name: mda-windows-development-sealed
           path: build.cms
