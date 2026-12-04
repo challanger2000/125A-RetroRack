@@ -117,3 +117,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — host automation group snapshot
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent b8ce0c8cfd1daafa4184bf1f61b8e3866efdd897 verified. Actual Windows run 47384173357 job 145219971616 logs inspected. Reopened self-audit MDA-01/02, Processor parameters/save/recorded mailbox, pinned JUCE processParameterChanges/process/processAudio, existing AutomationCurve and native host. Local exact new guard and test built with Release/ASan/UBSan/TSan, detecting negative. Native integration NOT RUN; no full audit assertion.
+
+## Continuation 2026-12-04 — multi-parameter timeline
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent dc352afa46a2e81ed45ab915721745cd495554ee verified. Reopened actual Processor render and AutomationCurve, pinned JUCE SDK ivstparameterchanges.h (linear curve, implicit point -1, jumps), prior test_automation_curve.cpp and current wrapper from preceding continuation. Original curve/test local Git blob identities checked, new planner and tests compiled GCC/Clang/sanitizers, prior curve regression and distinguishing negative executed. Portable candidate only; native integration, epoch binding, realtime and full audit NOT VERIFIED.

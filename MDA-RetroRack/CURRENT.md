@@ -1527,6 +1527,51 @@ and native host execution NOT RUN. No new CI launched; consolidate with
 next automation corrections. MDA-01/02 and other open release gates
 remain, no full audit assertion.
 
+### MDA-01 — bounded multi-parameter automation timeline candidate
+
+Reopened pinned VST3 SDK ivstparameterchanges.h: continuous queues
+describe piecewise-linear curves, implicit previous point at offset -1,
+jumps expressed with consecutive old/new points. Reuse AutomationCurve
+rather than invent a new automation interpolation law. Added block
+planner with 450 fixed lane slots, immutable borrowed host queue
+readers and same-offset staged update batches. All queue metadata
+and points validated before allowing the first batch. Redundant
+constant points do not split the original render block. Discrete
+boolean-style controls use explicit step mode, a candidate policy
+requiring actual host/parameter qualification. Empty audio or zero
+frame flush has one virtual sample for applying parameters.
+
+Local GCC 14.2 strict-FP Release, Clang Release and GCC ASan/UBSan/
+float-cast-overflow all actually executed: 7 timeline scenes (1/2/63/
+128/257/512/8192 frames), 9155 modeled stereo gain frames against
+independent affine oracle, 263168 exact dyadic partition checks
+across block lengths 1..257, 57600 dense updates (450 lanes x128),
+450-lane flush, original offset-59 jump, constant plateau and
+interleaved step, 10 malformed group rejections. Negative ignoring
+the next boundary fails at line 48 (exit 134). Prior exact pinned
+test_automation_curve.cpp (blob eaaec2681e31da59e85774b22cb8253089d9b9cf)
+rerun Release: 761234 sample checks across 771 partitions PASS.
+Fixed Block<450> storage is 43288 bytes on local GCC/Clang x64,
+no heap matrix in planner; no measured full plugin RT cost.
+Exact locally tested blobs:
+AutomationCurve a9c445c5ff576ad503b7b546c3d40363d59b1ae1,
+AutomationBlock 052a2e5f4662266be4ca582b5f5af5129d667ffc,
+test_automation_block 2334d89e8e6338afcedcca45dccf55fcf9deffe4.
+
+This is SOURCE CANDIDATE/portable planner evidence only. Stereo
+gain checks model the transfer law, do not instantiate RackKernel.
+Borrowed queue data must remain immutable for the process call;
+a later failed host point read aborts planning, no rollback of
+previously rendered segments. Integration must pin one graph epoch
+before host callbacks, bracket the whole group and callback, apply
+each batch before its segment, and adopt/service project capture
+only at actual host block boundaries. Must characterize original
+block-sensitive DSP and realtime cost, especially dense automation,
+rather than treating sample-sized DSP calls as automatically safe.
+Current production wrapper still uses stock JUCE last-point path;
+MDA-01 not fixed at public VST3 boundary. MDA-02 native verification
+also open. No new CI launched, no EMU changes, full audit open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
