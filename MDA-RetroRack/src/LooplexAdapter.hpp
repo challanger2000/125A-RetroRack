@@ -38,6 +38,9 @@ public:
     }
 
     void finishRecall() noexcept { reset(); }
+    // Same-rate host reactivation, exclusively owned by the lifecycle caller.
+    // Unlike Reset or a new project, this does not erase the recording.
+    void restartPlayback() noexcept { loop.restartPlayback(); good = true; }
     void setParameter(int index, float value) noexcept {
         const auto i = static_cast<std::size_t>(index);
         const auto past = parameters[i];

@@ -670,6 +670,47 @@ limit is not a total RAM bound; allocation peaks, graph ownership,
 snapshot handoff, sample-rate changes, aggregate admission, real-time
 and actual host recall remain open. No new CI, no EMU changes.
 
+### MDA-04 — same-rate activation must preserve Looplex audio
+
+Processor::rebuildState previously constructed a new empty Looplex on
+every prepareToPlay, even with no sample-rate change. The source candidate
+now retains the existing shared Looplex instance at the same rate and
+restarts its playback after all other replacement allocations succeed.
+The lifecycle caller must have exclusive audio ownership. Restart
+preserves the PCM and logical capacity, stops recording, resets the cursor
+to frame zero and clears transient dither/wheel state, as in recorded
+PCM recall. A previously high Record parameter is not a new record edge.
+This is the chosen candidate lifecycle policy, pending actual host tests.
+Other effect rebuild behavior is unchanged. No new serialized format is
+enabled here; sample-rate-change migration remains unresolved.
+
+Actually executed GCC 14.2.0 Release (C++20 O2 strict FP) and ASan/UBSan/
+float-cast-overflow, each nine adapter restart scenes and 162 exact
+playback blocks at 44.1/48/96 kHz and 1/63/512 frames. Nonconstant stereo
+recordings verify the cursor restart and channel identity; recording
+with unchanged high Record value does not overwrite PCM, a real off/on
+edge does. Empty loop, retained snapshot, explicit Reset and fresh
+project controls pass. Replacing restart with the old destructive Reset
+fails (exit 134). Prior two-instance project bridge regression rerun in
+Release: three scenarios PASS. Exact local base hashes checked; tested
+new blobs 7ded817650c40a8cfda0bfd4d8119562e4ecb6d1,
+1630db33c98f5bff519b88368b6b07e52baf698a,
+b4999fe1fb15a34055a4d15d59ae0f85e25fa3c5.
+
+A new public host test mode looplex-lifecycle records distinct stereo
+PCM, deactivates/reactivates at the same rate and checks playback, then
+recalls a fresh project to verify the old loop does not leak. Host
+regression and Processor/RackKernel integration NOT RUN: full source
+and JUCE checkout unavailable locally, direct GitHub DNS fails.
+The local adapter regression does not prove the host dispatch path.
+No new CI requested; EMU unchanged. MDA-04 remains open; NO-GO unchanged.
+Disk/project persistence, rate-change policy, aggregate memory admission,
+coherent parameter/PCM ownership and deadlines remain open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_looplex_restart.cpp -o restart && ./restart
+    g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_looplex_restart.cpp -o restart-san && ./restart-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

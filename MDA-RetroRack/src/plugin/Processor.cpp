@@ -177,6 +177,9 @@ void Processor::rebuildState(float rate) {
     auto replacement=std::make_unique<Graph>(*displayed);
     for(std::size_t i=0;i<replacement->count;++i) {
         const auto& row=displayed->nodes[i]->info;
+        // The VST3 lifecycle owns audio exclusively here. Recorded content
+        // belongs to the project, not to an activation cycle.
+        if(rate==sampleRate&&row.type==Fx::Looplex)continue;
         auto instance=std::make_shared<Instance>(row.type,row.bank,rate);
         for(unsigned k=0;k<instance->dsp.count();++k) {
             const auto v=parameters[parameterIndex(row.bank,k)]->getValue();
@@ -185,6 +188,13 @@ void Processor::rebuildState(float rate) {
         instance->dsp.finishRecall();
         replacement->nodes[i]=std::move(instance);
     }
+    // Do not touch the retained instances until all new allocations succeed.
+    if(rate==sampleRate)
+        for(std::size_t i=0;i<replacement->count;++i)
+            if(auto* loop=replacement->nodes[i]->dsp.looplex()){
+                loop->restartPlayback();
+                replacement->nodes[i]->fault.store(false,std::memory_order_relaxed);
+            }
     sampleRate=rate;
     publish(std::move(replacement));
 }

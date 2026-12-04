@@ -45,3 +45,7 @@ Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d; START-HERE read in full. C
 ## Continuation 2026-12-04 — project-stream transport
 
 Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Parent 663ed6ed49f07b46c08db2f8ab1681dd3e014131 verified. Reopened exact Processor.hpp, PatchVst3.cmake, CMake, public host stream regression and pinned JUCE IBStream declaration. Scoped transport implementation and local tests, not full audit or native wrapper proof.
+
+## Continuation 2026-12-04 — same-rate Looplex activation
+
+Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Parent 5ed178cc81941c5387fd9260b541a9c05e0a26cf verified. Reopened exact Processor lifecycle/state, RackKernel Looplex branch, adapter and public host harness. Local snapshot/adapter/bridge headers matched pinned blobs. Scoped adapter restart regression; native host and wrapper NOT RUN, no full audit assertion.

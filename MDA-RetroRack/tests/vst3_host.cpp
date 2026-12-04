@@ -206,10 +206,10 @@ struct Host {
     bool recall(Stream s) {
         return component->setState(&s)==kResultOk;
     }
-    std::array<float,256> run(IParameterChanges* edits=nullptr) {
+    std::array<float,256> run(IParameterChanges* edits=nullptr,float left=.25f,float right=-.5f) {
         std::array<float,256> out{};
         std::array<float,128> l{},r{},a{},b{};
-        l.fill(.25f);r.fill(-.5f);
+        l.fill(left);r.fill(right);
         float* inputs[]={l.data(),r.data()};
         float* outputs[]={a.data(),b.data()};
         AudioBusBuffers from{},to{};
@@ -339,6 +339,37 @@ int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="looplex-lifecycle"){
+            Host target(argv[1]);
+            Stream loop;
+            encode32(loop,magic);encode32(loop,920);
+            encodeFloat(loop,1.f);encodeFloat(loop,0.f);
+            encode32(loop,1);encode32(loop,1);
+            loop.data.push_back(32);loop.data.push_back(0);
+            for(unsigned k=0;k<14;++k)
+                encodeFloat(loop,k==3||k==5||k==6?1.f:k==4?.5f:0.f);
+            encode32(loop,crc32(loop.data));
+            require(target.recall(loop),"initial Looplex project");
+            target.start();
+            Queue q;q.id=target.lane;q.points={{0,1.}};
+            Changes record;record.queues.push_back(&q);
+            const auto monitored=target.run(&record,.125f,-.25f);
+            for(unsigned i=0;i<128;++i)
+                require(monitored[2*i]==.125f&&monitored[2*i+1]==-.25f,"record monitor");
+            require(target.audio->setProcessing(false)==kResultOk&&target.component->setActive(false)==kResultOk,"deactivate recorded loop");
+            target.active=false;
+            target.start();
+            const auto first=target.run(nullptr,0.f,0.f);
+            for(unsigned i=0;i<128;++i)
+                require(std::abs(first[2*i]-.125f)<.0001f&&std::abs(first[2*i+1]+.25f)<.0001f,"same-rate activation lost recorded loop");
+            require(target.run(nullptr,0.f,0.f)==first,"record control retriggered after reactivation");
+            require(target.recall(loop),"explicit fresh project");
+            const auto cleared=target.run(nullptr,0.f,0.f);
+            require(cleared==std::array<float,256>{},"new project must not retain old audio");
+            target.close();
+            std::puts("Public same-rate Looplex deactivate/reactivate and new-project controls PASS");
+            return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="rates"){
             // Public ABI: unsupported rates must fail before replacing a valid setup.
             // Verify valid wet PCM, not merely acceptance of setupProcessing.

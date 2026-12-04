@@ -73,8 +73,12 @@ public:
     const auto capacity=size_t(sampleRate)*saved.seconds*2;
     if(capacity>allocatedFrames*2||saved.samples.size()>capacity||saved.samples.size()%2)return false;
     for(size_t i=0;i<saved.samples.size()/2;++i)data->write(i,pack(saved.samples[2*i],saved.samples[2*i+1]));
-    limit=capacity;len=saved.samples.size();pos=0;status=len?2:0;
-    recording=false;rng=1;wheel=1.f;dither=0.f;return true;
+    limit=capacity;len=saved.samples.size();restartPlayback();return true;
+ }
+ // Quiescent audio owner only. Keep recorded PCM and capacity, reset
+ // transport to the beginning and do not replay a Record parameter edge.
+ void restartPlayback() noexcept {
+    pos=0;status=len?2:0;recording=false;rng=1;wheel=1.f;dither=0.f;
  }
  size_t length()const{return len/2;} size_t position()const{return pos/2;} bool isRecording()const{return recording;}
  bool render(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b,std::span<const Event> events={}){
