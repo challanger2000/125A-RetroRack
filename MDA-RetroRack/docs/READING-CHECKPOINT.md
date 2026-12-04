@@ -125,3 +125,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — sample-local automation integration
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 611d527d272a6e2b252c4d7e053ee6126b1c33c7 verified. Reopened actual Processor/Parameter/Graph lifecycle, wrapper, HostParameterGroup, planner, public host, pinned JUCE processParameterChanges/processAudio and parameter ID lookup/notification helper. Shared execute helper and portable test built locally in Release and ASan/UBSan, generation negative detected. Actual Processor and wrapper/native tests not locally built. Full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — stage-specific automation projection
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 7d42c5c959727431bb6e8924f3168fb6fcad6d7e verified. Reopened actual RackKernel and original Batch7DSP Leslie, previous AutomationBlock/Curve/Render. Local exact planner blobs and Leslie excerpt length/CRC verified. Actual GCC Release and ASan/UBSan diagnostic/projection tests, three existing regressions and mutation test run. Full RackKernel matrix and native stage integration NOT VERIFIED; no full audit assertion.

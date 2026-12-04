@@ -19,12 +19,12 @@ struct Update { unsigned lane{}; float value{}; };
 struct Batch { std::span<const Update> updates; int end{}; };
 template<std::size_t Lanes> class Block {
     struct Lane {
-        std::optional<Curve<QueueReader>> curve;
+        std::optional<Curve<QueueReader>> curve, origin;
         unsigned id{};
-        float previous{};
+        float previous{}, initial{};
     };
     std::array<Lane,Lanes> lanes{};
-    std::bitset<Lanes> seen;
+    std::bitset<Lanes> seen, selected;
     std::array<Update,Lanes> updates{};
     std::size_t used{};
     int frames{}, next{};
@@ -32,7 +32,7 @@ template<std::size_t Lanes> class Block {
     bool fail() noexcept {building=ready=false;return false;}
 public:
     bool begin(int n) noexcept {
-        used=0;seen.reset();frames=n;next=0;ready=false;
+        used=0;seen.reset();selected.set();frames=n;next=0;ready=false;
         building=n>=0;return building;
     }
     // Validate all queues before allowing any parameter write or audio render.
@@ -43,11 +43,24 @@ public:
         if(points==0)return true;
         auto& lane=lanes[used];lane.curve.emplace(reader);
         if(!lane.curve->prepare(frames,points,previous,discrete))return fail();
-        lane.id=id;lane.previous=static_cast<float>(previous);++used;return true;
+        lane.origin=lane.curve;lane.id=id;lane.initial=lane.previous=static_cast<float>(previous);++used;return true;
     }
     bool seal() noexcept {
         if(!building)return fail();
         building=false;ready=true;return true;
+    }
+    // A stage gets only its relevant lanes. Replay the validated origin
+    // without copying a point matrix or consulting unrelated queues.
+    // Selection may be changed between complete stage renders; the caller
+    // owns the common host-block epoch and commits final values separately.
+    bool select(const std::bitset<Lanes>& mask) noexcept {
+        if(!ready)return fail();
+        selected=mask;next=0;
+        for(std::size_t i=0;i<used;++i){
+            auto& lane=lanes[i];
+            if(selected.test(lane.id)){lane.curve=lane.origin;lane.previous=lane.initial;}
+        }
+        return true;
     }
     // All values at this offset are staged before exposing the batch. The
     // caller must apply them as a group, then render [at,end). A flush has
@@ -58,7 +71,8 @@ public:
         int boundary=end;
         std::size_t count=0;
         for(std::size_t i=0;i<used;++i){
-            auto& lane=lanes[i];double value=0;int following=0;
+            auto& lane=lanes[i];if(!selected.test(lane.id))continue;
+            double value=0;int following=0;
             if(!lane.curve->valueAt(at,value)||!normalized(value)||!lane.curve->nextBoundary(following))return fail();
             const float v=static_cast<float>(value);
             if(v!=lane.previous){updates[count++]={lane.id,v};lane.previous=v;}

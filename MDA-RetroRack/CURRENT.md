@@ -1620,6 +1620,58 @@ This is a candidate, no release authorization. No EMU changes.
 One consolidated public Windows check initiated for accumulated
 automation changes; native results NOT RUN until actual execution.
 
+### MDA-01 — confirmed original DSP partition sensitivity
+
+The whole-rack segmentation in parent 7d42c5c is not sufficient for
+fidelity. Actual pinned Batch7DSP Leslie restarts its local rotation
+interpolation counter k=0 per render call, advances speed/phase at
+each initial call and recomputes trigonometric state. Changing only
+the call partition while holding every Leslie parameter fixed changes
+the sound. Independent deterministic one-second asymmetric stereo
+stimulus, 512-frame reference and 128/32/1-frame candidate partitions:
+at 44100 Hz peak difference .381997522/.446676075/.496507861 FS;
+48000 Hz .364845283/.427434984/.478659689; 96000 Hz
+.24935782/.318521038/.323366508. RMS errors for single-frame segments
+.1074004/.103633957/.0720733362 FS vs reference RMS
+.134399702/.131487772/.106131982. Identical 512/512 controls exact
+at all rates. Actual original Leslie excerpt length 3673, CRC32
+c205d697 verified against pinned Batch7DSP blob
+a796c6672a7f6fb167e2555109a26f25f4d6e499. Not a full local RackKernel
+checkout and not yet a full VST3 reproduction; production source
+shows all nodes currently render each global automation segment.
+
+Candidate adds lane projection to existing AutomationBlock. Retain
+prepared cursor origins, select only relevant lane IDs for a stage,
+rewind selected cursors without a points matrix or re-reading unrelated
+queues. Default all-lane behavior unchanged. Local GCC Release and
+ASan/UBSan/float-cast-overflow actually passed 369 whole unchanged
+Leslie blocks / 188100 exact stereo frames with unrelated ramp,
+two independent ramp projections and shared global bypass step.
+The original Leslie algorithm is unchanged. Removing the selection
+test in advance fails (exit 134, line 39). Prior block, curve and
+execute regressions rerun Release PASS: 263168 partition checks,
+57600 dense updates, 761234 curve samples, 960 modeled timeline
+frames, three epoch revocations. Planner storage grows 43288 to
+82952 bytes on local x64, per processor, no heap points matrix.
+Exact locally tested blobs AutomationBlock
+7c29f12dba67e0cbaefb3a849ad1b7812b7e16a3, PartitionProbe
+3c60f98e3cdd36d6ceea43a1dd201ae570a4fe78,
+test_automation_projection 38323dc67d09a1358ae63447dc24434e0d8e1b06.
+
+Next integrate stage-wise scheduling into Processor; each stage
+sees its own parameter lanes and global host bypass, master mix
+applied against original input with correct smoothing, unchanged
+DSP must retain original host partitions. Preserve global capture
+boundary and final coherent commit. This does not yet fix intrinsic
+block dependence of an automated Leslie itself. Added separate
+probe_partition.cpp for the full 35-effect/three-rate/four-partition
+420-row diagnostic; that source has not compiled or run in the
+local excerpt environment. No claim that all 35 are qualified.
+No new CI started while parent run 47399237955 is active; current
+job 145272871828 completed portable regression step successfully
+and actual VST3 compile was in progress at inspection. No EMU
+changes. NO-GO, full audit and native timing remain open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
