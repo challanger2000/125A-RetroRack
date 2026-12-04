@@ -430,6 +430,36 @@ scoped; no comprehensive sonic or native DAW certification. MDA-04 remains
 open. Separate research candidate does not change the production plugin.
 No CI requested.
 
+### MDA-04 — additional duration-change regression
+
+During this continuation the branch advanced to ef70f6c3a8c39f550a9961e635f7cbdd0effa269
+with a similar snapshot DSP candidate. Rather than add a duplicate implementation,
+the new regression was adapted to that exact current candidate and rerun.
+All three local header blobs matched the repository: original Loop
+a9be8d7362fc0add0c6b941b51d9f58f6f153ec0, LooplexSnapshotDSP
+ddb4188e0af62b96c45d1f0734a0789944d8cdf7, PcmSnapshot
+7d9539a64759fecfe31c93396dbcb4b33c399914. New test blob
+6efe9942074423dd1ad0b686cc139396a3b3f216.
+
+Actual local GCC 14.2.0 Release (C++20 O2 strict FP) and ASan/UBSan/
+float-cast-overflow executables each passed 2,340 additional bit-exact
+stereo blocks, 19 exact PCM snapshots, 44.1/48/96 kHz and 1/63/512 frames,
+and a separate 80,001-frame render at 8 kHz crossing the full ring.
+The distinguishing test captures an 11-second logical capacity, clears
+to 10 seconds, forces overwrite before copy, then continues on a separate
+audio thread. Saved PCM and capacity remain those of the original capture,
+while a new snapshot reflects the new capacity and PCM. Restore playback
+matches the unchanged research Loop. Returning a constant 10-second
+snapshot duration instead of the captured metadata aborts (exit 134).
+Thread overlap is not instrumented. TSan and complete suite not rerun
+in this continuation. No original-plugin binary comparison or VST3
+integration claim. No new production DSP code, no CI requested.
+MDA-04 remains open; NO-GO unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_snapshot_loop.cpp -o snapshot-loop && ./snapshot-loop
+    g++ -std=c++20 -O1 -g -fno-fast-math -ffp-contract=off -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_snapshot_loop.cpp -o snapshot-loop-san && ./snapshot-loop-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
