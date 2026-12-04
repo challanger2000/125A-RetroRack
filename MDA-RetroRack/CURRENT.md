@@ -1816,6 +1816,59 @@ cb5bcbf7ca9a7ec4db4202d5ad1e324185bf5306 matched. The test
 uses modeled atomic words, not actual JUCE Parameter instances.
 No new Windows CI launched. EMU unchanged; NO-GO, full audit open.
 
+### MDA-02 — single-publication parameter bank experiment
+
+A replacement for the existing per-lane CAS path was implemented and
+actually tested locally, without replacing the production Parameter
+objects yet. Eight fixed slots store immutable 450-value snapshots
+plus project epoch. A writer pins the current snapshot, claims an
+unused slot, stages the complete new bank, and publishes with one
+CAS on a non-reused revision/slot token. Independent setters and
+complete host groups share the same mechanism, rebasing on a newer
+snapshot on bounded retry. Recall changes epoch atomically with
+the complete bank. Old-generation commits are rejected. Readers
+pin and validate the full publication token before copying. Slot
+reclamation uses atomic reference counts. No locks, dynamic allocation
+or external callbacks in bank operations. Fixed x64 local storage
+14472 bytes. Conflicts publish nothing, including exhausted retries.
+
+Actual GCC Release, ASan/UBSan and TSan each ran 20000 saturated host
+groups (449 lanes), 20000 independent GUI writes to lane 449,
+20000 snapshot attempts, and 200 concurrent project recalls with
+400 explicit stale-write checks. Every snapshot accepted and coherent;
+all GUI attempts accepted in these runs, latest accepted host and GUI
+values retained. Host accepted counts 18936, 19846 and 18944,
+respectively; remainder explicit conflicts, not partial commits.
+Malformed and zero-retry inputs preserve previous state. Replacing
+single-group publication by individual lane commits fails the
+concurrent snapshot oracle (line 38, exit 134).
+
+Additional local diagnostic: 1000 groups at nominal 1 ms intervals
+and independent setter at about 120 Hz, four configurations
+(2/449 active lanes, 8/32 attempts). All 4000 host operations and
+481 GUI operations accepted. Measured local group p99/max us:
+8 attempts 2 lanes 1.262/183.926, 449 lanes 15.513/131.086;
+32 attempts 2 lanes 1.212/48.062, 449 lanes 1.743/75.353.
+These are wall-clock measurements of the bank alone, not full
+plugin realtime qualification. No guarantee of bounded scheduling
+or zero conflict under arbitrary competing writers.
+
+Exact local source blobs ParameterBank
+7fd8966d5d9b0d5d980841fda1e5398503ab8273, regression
+e9ba8362c6d3cb6df159357a11f2940e39251f6d, diagnostic
+ea3eeb0490431d618ecc2e1a726adae86ef303c8. Reproduce in MDA-RetroRack:
+    g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -pthread tests/test_parameter_bank.cpp -o bank && ./bank
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie tests/test_parameter_bank.cpp -o bank-san && ./bank-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_parameter_bank.cpp -o bank-tsan && ./bank-tsan
+    g++ -std=c++20 -O2 -DNDEBUG -pthread tests/probe_parameter_bank.cpp -o bank-probe && ./bank-probe
+
+Do not claim production fix: JUCE's void setValue and float getValue
+interfaces must have explicit contention semantics; same-epoch graph
+add/remove, coherent audio entry snapshot, joint graph/parameter recall,
+notifications and group commit failure after audio rendering require
+integration and tests. Current parameter path remains unchanged.
+No CI triggered, EMU unchanged, NO-GO/full audit open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

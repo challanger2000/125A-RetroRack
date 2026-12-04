@@ -141,3 +141,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — independent parameter write activity
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent 50e699972ce773dde38710fa4b5d1717ff8cc08e verified. Windows c17cea0 raw log inspected in preceding continuation. Reopened actual Processor/Parameter seed and setTagged, save capture, header, HostParameterGroup, and JUCE controller notification path. New nonexclusive marker and combined snapshot test run locally Release/ASan/UBSan/TSan with distinguishing negative; native integration and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — atomic immutable parameter bank experiment
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent b255897dcaab428948856482d01babe92becb8ed verified; reopened actual HostBlock entry/Parameter storage context and current reading ledger. Implemented independent fixed-slot CAS bank and executed Release, ASan/UBSan, TSan, partial-publication negative and paced wall-clock probe. Prototype not used by current Processor. Native integration, contention policy and full audit NOT VERIFIED.
