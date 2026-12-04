@@ -339,6 +339,31 @@ int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="rates"){
+            // Public ABI: unsupported rates must fail before replacing a valid setup.
+            // Verify valid wet PCM, not merely acceptance of setupProcessing.
+            for(const auto rate:{44100.,48000.,96000.}){
+                Host target(argv[1]);
+                require(target.recall(project(.75f,.5f)),"rate fixture initial state");
+                ProcessSetup setup{kRealtime,kSample32,512,rate};
+                require(target.audio->setupProcessing(setup)==kResultOk,"supported rate rejected");
+                for(const auto bad:{0.,32000.,192000.,std::nextafter(44100.,0.),
+                                     std::nextafter(96000.,std::numeric_limits<double>::infinity()),
+                                     std::numeric_limits<double>::quiet_NaN(),
+                                     std::numeric_limits<double>::infinity(),
+                                     -std::numeric_limits<double>::infinity()}){
+                    auto invalid=setup;invalid.sampleRate=bad;
+                    require(target.audio->setupProcessing(invalid)!=kResultOk,"unsupported rate accepted");
+                }
+                require(target.component->setActive(true)==kResultOk&&target.audio->setProcessing(true)==kResultOk,"activate prior valid setup");
+                target.active=true;
+                expect(target.run(),std::sqrt(10.f));
+                require(target.state().data==project(.75f,.5f).data,"rate rejection changed state");
+                target.close();
+            }
+            std::puts("Three supported rates, 24 rejected setup calls, preserved stereo PCM and state");
+            return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="offsets"){
             Host target(argv[1]);
             require(target.recall(project(.5f,.5f)),"initial timing state");
