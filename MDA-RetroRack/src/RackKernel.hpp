@@ -137,6 +137,10 @@ public:
         if(auto* loop=std::get_if<LooplexPtr>(&dsp))(*loop)->finishRecall();
     }
     // Caller must retain the owning RackKernel and obey adapter ownership rules.
+    BeatBoxDSP* beatBox() noexcept {
+        auto* box=std::get_if<BeatBoxPtr>(&dsp);
+        return box?box->get():nullptr;
+    }
     LooplexAdapter* looplex() noexcept {
         auto* loop=std::get_if<LooplexPtr>(&dsp);
         return loop?loop->get():nullptr;

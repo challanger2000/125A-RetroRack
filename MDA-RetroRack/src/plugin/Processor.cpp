@@ -196,6 +196,10 @@ bool Processor::rebuildState(float rate) {
             auto* previous=displayed->nodes[i]->dsp.looplex();
             if(!previous||!project_loops::migrateQuiescent(*previous,*loop))return false;
         }
+        if(auto* box=instance->dsp.beatBox();box&&rate==displayed->nodes[i]->preparedRate){
+            auto* previous=displayed->nodes[i]->dsp.beatBox();
+            if(!previous||!box->copyKitFrom(*previous))return false;
+        }
         replacement->nodes[i]=std::move(instance);
     }
     // Do not touch the retained instances until all new allocations succeed.

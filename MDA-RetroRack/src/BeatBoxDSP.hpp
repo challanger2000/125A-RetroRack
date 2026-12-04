@@ -119,6 +119,19 @@ public:
     }
 
     void finishRecall() noexcept { snarePreview = kickPreview = recordPosition = record = 0; }
+    // Quiescent source; destination is an unpublished same-rate replacement.
+    // Copy only the kit, never detector, preview or recording transport state.
+    bool copyKitFrom(const BeatBoxDSP& source) noexcept {
+        if(rate != source.rate)return false;
+        hats = source.hats;
+        kicks = source.kicks;
+        snareLeft = source.snareLeft;
+        snareRight = source.snareRight;
+        hatSamples = source.hatSamples;
+        kickSamples = source.kickSamples;
+        snareSamples = source.snareSamples;
+        return true;
+    }
     void setParameter(int index, float value) noexcept {
         if (p[static_cast<std::size_t>(index)] == value)
             return;

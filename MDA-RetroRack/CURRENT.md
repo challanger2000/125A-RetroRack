@@ -1215,6 +1215,41 @@ specific Stereo source/test paths (rather than arbitrary source edits).
 No release clearance, no full audit, no EMU changes. MDA-01/02/04,
 realtime, full fidelity and DAW acceptance remain open.
 
+### Native Windows baseline and BeatBox same-rate lifecycle
+
+Actual Windows run 47369126215, job 145166944158, commit
+3002418c78fae6a2574d03e4bc6eb45634d40ec0: 46/46 portable groups PASS,
+including Stereo 43,200 exact blocks, 13 additional independent cases,
+integer-boundary reference index 3441. Native VST3 compiled, module
+SHA256 f08adabfc53730703d38663b677f0131c7db41b56117e4b55615dc998b0c77a4.
+All five public host modes returned exit 0, including Looplex recall
+41,082 bytes and 20,480 replayed frames. No artifact uploaded. This is
+scoped native evidence for the parent, not full audit or DAW approval.
+
+BeatBox's samples were previously lost when Processor rebuilds its
+graph on activation. Candidate copies only the four kit arrays and
+three lengths into the newly staged same-rate replacement, after
+applying controls and finishRecall. This is a fixed 1,280,000-byte
+sample copy outside the audio callback, no additional array allocation.
+Detector, preview, recording transport and parameter setup retain the
+existing fresh-instance behavior. The caller must own the source
+quiescently. Rate-change policy and project serialization remain open.
+This candidate does not change original rendering arithmetic.
+
+Actual local GCC Release with NDEBUG/strict FP and ASan/UBSan/
+float-cast-overflow each passed nine restart cases (44.1/48/96 kHz,
+63/257/512 frames), 7,488 independently calculated stereo playback
+frames (absolute tolerance 1e-6), factory-kit equivalence, three
+recorded drums, stale-high Record not retriggered, explicit off/on
+recording, and different-rate copy rejection. Substituting left for
+right snare storage fails (exit 134). Original local source matched
+Git blob dbc9cdc9a21488a54bee0fdaa03c91e5a963b5a7 before changes.
+Exact tested blobs BeatBoxDSP 9401b10c9b730fcec78b6479fe0023521be7e328,
+test_beatbox_restart a1122b688250170ccda6b6755cded181bca60e9c.
+Processor and RackKernel integration not rebuilt in this turn; actual
+Windows/DAW BeatBox lifecycle not yet verified. No new CI launched.
+MDA-04 remains open; NO-GO unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
