@@ -5,8 +5,13 @@
 using namespace mda_rack;
 static int failAfter=-1;
 static size_t allocs=0,frees=0;
-__attribute__((noinline)) void* operator new(size_t n){if(failAfter==0)throw std::bad_alloc();if(failAfter>0)--failAfter;if(auto* p=std::malloc(n)){++allocs;return p;}throw std::bad_alloc();}
-__attribute__((noinline)) void operator delete(void* p) noexcept{if(p)++frees;std::free(p);}
+#if defined(_MSC_VER)
+#define MDA_NOINLINE __declspec(noinline)
+#else
+#define MDA_NOINLINE __attribute__((noinline))
+#endif
+MDA_NOINLINE void* operator new(size_t n){if(failAfter==0)throw std::bad_alloc();if(failAfter>0)--failAfter;if(auto* p=std::malloc(n)){++allocs;return p;}throw std::bad_alloc();}
+MDA_NOINLINE void operator delete(void* p) noexcept{if(p)++frees;std::free(p);}
 void operator delete(void* p,size_t) noexcept{::operator delete(p);}
 void check(bool v){if(!v)std::abort();}
 constexpr size_t n=512;

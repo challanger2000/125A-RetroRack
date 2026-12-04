@@ -1,5 +1,6 @@
 name: MDA RetroRack - Windows x64 development check
 on:
+  workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
     paths: [.github/workflows/mda-native.yml]
