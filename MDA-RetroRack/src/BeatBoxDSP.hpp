@@ -3,9 +3,30 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <span>
 
 // mda BeatBox DSP, copyright (c) 2008 Paul Kellett, MIT.
 namespace mda_rack {
+// Full-precision kit view. Borrowed data: exclusive quiescent ownership only.
+struct BeatBoxKit {
+    float rate{};
+    unsigned recorded{}; // bit 0 hat, bit 1 kick, bit 2 stereo snare
+    std::span<const float> hats,kicks,snareLeft,snareRight;
+};
+inline bool validBeatBoxKitShape(float rate,unsigned recorded,std::size_t hats,std::size_t kicks,std::size_t snare) noexcept {
+    if(!std::isfinite(rate)||rate<44100.f||rate>96000.f||recorded>7)return false;
+    const auto monoLimit=rate>49000.f?39998u:19998u;
+    const auto snareLimit=rate>49000.f?119998u:59998u;
+    return hats>0&&hats<=monoLimit&&kicks>0&&kicks<=monoLimit&&snare>0&&snare<=snareLimit
+        &&((recorded&1)||hats==5000)&&((recorded&2)||kicks==14000)&&((recorded&4)||snare==7000);
+}
+inline bool validBeatBoxKit(BeatBoxKit kit) noexcept {
+    if(!validBeatBoxKitShape(kit.rate,kit.recorded,kit.hats.size(),kit.kicks.size(),kit.snareLeft.size())
+       ||kit.snareLeft.size()!=kit.snareRight.size())return false;
+    for(auto samples:{kit.hats,kit.kicks,kit.snareLeft,kit.snareRight})
+        for(float value:samples)if(!std::isfinite(value))return false;
+    return true;
+}
 class BeatBoxDSP {
     std::array<float, 40000> hats{}, kicks{};
     std::array<float, 120000> snareLeft{}, snareRight{};
@@ -17,6 +38,7 @@ class BeatBoxDSP {
     int hatSamples{5000}, kickSamples{14000}, snareSamples{7000};
     int snarePreview{}, kickPreview{};
     int record{}, recordPosition{};
+    unsigned recordedVoices{};
     float hatThreshold{}, kickThreshold{}, snareThreshold{};
     float hatLevel{}, kickLevel{}, snareLevel{}, mix{}, dynamics{};
     float previous{}, envelope{};
@@ -87,17 +109,20 @@ class BeatBoxDSP {
                 if (recordPosition == hatSize - 2) return 0.f;
                 hats[recordPosition++] = input;
                 hatSamples = recordPosition;
+                recordedVoices |= 1;
                 break;
             case 3:
                 if (recordPosition == hatSize - 2) return 0.f;
                 kicks[recordPosition++] = input;
                 kickSamples = recordPosition;
+                recordedVoices |= 2;
                 break;
             case 4:
                 if (recordPosition == snareSize - 2) return 0.f;
                 snareLeft[recordPosition] = left;
                 snareRight[recordPosition++] = right;
                 snareSamples = recordPosition;
+                recordedVoices |= 4;
                 break;
             default:
                 break;
@@ -130,7 +155,24 @@ public:
         hatSamples = source.hatSamples;
         kickSamples = source.kickSamples;
         snareSamples = source.snareSamples;
+        recordedVoices = source.recordedVoices;
         return true;
+    }
+    // Source and destination must be quiescent; destination is normally staged
+    // and finishRecall has already cleared recording/preview transport.
+    BeatBoxKit kit() const noexcept {
+        return {rate,recordedVoices,std::span(hats).first(hatSamples),std::span(kicks).first(kickSamples),
+                std::span(snareLeft).first(snareSamples),std::span(snareRight).first(snareSamples)};
+    }
+    bool restoreKit(BeatBoxKit saved) noexcept {
+        if(saved.rate!=rate||!validBeatBoxKit(saved))return false;
+        auto copy=[](auto& dest,std::span<const float> src){
+            if(dest.data()!=src.data())std::copy(src.begin(),src.end(),dest.begin());
+        };
+        copy(hats,saved.hats);copy(kicks,saved.kicks);
+        copy(snareLeft,saved.snareLeft);copy(snareRight,saved.snareRight);
+        hatSamples=int(saved.hats.size());kickSamples=int(saved.kicks.size());snareSamples=int(saved.snareLeft.size());
+        recordedVoices=saved.recorded;finishRecall();return true;
     }
     void setParameter(int index, float value) noexcept {
         if (p[static_cast<std::size_t>(index)] == value)

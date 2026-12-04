@@ -1250,6 +1250,49 @@ Processor and RackKernel integration not rebuilt in this turn; actual
 Windows/DAW BeatBox lifecycle not yet verified. No new CI launched.
 MDA-04 remains open; NO-GO unchanged.
 
+### MDA-04 — lossless BeatBox kit persistence payload
+
+BeatBox now exposes a quiescent kit view and same-rate transactional
+restore with exact float32 samples and lengths for both mono drums and
+the two stereo snare channels. A recorded-voice mask distinguishes
+factory and user recordings, including partial kits. The mask is set
+only when actual sample data is recorded, and copied on same-rate
+reactivation. The BBK1 payload preserves all four sample arrays'
+meaningful portions in IEEE float32 LE, rather than quantizing them to
+Looplex's native int16 format. Existing generation/render arithmetic
+unchanged. Size and finite checks precede mutation; malformed payloads
+leave destination unchanged. The enclosing future project envelope must
+supply CRC and bank identity. This is a payload codec only, not a
+thread-safe capture or a new host project format.
+
+Actual GCC Release with NDEBUG/strict FP and ASan/UBSan/
+float-cast-overflow each passed 26 round trips, 24 covering all eight
+factory/recorded mask combinations at 44.1/48/96 kHz and two real
+full-capacity kit recordings (639,992 and 1,279,992 bytes at 44.1 and
+96 kHz). 12,288 independently calculated stereo playback frames
+with 1e-6 tolerance, exact sample-bit and LE-byte checks, 288 budget/
+malformed/rollback checks, stale-high Record not retriggered. A
+channel-order mutant fails the independent byte oracle (exit 134).
+Nine prior BeatBox restart cases (7,488 playback frames) rerun in
+Release and passed. Actual allocator failure not injected for this
+codec. Exact local tested blobs BeatBoxDSP
+c486e61cf8f3c96a209bfe65637db3db9c2ff5dc, BeatBoxKitWire
+99e87d44c3ea0c85ede449fdfaa4a9292d1375ea, regression
+11415cecbf32a6e417475a88560308c69faed50f.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off tests/test_beatbox_kit_wire.cpp -o kit && ./kit
+    g++ -std=c++20 -O1 -g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-fast-math -ffp-contract=off -no-pie tests/test_beatbox_kit_wire.cpp -o kit-san && ./kit-san
+
+Open: coherent capture while audio is running (borrowed kit views must
+not be read concurrently with recording or reset), rate migration of
+recorded one-shots without periodic loop seam assumptions, bank-typed
+project envelope/host integration, native qualification. Existing
+RackKernel reset reconstructs BeatBox in-place; introducing a heap
+snapshot allocation into that noexcept path would be unsafe. Reuse
+of Looplex word snapshot machinery must respect that constraint.
+No Windows run launched, EMU unchanged, MDA-04 and full audit open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
