@@ -4,6 +4,7 @@
 #include "../research/portable-pilot/Batch3DSP.hpp"
 #include "RackDelayDSP.hpp"
 #include "RackDubDelayDSP.hpp"
+#include "RackThruZeroDSP.hpp"
 #include "RackRePsychoDSP.hpp"
 #include "../research/portable-pilot/Batch5DSP.hpp"
 #include "../research/portable-pilot/RackDetuneDSP.hpp"
@@ -34,7 +35,7 @@ class RackKernel {
     using Splitter=batch3_dsp::Splitter;
     using Delay=rack_delay_dsp::Delay;
     using DelayPtr=std::unique_ptr<Delay>;
-    using ThruZero=batch4_dsp::ThruZero;
+    using ThruZero=rack_thruzero_dsp::ThruZero;
     using DubDelay=rack_dub_delay_dsp::DubDelay;
     using DubDelayPtr=std::unique_ptr<DubDelay>;
     using MultiBand=batch5_dsp::MultiBand;
@@ -152,7 +153,7 @@ public:
             else if constexpr(std::is_same_v<T,Ambience>){if(!std::isfinite(d.fil)||d.pos<0||d.pos>1023)return false;for(auto buf:{d.buf1,d.buf2,d.buf3,d.buf4})for(size_t i=0;i<1024;++i)if(!std::isfinite(buf[i]))return false;return true;}
             else if constexpr(std::is_same_v<T,RePsychoPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,DetunePtr>){if(!std::isfinite(d->pos1)||!std::isfinite(d->pos2)||d->pos1<0||d->pos1>4096||d->pos2<0||d->pos2>4096||d->pos0<0||d->pos0>=4096)return false;for(float v:d->buf)if(!std::isfinite(v))return false;return true;}
-            else if constexpr(std::is_same_v<T,ThruZero>){if(!std::isfinite(d.phi)||!std::isfinite(d.fb1)||!std::isfinite(d.fb2)||!std::isfinite(d.deps)||d.bufpos<0||d.bufpos>2047)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;for(float v:d.buffer2)if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,ThruZero>)return d.finite();
             else if constexpr(std::is_same_v<T,Tracker>){for(float v:{d.phi,d.dphi,d.buf1,d.buf2,d.dn,d.bold,d.env,d.saw,d.dsaw,d.res1,d.res2,d.buf3,d.buf4})if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,Vocoder>){if(!std::isfinite(d.kout)||(d.nbnd!=8&&d.nbnd!=16))return false;for(const auto& band:d.f)for(float v:band)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,Combo>){for(float v:{d.ff1,d.ff2,d.ff3,d.ff4,d.ff5,d.ff6,d.ff7,d.ff8,d.ff9,d.ff10,d.hh0,d.hh1})if(!std::isfinite(v))return false;if(d.bufpos<0||d.bufpos>=1000)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;for(float v:d.buffe2)if(!std::isfinite(v))return false;return true;}

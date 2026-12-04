@@ -130,6 +130,47 @@ The local historical archive and compiler are accessible; the pinned JUCE checko
 and complete current product sources are not locally available, and local GitHub
 DNS resolution fails. MDA-01 and MDA-02 remain open. No Actions requested.
 
+### MDA-05 — Thru-Zero checked-write candidate
+
+The previous implementation scans both 2,048-sample rings after every
+render. The new derived adapter checks the two feedback writes before
+storage, validates the interpolated delay index before integer conversion,
+checks both feedback states and latches faults until reconstruction.
+The original finite-path arithmetic, phase reset and denormal behavior
+are retained. The Processor already discards the entire scratch block
+when RackKernel::finite() fails; the current integrated product has not
+been executed.
+
+Actual GCC 14.2.0 Release and ASan/UBSan/float-cast-overflow executables
+each passed 43,200 bit-exact stereo blocks and exact final ring states,
+three rates, three block sizes, eight scenarios, live controls and
+silence. Twelve injected hidden-overflow cases (three rates, both
+signs and channels) retain finite stored state, latch and recover on
+reconstruction; three injected invalid interpolation-index cases latch.
+Removing the checked write fails the negative control (exit 134).
+Removing the index guard produces a NaN-to-int UBSan failure (exit 1).
+The negative controls used the preceding equivalent 2000-sample
+upper-bound variant; the final 2047 bound passed both positive suites.
+The tested original ThruZero extraction is 2106 ASCII bytes, FNV-1a
+a536eec8, matching the corresponding segment of repository blob
+02974f2ed28153a50f8cf382de587d97f90eb5fe. The candidate and test blobs
+e2a7fc0946050d391b0940152ee7ce76441a005f and
+00b0d99e378c5d8e9b35be33d3f9ba22f79ec88f match the local compiled files.
+
+Scoped unpaced 12-effect serial kernel benchmark at 96 kHz (200 warmup,
+1000 measured calls, matching checksums, no fixed CPU affinity):
+64 frames full scan/checked p50 32.399/6.960 us, p99 112.984/53.329 us;
+512 frames p50 53.904/42.359 us, p99 200.940/134.882 us.
+This exploratory microbenchmark is not host or realtime evidence.
+Current complete rack build, JUCE ABI, native Windows and audio
+deadlines remain NOT RUN / NOT VERIFIED. MDA-05 stays open; no new
+Actions run requested. Original DSP and EMU source unchanged.
+
+Reproduce from MDA-RetroRack:
+
+    g++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off tests/test_thruzero_checked_write.cpp -o test && ./test
+    g++ -std=c++20 -O1 -g -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_thruzero_checked_write.cpp -o san && ./san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
