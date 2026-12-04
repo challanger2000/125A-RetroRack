@@ -38,10 +38,30 @@ jobs:
       - name: Compile the actual VST3
         shell: pwsh
         run: |
-          cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
+          cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build vst --config Release --target MdaRetroRack_VST3 --parallel 2
+          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host --parallel 2
           exit $LASTEXITCODE
+      - name: Exercise public VST3 state and recorded PCM lifecycle
+        shell: pwsh
+        run: |
+          $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
+          $hostExe = Get-Item -LiteralPath 'vst/Release/mda_vst3_host.exe'
+          $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "WINDOWS_MODULE_SHA256=$sha"
+          $failed = 0
+          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall')) {
+            Write-Host "PUBLIC_HOST_MODE=$mode"
+            if ($mode -eq 'state') {
+              & $hostExe.FullName $module.FullName
+            } else {
+              & $hostExe.FullName $module.FullName $mode
+            }
+            $code = $LASTEXITCODE
+            Write-Host "PUBLIC_HOST_RESULT=$mode exit=$code"
+            if ($code -ne 0) { $failed = 1 }
+          }
+          exit $failed
       - name: Seal the build for local verification
         id: seal
         shell: pwsh
