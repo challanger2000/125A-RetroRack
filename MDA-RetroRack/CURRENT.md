@@ -31,6 +31,53 @@ prepareToPlay remain NOT RUN / NOT VERIFIED. MDA-03 stays open pending
 actual binary evidence. No CI requested; EMU unchanged. MDA-01/02/04/05/06
 remain open. NO-GO unchanged.
 
+### MDA-05 — Delay checked-write candidate
+
+Product integration candidate `146381610ed8d2d6f809b4b71d6bed05da1e1b39`.
+The original Delay scans 32,768 floats per block in RackKernel::finite.
+The derived adapter validates each new feedback write before storing,
+latches numerical failure and retains the original defined arithmetic.
+Unmodified source blob 02974f2ed28153a50f8cf382de587d97f90eb5fe is verified
+against the locally supplied historical archive. Adapter and test blobs
+0ab6715d27a60c5a789cfdd84fd1a8bf4dcd4bdc and
+be77be4e1e21ad7ae436216d9b43cbf455ac1bd6 match the actual compiled local files.
+
+Actual GCC 14.2.0 Release and ASan/UBSan/float-cast-overflow, each:
+43,200 bit-exact stereo blocks against the unmodified extracted routine,
+including live parameter changes, 3 rates, 3 block sizes, 8 scenes, final
+ring states. Six signed extreme cases yield finite original immediate
+output but an invalid internal write; the candidate latches, never stores
+nonfinite data, and reconstruction restores processing. Removing the
+checked-write condition aborts the regression (exit 134).
+The historical 30-adapter rack with the same three integration edits also
+passes its Delay regression: 1,200 exact direct and 1,200 recall blocks,
+918 nonzero tail blocks, zero tested render/reset/prepare allocations and
+allocation-failure rollback. This is not a build of the current JUCE product.
+
+Standalone 12-Delay serial chain, 96 kHz, 200 warmup and 500 timed calls
+per case, same output checksum. Unpaced kernel-only wall time in this
+environment (microseconds):
+
+| Frames | Full scan p50/p99/max | Checked write p50/p99/max |
+| --- | --- | --- |
+| 64 | 171.65 / 553.86 / 2806.61 | 2.10 / 4.46 / 58.50 |
+| 512 | 186.14 / 591.53 / 4574.89 | 16.33 / 59.93 / 106.40 |
+
+Not a host callback deadline qualification; no CPU affinity was fixed.
+Current VST3 module, JUCE callback lock, all other long-buffer scans,
+worst-case live ASIO and native tests remain NOT RUN / NOT VERIFIED.
+No original DSP source modification, no output limiting, no CI request.
+MDA-05 remains open.
+
+Reproduce from MDA-RetroRack:
+
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wno-unused-but-set-variable -fno-fast-math -ffp-contract=off tests/test_delay_checked_write.cpp -o test && ./test
+    g++ -std=c++20 -O1 -g -Wno-unused-but-set-variable -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_delay_checked_write.cpp -o san && ./san
+    g++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off -I src research/portable-pilot/bench_delay_checked_write.cpp -o bench && ./bench
+
+Negative: remove the per-write isfinite condition in a temporary copy;
+require a nonzero exit. Never ship this mutant.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
