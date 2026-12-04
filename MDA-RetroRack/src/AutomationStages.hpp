@@ -7,11 +7,14 @@ namespace mda_rack::automation {
 // cursors preserve original block sizes for unaffected effects. Only a global
 // bypass transition or the original scratch limit can split every stage.
 // The caller pins a graph and owns audio/parameter group boundaries.
-template<std::size_t N,class Current,class Prepare,class Render,class Commit>
+struct NoPrepublication {
+    template<class Values,class Mask> bool operator()(const Values&,const Mask&) const noexcept {return true;}
+};
+template<std::size_t N,class Current,class Prepare,class Render,class Commit,class Publish=NoPrepublication>
 bool executeStages(Block<N>& plan,int frames,int capacity,std::array<float,N> values,
                    const std::bitset<N>& discrete,unsigned bypass,
                    std::span<const StageLanes> stages,Current current,Prepare prepare,
-                   Render render,Commit commit) {
+                   Render render,Commit commit,Publish publish={}) {
     if(frames<0||capacity<=0||bypass>=N||!discrete.test(bypass)||!current()||!plan.seal())return false;
     std::bitset<N> used;used.set(bypass);
     for(auto stage:stages)for(auto range:stage){
@@ -21,6 +24,9 @@ bool executeStages(Block<N>& plan,int frames,int capacity,std::array<float,N> va
             used.set(id);
         }
     }
+    const auto queued=plan.queuedLanes();
+    auto endpoints=values;
+    if(!plan.endpoints(endpoints,discrete)||!current()||!publish(endpoints,queued)||!current())return false;
     const auto apply=[&](std::span<const LaneRange> ranges,int at,int limit,int& end){
         Batch batch;
         if(!current()||!plan.advanceRanges(ranges,at,limit,batch)||!current())return false;
@@ -49,6 +55,7 @@ bool executeStages(Block<N>& plan,int frames,int capacity,std::array<float,N> va
     // A flush has one virtual sample and never calls prepare or render.
     const int end=frames?frames:1;int next=0;
     if(!apply(all,end-1,end,next)||next!=end)return false;
-    return current()&&commit(values,plan.queuedLanes())&&current();
+    for(unsigned i=0;i<N;++i)if(queued[i]&&values[i]!=endpoints[i])return false;
+    return current()&&commit(values,queued)&&current();
 }
 }

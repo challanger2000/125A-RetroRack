@@ -110,13 +110,23 @@ public:
         }
         return false;
     }
-    Result set(unsigned epoch,unsigned lane,float value,unsigned attempts=8) noexcept {
+    Result set(unsigned epoch,unsigned lane,float value,unsigned attempts=8,bool* modified=nullptr) noexcept {
         if(lane>=N||!normalized(value))return Result::invalid;
-        return update(epoch,[&](State& s){s.values[lane]=value;},attempts);
+        bool changed=false;
+        const auto result=update(epoch,[&](State& s){changed=s.values[lane]!=value;s.values[lane]=value;},attempts);
+        if(result==Result::committed&&modified)*modified=changed;
+        return result;
     }
-    Result group(unsigned epoch,const std::array<float,N>& values,const std::bitset<N>& lanes,unsigned attempts=8) noexcept {
+    Result group(unsigned epoch,const std::array<float,N>& values,const std::bitset<N>& lanes,unsigned attempts=8,
+                 std::bitset<N>* modified=nullptr) noexcept {
         for(unsigned i=0;i<N;++i)if(lanes[i]&&!normalized(values[i]))return Result::invalid;
-        return update(epoch,[&](State& s){for(unsigned i=0;i<N;++i)if(lanes[i])s.values[i]=values[i];},attempts);
+        std::bitset<N> changed;
+        const auto result=update(epoch,[&](State& s){
+            changed.reset();
+            for(unsigned i=0;i<N;++i)if(lanes[i]){changed.set(i,s.values[i]!=values[i]);s.values[i]=values[i];}
+        },attempts);
+        if(result==Result::committed&&modified)*modified=changed;
+        return result;
     }
     Result recall(unsigned expected,const State& replacement,unsigned attempts=8) noexcept {
         if(expected==std::numeric_limits<unsigned>::max()||replacement.epoch!=expected+1)return Result::invalid;

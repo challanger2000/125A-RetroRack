@@ -32,23 +32,24 @@ juce::String parameterName(unsigned index) {
 }
 
 class Processor::Parameter final : public juce::RangedAudioParameter {
-    std::atomic<std::uint64_t> word;
+    const unsigned lane;
     std::atomic<unsigned>& liveEpoch;
-    automation::ParameterWriteActivity& writes;
+    ParameterBank& bank;
+    mutable std::atomic<float> lastRead;
     const float initialValue;
     const juce::NormalisableRange<float> range;
-    static std::uint64_t pack(unsigned tag,float v) noexcept {
-        return (std::uint64_t(tag)<<32)|std::bit_cast<std::uint32_t>(v);
-    }
-    static float value(std::uint64_t record) noexcept {
-        return std::bit_cast<float>(std::uint32_t(record));
-    }
 public:
-    Parameter(unsigned index,std::atomic<unsigned>& active,automation::ParameterWriteActivity& activity,bool toggle)
+    Parameter(unsigned index,std::atomic<unsigned>& active,ParameterBank& storage,bool toggle)
         :RangedAudioParameter({"mda.v1."+juce::String(index),1},parameterName(index)),
-         word(pack(1,index==masterIndex?1.f:0.f)), liveEpoch(active), writes(activity),
+         lane(index),liveEpoch(active),bank(storage),lastRead(index==masterIndex?1.f:0.f),
          initialValue(index==masterIndex?1.f:0.f), range(0.f,1.f,toggle?1.f:0.f) {}
-    float getValue() const override { return value(word.load()); }
+    float getValue() const override {
+        float v=0;
+        if(bank.readLane(lane,v,32)){lastRead.store(v,std::memory_order_relaxed);return v;}
+        // JUCE's scalar getter has no failure result. Only the presentation
+        // path may fall back; DSP, recall and saving read coherent banks.
+        return lastRead.load(std::memory_order_relaxed);
+    }
     bool isDiscrete() const override { return range.interval>0.f; }
     bool isBoolean() const override { return isDiscrete(); }
     float getDefaultValue() const override { return initialValue; }
@@ -65,23 +66,10 @@ public:
         const auto parsed=value.getFloatValue()*.01f;
         return normalized(parsed)?parsed:getValue();
     }
-    float read(unsigned tag,float fallback) const noexcept {
-        const auto snapshot=word.load(std::memory_order_acquire);
-        return (snapshot>>32)==tag?value(snapshot):fallback;
-    }
-    void seed(unsigned tag,float v) noexcept { auto writing=writes.begin();word.store(pack(tag,v),std::memory_order_release); }
     bool setTagged(float v,unsigned tag,bool* modified=nullptr) noexcept {
         if(!normalized(v)||liveEpoch.load(std::memory_order_acquire)!=tag)return false;
         if(range.interval>0.f)v=v>=.5f?1.f:0.f;
-        auto writing=writes.begin();
-        auto before=word.load(std::memory_order_acquire);
-        // A concurrent recall revokes writes aimed at the preceding project.
-        for(unsigned retry=0;retry<8&&(before>>32)==tag;++retry)
-            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel)){
-                if(modified)*modified=value(before)!=v;
-                return true;
-            }
-        return false;
+        return bank.set(tag,lane,v,32,modified)==ParameterBank::Result::committed;
     }
     void setValue(float v) override { setTagged(v,liveEpoch.load(std::memory_order_acquire)); }
 
@@ -116,6 +104,8 @@ struct Processor::Graph {
     std::bitset<banks> reserved;
     std::size_t count{};
     unsigned epoch{1};
+    float initialMaster=1.f;
+    bool initialBypass=false;
 };
 
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
@@ -126,7 +116,7 @@ Processor::Processor()
                                      .withOutput("Output",juce::AudioChannelSet::stereo(),true)) {
     for(unsigned i=0;i<parameters.size();++i) {
         const bool toggle=i==bypassIndex||(i>=2&&(i-2)%controlsPerBank==controls);
-        auto parameter=std::make_unique<Parameter>(i,epoch,parameterWrites,toggle);
+        auto parameter=std::make_unique<Parameter>(i,epoch,parameterBank,toggle);
         parameters[i]=parameter.get();
         addParameter(parameter.release());
     }
@@ -160,6 +150,10 @@ void Processor::adopt() noexcept {
         return;
     if(auto* incoming=pending.exchange(nullptr,std::memory_order_acq_rel)) {
         retired[write%retired.size()]=current;
+        if(incoming->epoch!=current->epoch){
+            activeMaster=incoming->initialMaster;
+            activeBypass=incoming->initialBypass;
+        }
         current=incoming;
         retireWrite.store(write+1,std::memory_order_release);
     }
@@ -178,16 +172,18 @@ void Processor::prepareToPlay(double rate,int) {
     if(!std::isfinite(rate)||rate<44100.||rate>96000.)return;
     std::scoped_lock lock(control);
     try {
-        if(!rebuildState(static_cast<float>(rate)))return;
+        ParameterBank::State state;
+        if(!parameterBank.snapshot(state,32)||state.epoch!=displayed->epoch||
+           !rebuildState(static_cast<float>(rate),state.values))return;
         master.reset(rate,.005);
-        activeMaster=parameters[masterIndex]->getValue();
-        activeBypass=parameters[bypassIndex]->getValue()>=.5f;
+        activeMaster=state.values[masterIndex];
+        activeBypass=state.values[bypassIndex]>=.5f;
         master.setCurrentAndTargetValue(activeMaster);
         prepared.store(true,std::memory_order_release);
     } catch (const std::bad_alloc&) {}
 }
 
-bool Processor::rebuildState(float rate) {
+bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& values) {
     auto replacement=std::make_unique<Graph>(*displayed);
     for(std::size_t i=0;i<replacement->count;++i) {
         const auto& row=displayed->nodes[i]->info;
@@ -196,7 +192,7 @@ bool Processor::rebuildState(float rate) {
         if(row.type==Fx::Looplex&&rate==displayed->nodes[i]->preparedRate)continue;
         auto instance=std::make_shared<Instance>(row.type,row.bank,rate);
         for(unsigned k=0;k<instance->dsp.count();++k) {
-            const auto v=parameters[parameterIndex(row.bank,k)]->getValue();
+            const auto v=values[parameterIndex(row.bank,k)];
             if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
         }
         instance->dsp.finishRecall();
@@ -230,13 +226,11 @@ bool Processor::rebuildState(float rate) {
 }
 
 bool Processor::captureSaveValues() noexcept {
-    // Both the complete host automation group and all independent setters
-    // must remain stable throughout this copy. No writer admission gate.
-    std::array<float,parameterCount> staged{};
-    if(!parameterWrites.stable([&]{
-        return hostParameterGroup.snapshot(staged,[this](std::size_t i){return parameters[i]->getValue();});
+    ParameterBank::State state;
+    if(!hostParameterGroup.stable([&]{
+        return parameterBank.snapshot(state,32)&&state.epoch==epoch.load(std::memory_order_acquire);
     }))return false;
-    saveValues=staged;return true;
+    saveValues=state.values;return true;
 }
 
 void Processor::serviceProjectCapture() noexcept {
@@ -254,7 +248,11 @@ void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexc
     struct OnReturn {Processor& p; ~OnReturn(){p.serviceProjectCapture();p.audioEpoch.end();}} captureOnReturn{*this};
     adopt();
     if(buffer.getNumChannels()!=2) { buffer.clear(); return; }
-    renderSegment(buffer,forcedBypass,0,static_cast<std::size_t>(buffer.getNumSamples()),nullptr);
+    ParameterBank::State state;
+    const bool coherent=parameterBank.snapshot(state,8)&&state.epoch==current->epoch;
+    // A rare bounded read conflict retains already-applied DSP controls,
+    // rather than sampling a mixed parameter bank or dropping audio.
+    renderSegment(buffer,forcedBypass,0,static_cast<std::size_t>(buffer.getNumSamples()),coherent?&state.values:nullptr);
 }
 
 Processor::HostBlock::HostBlock(Processor& processor,int n) noexcept
@@ -264,11 +262,10 @@ Processor::HostBlock::HostBlock(Processor& processor,int n) noexcept
     p.adopt();
     tag=p.current->epoch;
     if(!current()||!p.hostPlan.begin(n))return;
-    for(unsigned i=0;i<parameterCount;++i){
-        initial[i]=p.parameters[i]->read(tag,std::numeric_limits<float>::quiet_NaN());
-        if(!normalized(initial[i]))return;
-        discrete.set(i,p.parameters[i]->isDiscrete());
-    }
+    ParameterBank::State state;
+    if(!p.parameterBank.snapshot(state,8)||state.epoch!=tag)return;
+    initial=state.values;
+    for(unsigned i=0;i<parameterCount;++i)discrete.set(i,p.parameters[i]->isDiscrete());
     valid=current();
 }
 
@@ -305,6 +302,7 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
         }
         stages[stageCount++]={{{masterIndex,1},{0,0}}};
     }
+    std::bitset<parameterCount> notify;
     return automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
         std::span(stages).first(stageCount),[this]{return current();},
         [this,buffer,renderAudio](int first,int count,bool bypassed){
@@ -336,21 +334,21 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
             }
             return current();
         },
-        [this](const auto& values,const auto& queued){
-            // A nonempty host queue remains authoritative at final commit
-            // even if its value equals the block-entry snapshot. Preserve
-            // edits on unqueued lanes, and notify only actual value changes.
-            std::bitset<parameterCount> notify;
-            for(unsigned i=0;i<parameterCount;++i)if(queued[i]){
-                bool modified=false;
-                if(!p.parameters[i]->setTagged(values[i],tag,&modified))return false;
-                notify.set(i,modified);
-            }
-            for(unsigned i=0;i<parameterCount;++i){
-                if(!current())return false;
-                if(notify[i])p.parameters[i]->sendValueChangedMessageToListeners(p.parameters[i]->getValue());
-            }
+        [this,&notify](const auto& values,const auto&){
+            // Do not echo an endpoint superseded by a later controller edit.
+            ParameterBank::State latest;
+            if(notify.any()&&p.parameterBank.snapshot(latest,8)&&latest.epoch==tag)
+                for(unsigned i=0;i<parameterCount;++i){
+                    if(!current())return false;
+                    if(notify[i]&&latest.values[i]==values[i])
+                        p.parameters[i]->sendValueChangedMessageToListeners(values[i]);
+                }
             return current();
+        },
+        [this,&notify](const auto& values,const auto& queued){
+            // One publication before any DSP work, after complete preflight.
+            // Independent edits after this linearization point win normally.
+            return queued.none()||p.parameterBank.group(tag,values,queued,8,&notify)==ParameterBank::Result::committed;
         });
 }
 
@@ -358,7 +356,7 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
                               const std::array<float,parameterCount>* values) noexcept {
     const juce::ScopedNoDenormals noDenormals;
     const auto read=[&](unsigned index,float fallback){
-        return values?(*values)[index]:parameters[index]->read(current->epoch,fallback);
+        return values?(*values)[index]:fallback;
     };
     if(frames==0)return;
     for(unsigned channel=0;channel<2;++channel) {
@@ -445,9 +443,13 @@ bool Processor::add(Fx type,unsigned expected) {
         try {
             auto next=std::make_unique<Graph>(*displayed);
             auto instance=std::make_shared<Instance>(type,bank,sampleRate);
-            for(unsigned k=0;k<controls;++k)
-                parameters[parameterIndex(bank,k)]->seed(next->epoch,instance->info.defaults[k]);
-            parameters[parameterIndex(bank,controls)]->seed(next->epoch,0.f);
+            std::array<float,parameterCount> values{};
+            std::bitset<parameterCount> lanes;
+            for(unsigned k=0;k<controlsPerBank;++k){
+                const auto index=parameterIndex(bank,k);lanes.set(index);
+                if(k<controls)values[index]=instance->info.defaults[k];
+            }
+            if(parameterBank.group(next->epoch,values,lanes,32)!=ParameterBank::Result::committed)return false;
             next->nodes[next->count++]=std::move(instance);
             next->reserved.set(bank);
             publish(std::move(next));
@@ -496,6 +498,12 @@ View Processor::view() {
     View result{{},displayed->count,revision.load(),displayed->epoch,width.load()};
     for(std::size_t i=0;i<result.count;++i)result.rows[i]=displayed->nodes[i]->info;
     return result;
+}
+
+bool Processor::copyParameterValues(std::array<float,parameterCount>& values) noexcept {
+    ParameterBank::State state;
+    if(!parameterBank.snapshot(state,32)||state.epoch!=parameterEpoch())return false;
+    values=state.values;return true;
 }
 
 bool Processor::editParameter(unsigned index,unsigned expected,float value) noexcept {
@@ -679,7 +687,10 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                     if(!project_loops::restoreBeatBoxStaged(project,bank,*box))return false;
                 next->nodes[i]=std::move(node);
             }
-            for(unsigned i=0;i<parameters.size();++i) parameters[i]->seed(next->epoch,values[i]);
+            ParameterBank::State replacement;
+            replacement.epoch=next->epoch;replacement.values=values;
+            if(parameterBank.recall(displayed->epoch,replacement,32)!=ParameterBank::Result::committed)return false;
+            next->initialMaster=mix;next->initialBypass=bypass>=.5f;
             epoch.store(next->epoch,std::memory_order_release);
             if(!keepWindow)width.store(savedWidth);
             publish(std::move(next));

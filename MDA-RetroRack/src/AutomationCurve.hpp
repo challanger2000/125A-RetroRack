@@ -15,6 +15,7 @@ template<class Read> class Curve {
     Point left{-1,0.0}, right{};
     int count=0, next=0, frames=0, last=-1;
     bool ready=false, discrete=false;
+    double endpoint{};
 public:
     explicit Curve(Read reader):read(reader) {}
     bool prepare(int n,int points,double previous,bool stepped=false) noexcept {
@@ -27,8 +28,10 @@ public:
         }
         left={-1,previous};count=points;next=0;frames=n;last=-1;
         if(count&&!read(0,right))return false;
+        endpoint=points?p.value:previous;
         discrete=stepped;ready=true;return true;
     }
+    double finalValue() const noexcept {return endpoint;}
     bool valueAt(int sample,double& value) noexcept {
         if(!ready||sample<0||sample<last||sample>=(frames==0?1:frames))return false;
         while(next<count&&right.offset<=sample){

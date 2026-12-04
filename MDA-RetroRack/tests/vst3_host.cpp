@@ -112,11 +112,13 @@ struct Point {int32 offset; ParamValue value;};
 struct Queue final : Borrowed<IParamValueQueue> {
     ParamID id{};
     std::vector<Point> points;
+    std::function<void(int32)> onPoint;
 
     ParamID PLUGIN_API getParameterId()override{return id;}
     int32 PLUGIN_API getPointCount()override{return static_cast<int32>(points.size());}
     tresult PLUGIN_API getPoint(int32 index,int32& offset,ParamValue& value)override {
         if(index<0||static_cast<std::size_t>(index)>=points.size())return kResultFalse;
+        if(onPoint)onPoint(index);
         const auto p=points.at(static_cast<std::size_t>(index));offset=p.offset;value=p.value;return kResultOk;
     }
     tresult PLUGIN_API addPoint(int32,ParamValue,int32&)override{return kNotImplemented;}
@@ -658,6 +660,42 @@ int main(int argc,char** argv) {
                 }
             }
             std::printf("Public automation isolation: %u stereo frames at 3 rates; unchanged Leslie + downstream ramp and unused lane PASS\n",frames);
+            return 0;
+        }
+        if(argc==3&&std::string_view(argv[2])=="automation-publication"){
+            unsigned frames=0;
+            for(double rate:{44100.,48000.,96000.}){
+                Host h(argv[1]);require(h.recall(project(.5f,.5f)),"publication initial state");h.start(rate);
+                auto set=[&](ParamID id,double value){require(h.controller->setParamNormalized(id,value)==kResultOk,"explicit controller write");};
+                for(unsigned iteration=0;iteration<20;++iteration){
+                    set(h.lane,.5);set(h.second,.5);
+                    require(h.state().data==project(.5f,.5f).data,"publication baseline");
+                    Queue ramp;ramp.id=h.lane;ramp.points={{0,.5},{127,.75}};
+                    unsigned reads=0,edits=0;
+                    ramp.onPoint=[&](int32 i){
+                        if(i!=1||++reads!=2)return;
+                        // The second read of point one happens after complete
+                        // preflight and atomic endpoint publication.
+                        set(h.lane,.25);set(h.second,.75);
+                        Stream partial;require(h.component->getState(&partial)!=kResultOk&&partial.data.empty(),"published group saved during DSP");
+                        ++edits;
+                    };
+                    Changes changes;changes.queues={&ramp};
+                    const auto pcm=h.run(&changes);
+                    require(edits==1,"postpublication controller edit reached");
+                    for(unsigned i=0;i<128;++i){
+                        const double gain=std::pow(10.,.5*double(i)/127.);
+                        require(std::abs(pcm[2*i]-.25*gain)<2e-6&&std::abs(pcm[2*i+1]+.5*gain)<2e-6,"private timeline changed after publication");
+                        ++frames;
+                    }
+                    require(h.state().data==project(.25f,.75f).data,"later scalar edit overwritten by old group");
+                    expect(h.run(),1.f);frames+=128;
+                    require(h.controller->setParamNormalized(h.lane,std::numeric_limits<double>::quiet_NaN())!=kResultOk,"invalid controller write accepted");
+                    require(h.state().data==project(.25f,.75f).data,"invalid controller write changed bank");
+                }
+                h.close();
+            }
+            std::printf("Public parameter publication: 60 postpublication controller edits, %u stereo frames, explicit invalid write rollback PASS\n",frames);
             return 0;
         }
         if(argc==3&&std::string_view(argv[2])=="automation-endpoints"){

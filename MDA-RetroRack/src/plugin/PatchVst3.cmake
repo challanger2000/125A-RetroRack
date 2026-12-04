@@ -59,6 +59,66 @@ function(mda_patch_vst3)
         MemoryBlock mem;
         getStateInformation (mem);]=])
 
+    # The SDK base controller ignores Param::setNormalized's bool result.
+    # Route public stopped-controller writes through MDA's explicit result,
+    # before modifying the controller cache. Playback still uses queues.
+    replace_exact([=[                if (! owner.vst3IsPlaying)
+                    setValueAndNotifyIfChanged (param, (float) v);]=]
+[=[                if (! owner.vst3IsPlaying
+                    && dynamic_cast<mda_rack::plugin::Processor*> (owner.getPluginInstance()) == nullptr)
+                    setValueAndNotifyIfChanged (param, (float) v);]=])
+
+    replace_exact([=[    tresult PLUGIN_API setComponentState (IBStream*) override]=]
+[=[    tresult PLUGIN_API setParamNormalized (Vst::ParamID id, Vst::ParamValue value) override
+    {
+        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (getPluginInstance()))
+        {
+            if (! std::isfinite (value) || value < 0.0 || value > 1.0)
+                return kResultFalse;
+            auto* param = audioProcessor->getParamForVSTParamID (id);
+            if (param == nullptr)
+                return kResultFalse;
+            const auto lane = param->getParameterIndex();
+            if (lane < 0 || lane >= static_cast<int> (mda_rack::plugin::parameterCount)
+                || &mda->parameter (static_cast<unsigned> (lane)) != param)
+                return kResultFalse;
+            if (! vst3IsPlaying)
+            {
+                const ScopedValueSetter<bool> flag (inParameterChangedCallback, true);
+                if (! mda->editParameter (static_cast<unsigned> (lane), mda->parameterEpoch(), (float) value))
+                    return kResultFalse;
+            }
+            return EditController::setParamNormalized (id, value);
+        }
+        return EditController::setParamNormalized (id, value);
+    }
+
+    tresult PLUGIN_API setComponentState (IBStream*) override]=])
+
+    replace_exact([=[            auto* pluginInstance = getPluginInstance();
+
+            for (auto vstParamId : audioProcessor->getParamIDs())
+            {]=]
+[=[            auto* pluginInstance = getPluginInstance();
+            auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance);
+            std::array<float, mda_rack::plugin::parameterCount> snapshot {};
+            if (mda != nullptr && ! mda->copyParameterValues (snapshot))
+                return kResultFalse;
+
+            for (auto vstParamId : audioProcessor->getParamIDs())
+            {
+                if (mda != nullptr)
+                {
+                    auto* param = audioProcessor->getParamForVSTParamID (vstParamId);
+                    if (param == nullptr)
+                        return kResultFalse;
+                    const auto lane = param->getParameterIndex();
+                    if (lane < 0 || lane >= static_cast<int> (snapshot.size()))
+                        return kResultFalse;
+                    EditController::setParamNormalized (vstParamId, snapshot[static_cast<unsigned> (lane)]);
+                    continue;
+                }]=])
+
     # Retain JUCE's bus remapper and lifecycle, but use MDA's sample-local
     # timeline rather than stock last-point delivery for MDA parameters.
     replace_exact([=[        if (data.inputParameterChanges != nullptr)

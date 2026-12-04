@@ -1912,6 +1912,80 @@ accumulated endpoint, independent-write and prototype regressions;
 retain all ten earlier public host modes. No release artifact seal.
 Production bank integration and full audit/realtime remain open.
 
+### MDA-02 — atomic parameter bank production integration candidate
+
+Verified actual Windows parent 37de471cae40fa3e8eed3b5d677bd3a2cbd2c47d:
+run 47410720248 job 145313185313, 61/61 portable regression groups and
+11/11 public modes PASS. Module SHA256
+b603cd66710a54637bd9a8de20f672cbd28da51d9cc54fb497f30fcedf189314.
+60 reentrant controller edit groups and 11520 stereo frames passed.
+The preceding production path used individually tagged words;
+those Windows results do NOT qualify this replacement.
+
+The actual Processor now uses the previously tested immutable bank
+for scalar edits, whole host groups, defaults, project recall, save
+and block-entry parameter snapshots. A complete host group publishes
+its validated endpoints with one CAS BEFORE any DSP processing,
+after all lane/point and stage-range preflight. Conflicts return a
+failure before prepare/render; no partially published group and no
+DSP advancement from a rejected publication. During DSP the entry
+values and sample-local curves remain private. Explicit later scalar
+edits win after the publication point; no second endpoint write.
+Recall atomically replaces all parameter values and generation, and
+graph publication retains the existing graph lifecycle. Ordinary
+audio uses a complete bank; bounded snapshot conflict retains the
+already-applied DSP values instead of reading a torn array. New
+project master/bypass fallback comes from its staged graph.
+The existing host-group save barrier remains. No state wire format
+or IDs changed. No dynamic allocation/lock introduced in the bank.
+
+Pinned JUCE SDK EditController::setParamNormalized ignores the
+bool result of Param::setNormalized. Added explicit override for
+MDA public stopped-controller writes, accepting only normalized
+finite values and propagating bank result before changing the
+controller cache. During playback retain stock queue ownership.
+Controller setComponentState copies one coherent bank into UI cache
+without writing it back. Existing actual editor edits return their
+control to the accepted value on explicit failure. JUCE scalar
+getValue still has no failure channel: bounded view failure returns
+its last successfully read value for presentation only, not DSP or
+serialization. Generic void setValue remains a compatibility path;
+no claim all hypothetical JUCE calls can report conflicts.
+
+Actual local GCC Release and ASan/UBSan/float-cast-overflow PASS:
+20 prepublication scenes (0/1/63/128/8193 frames, bypass, constant
+endpoint, independent edit, pinned-all-slot failure), 8385 modeled
+rendered frames, no prepare/render on conflict, revoked recall
+and exact changed masks. Negative omitting publication fails line
+55, exit 134. Bank and view tests rerun Release; bank TSan passed.
+Prior curve/block/render/endpoint/group/projection/stages tests
+rerun Release; 761234 affine checks, 263168 partition frames,
+57600 dense updates, 960 modeled timeline frames, 188100 exact
+Leslie frames, 106752 exact modeled stage frames. Local Leslie
+excerpt as previously verified, not native JUCE. Exact locally
+tested blobs:
+ParameterBank c04f622947e944e65d466e2aee7925f7d2ec652b,
+AutomationCurve ee1e43ae998c60dfd3741d55cbb883980b7e7c09,
+AutomationBlock 527ee77969d8b939cbec299edaae72a948141481,
+AutomationStages 6242bb9c454209512da9f067287c2e2c4e093f38,
+HostParameterGroup 1485c08b361916e681227dccbb7a3c877cd3b302,
+prepublication test 037fe4bde17b744b483aad8515ea803947feb80a.
+
+Native actual Processor and wrapper not compiled locally. Added
+automation-publication host mode with 60 later controller edits
+reentered during the second read of a validated ramp point; private
+timeline PCM, later edit wins, save barrier and invalid controller
+write rollback, 15360 expected stereo frames. Previous 11 modes
+retained. Start one consolidated Windows qualification run.
+Remaining limitations: genuinely invalid later reads of a supposedly
+immutable queue can occur after publication, so malformed mutable
+host input does not have DSP rollback; notifications can race later
+controller edits and may be skipped on a bounded read conflict.
+Same-epoch graph additions can still race automation to previously
+unused lanes; joint graph/parameter publication and true native
+concurrency/performance require additional tests. Existing JUCE
+callback lock remains. No final/full audit or DAW claim. EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

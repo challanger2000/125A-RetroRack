@@ -63,6 +63,16 @@ public:
         for(std::size_t i=0;i<used;++i)result.set(lanes[i].id);
         return result;
     }
+    // Endpoints are retained from successful full queue validation; no
+    // additional host callback is needed for pre-render publication.
+    bool endpoints(std::array<float,Lanes>& values,const std::bitset<Lanes>& discrete) const noexcept {
+        if(!ready)return false;
+        for(std::size_t i=0;i<used;++i){
+            const auto& lane=lanes[i];const auto v=static_cast<float>(lane.origin->finalValue());
+            values[lane.id]=discrete.test(lane.id)?(v>=.5f?1.f:0.f):v;
+        }
+        return true;
+    }
     bool seal() noexcept {
         if(!building)return fail();
         building=false;ready=true;return true;

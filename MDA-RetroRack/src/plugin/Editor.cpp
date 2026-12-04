@@ -41,7 +41,8 @@ public:
         onValueChange=[this]{
             const bool standalone=!gesture;
             if(standalone)begin();
-            processor.editParameter(index,epoch,static_cast<float>(getValue()*.01));
+            if(!processor.editParameter(index,epoch,static_cast<float>(getValue()*.01)))
+                setValue(processor.parameter(index).getValue()*100.f,juce::dontSendNotification);
             if(standalone)end();
         };
         sync();
@@ -90,7 +91,8 @@ public:
             const auto idx=parameterIndex(info.bank,controls);
             auto& target=processor.parameter(idx);
             target.beginChangeGesture();
-            processor.editParameter(idx,epoch,bypass.getToggleState()?1.f:0.f);
+            if(!processor.editParameter(idx,epoch,bypass.getToggleState()?1.f:0.f))
+                bypass.setToggleState(target.getValue()>=.5f,juce::dontSendNotification);
             target.endChangeGesture();
         };
         for(unsigned k=0;k<definition->parameters.size()&&!definition->parameters[k].empty();++k) {
@@ -277,7 +279,8 @@ public:
         bypass.onClick=[this]{
             auto& p=processor.parameter(bypassIndex);
             p.beginChangeGesture();
-            processor.editParameter(bypassIndex,epoch,bypass.getToggleState()?1.f:0.f);
+            if(!processor.editParameter(bypassIndex,epoch,bypass.getToggleState()?1.f:0.f))
+                bypass.setToggleState(p.getValue()>=.5f,juce::dontSendNotification);
             p.endChangeGesture();
         };
         add.onClick=[this]{

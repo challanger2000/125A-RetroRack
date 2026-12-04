@@ -28,13 +28,15 @@ public:
     };
     Guard begin() noexcept {return Guard(*this);}
     bool idle() const noexcept {return !(sequence.load()&1);}
+    template<class Read> bool stable(Read read) const noexcept {
+        const auto before=sequence.load();
+        if(before&1||!read())return false;
+        return sequence.load()==before;
+    }
     template<class T,std::size_t N,class Read>
     bool snapshot(std::array<T,N>& out,Read read) const noexcept {
-        const auto before=sequence.load();
-        if(before&1)return false;
         std::array<T,N> staged{};
-        for(std::size_t i=0;i<N;++i)staged[i]=read(i);
-        if(sequence.load()!=before)return false;
+        if(!stable([&]{for(std::size_t i=0;i<N;++i)staged[i]=read(i);return true;}))return false;
         out=staged;return true;
     }
 };

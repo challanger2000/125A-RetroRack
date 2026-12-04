@@ -3,7 +3,7 @@
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
-#include "../ParameterWriteActivity.hpp"
+#include "../ParameterBank.hpp"
 #include "../AutomationStages.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
@@ -41,7 +41,8 @@ class Processor final : public juce::AudioProcessor {
     std::mutex control;
     project_recall::Order recallOrder;
     automation::HostParameterGroup hostParameterGroup;
-    automation::ParameterWriteActivity parameterWrites;
+    using ParameterBank=automation::ParameterBank<parameterCount>;
+    ParameterBank parameterBank{[]{ParameterBank::State s;s.values[masterIndex]=1.f;return s;}()};
     automation::Block<parameterCount> hostPlan;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};
@@ -68,7 +69,7 @@ class Processor final : public juce::AudioProcessor {
     void publish(std::unique_ptr<Graph>) noexcept;
     void adopt() noexcept;
     bool restore(const void*, int, bool keepWindow,project_recall::Order::Ticket);
-    bool rebuildState(float);
+    bool rebuildState(float,const std::array<float,parameterCount>&);
     bool captureSaveValues() noexcept;
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
@@ -129,6 +130,8 @@ public:
     bool move(unsigned bank,int direction,unsigned expected);
     View view();
     juce::RangedAudioParameter& parameter(unsigned index) noexcept;
+    unsigned parameterEpoch() const noexcept {return epoch.load(std::memory_order_acquire);}
+    bool copyParameterValues(std::array<float,parameterCount>&) noexcept;
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
     bool loadPreset(const juce::MemoryBlock& bytes) {
