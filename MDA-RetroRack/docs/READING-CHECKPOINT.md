@@ -21,3 +21,7 @@ Engineering 06e17cac074e58a9259acbb3ffeed62f5070e092. START-HERE read in full. C
 ## Continuation 2026-12-04 — snapshot request cancellation
 
 Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d; START-HERE read in full. Compared from 06e17cac074e58a9259acbb3ffeed62f5070e092: eight appended Guardrails lines 3389–3396, context 3386–3388, inspected. New recall-invocation ordering rule (identity before host callbacks, revalidate at commit) informs unique snapshot tickets; actual host stream recall ordering remains unverified. Earlier unchanged reading checkpoint retained. Parent 1187a6b80ac892ea479277bd2fe6e238eb34a85c. Scoped portable snapshot research only.
+
+## Continuation 2026-12-04 — Looplex snapshot DSP candidate
+
+Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d. START-HERE read in full. Compared from 06e17cac074e58a9259acbb3ffeed62f5070e092: eight appended Guardrails lines, 3389–3396, with preceding context 3386–3388. Read new rule: preserve latest-invocation recall ordering before host stream callbacks, revalidate at publication, test nested stream reentry with PCM; required for future host recall. Previous unchanged reading record retained. Reopened exact Loop, snapshot, adapter and snapshot test. Local original Loop and reconciled snapshot hashes verified. Product parent 43f8db51748f2ed81313d91f3211bc85de711854, advanced during testing; inspected intervening snapshot and test before reconciling. Standalone DSP research, no full audit assertion.

@@ -23,6 +23,7 @@ class Storage {
     // A unique request token prevents cancelled work acknowledging a later request.
     std::atomic<uint64_t> state{idle};
     std::size_t length=0;
+    unsigned seconds=0;
 public:
     explicit Storage(std::size_t frames):capacity(frames),pages(frames/pageFrames+(frames%pageFrames!=0)),
         live(new std::atomic<uint32_t>[capacity]{}),frozen(new uint32_t[capacity]{}),
@@ -39,12 +40,14 @@ public:
         const auto token=state.load();
         return (token&phaseMask)==requested?token:0;
     }
-    bool service(uint64_t ticket,std::size_t frames) noexcept {
+    bool serviceWithDuration(uint64_t ticket,std::size_t frames,unsigned duration) noexcept {
         if(frames>capacity||(ticket&phaseMask)!=requested||state.load()!=ticket)return false;
-        length=frames;
+        length=frames;seconds=duration;
         return state.compare_exchange_strong(ticket,(ticket&~phaseMask)|ready);
     }
+    bool service(uint64_t ticket,std::size_t frames) noexcept { return serviceWithDuration(ticket,frames,0); }
     bool service(std::size_t frames) noexcept { return service(pendingRequest(),frames); }
+    bool isIdle() const noexcept { return (state.load()&phaseMask)==idle; }
     // Serialized control owner, never during copy. Can discard a stopped-host
     // request or a snapshot that became ready concurrently with cancellation.
     bool cancel() noexcept {
@@ -73,7 +76,7 @@ public:
     // Control owner only, after ready. No concurrent release or second reader.
     // Sequential consistency is intentional: read live BEFORE checking tag.
     // If live was already overwritten, its earlier tag publication is visible.
-    bool copy(std::vector<uint32_t>& out) const {
+    bool copy(std::vector<uint32_t>& out,unsigned* duration=nullptr) const {
         const auto token=state.load();
         if((token&phaseMask)!=ready)return false;
         const auto generation=token>>2;
@@ -83,7 +86,7 @@ public:
                 const auto current=live[i].load();
                 next[i]=tags[i/pageFrames].load()==generation?frozen[i]:current;
             }
-            out.swap(next);return true;
+            out.swap(next);if(duration)*duration=seconds;return true;
         } catch(const std::bad_alloc&) { return false; }
     }
     bool release() noexcept {

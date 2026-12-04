@@ -389,6 +389,47 @@ measurements and VST3 integration remain open. No new CI, no EMU changes.
 Local GitHub clone failed due to DNS; exact scoped files were reconstructed
 from the connector and verified by Git blob hashes.
 
+### MDA-04 — snapshot storage connected to Looplex DSP research candidate
+
+Added a separate LooplexSnapshotDSP.hpp research variant of the pinned
+LooplexDSP.hpp. Stereo PCM is packed in one atomic frame word.
+Recording capacity is published together with length by the owner at
+the snapshot boundary. Prepare and restore require quiescence and refuse
+outstanding snapshots. The original Loop and production LooplexAdapter
+are unchanged. During the initial tests the branch advanced to 43f8db5;
+its unique cancellation-ticket protocol was retained, not overwritten.
+All tests below were rerun with this reconciled source.
+
+Actually executed locally with GCC 14.2.0: Release with strict floating
+point, ASan/UBSan/float-cast-overflow, and ThreadSanitizer, each reporting
+3,600 bit-exact stereo blocks and 279 snapshot comparisons with a
+separate render thread, at 44.1/48/96 kHz and 1/63/512 frames. Comparison
+uses the unchanged pinned original research Loop, not original plugin
+binaries. Snapshots equal its pre-render recorded PCM; final PCM, position,
+record status, restore playback, cancellation, full wrap and clear with
+outstanding snapshot exercised. Concurrent scheduling is not forced to
+overlap in every case. Both negative mutations (omitted page publication
+and incorrect right-channel unpack) aborted with exit 134 in Release.
+
+Locally verified original blob a9be8d7362fc0add0c6b941b51d9f58f6f153ec0
+and reconciled storage base 4847586020fb646b4e730339126f36cc7dbce46c;
+tested candidate blobs 7d9539a64759fecfe31c93396dbcb4b33c399914,
+ddb4188e0af62b96c45d1f0734a0789944d8cdf7,
+fc5cbf5374ed31efc9c0edead5250a6394c97ee1.
+
+Standalone reproduction from MDA-RetroRack/research/portable-pilot:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread test_looplex_snapshot.cpp -o test && ./test
+    g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie test_looplex_snapshot.cpp -o san && ./san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie test_looplex_snapshot.cpp -o tsan && ./tsan
+
+No actual VST3 integration, host snapshot handoff, bounded memory admission,
+deadline qualification, sample-rate migration, allocation failure injection,
+full-duration concurrent DSP stress, adversarial request/cancel race rerun,
+or full test-suite rerun in this continuation. Original DSP comparison is
+scoped; no comprehensive sonic or native DAW certification. MDA-04 remains
+open. Separate research candidate does not change the production plugin.
+No CI requested.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
