@@ -2,6 +2,7 @@
 #include "../Catalog.hpp"
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
+#include "../HostParameterGroup.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -37,6 +38,7 @@ class Processor final : public juce::AudioProcessor {
 
     std::mutex control;
     project_recall::Order recallOrder;
+    automation::HostParameterGroup hostParameterGroup;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};
     Graph* current{};
@@ -48,6 +50,7 @@ class Processor final : public juce::AudioProcessor {
     project_loops::CaptureMailbox saveCapture;
     project_loops::AudioEpoch audioEpoch;
     std::array<float,parameterCount> saveValues{};
+    bool saveValuesValid=false;
     std::array<Graph*,8> retired{};
     std::atomic<unsigned> retireRead{}, retireWrite{};
     std::array<std::array<float,8192>,2> scratch{};
@@ -62,6 +65,7 @@ class Processor final : public juce::AudioProcessor {
     void adopt() noexcept;
     bool restore(const void*, int, bool keepWindow,project_recall::Order::Ticket);
     bool rebuildState(float);
+    bool captureSaveValues() noexcept;
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
 
@@ -86,6 +90,7 @@ public:
     const juce::String getProgramName(int) override { return "Rack"; }
     void changeProgramName(int,const juce::String&) override {}
     juce::AudioProcessorParameter* getBypassParameter() const override;
+    auto beginHostParameterGroup() noexcept {return hostParameterGroup.begin();}
     bool saveProjectState(juce::MemoryBlock&);
     void getStateInformation(juce::MemoryBlock&) override;
     project_recall::Order::Ticket beginProjectRecall();

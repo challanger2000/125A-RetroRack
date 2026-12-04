@@ -59,6 +59,23 @@ function(mda_patch_vst3)
         MemoryBlock mem;
         getStateInformation (mem);]=])
 
+    # Bracket the complete host queue group, before any queue callback,
+    # including zero-frame flush. A partial group must not become a state.
+    replace_exact([=[        if (data.inputParameterChanges != nullptr)
+            processParameterChanges (*data.inputParameterChanges);]=]
+[=[        if (data.inputParameterChanges != nullptr)
+        {
+            if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
+            {
+                auto group = mda->beginHostParameterGroup();
+                if (! group)
+                    return kResultFalse;
+                processParameterChanges (*data.inputParameterChanges);
+            }
+            else
+                processParameterChanges (*data.inputParameterChanges);
+        }]=])
+
     # Reject unsupported rates before JUCE updates setup, precision or processor state.
     replace_exact([=[        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]
 [=[        if (! std::isfinite (newSetup.sampleRate) || newSetup.sampleRate < 44100.0 || newSetup.sampleRate > 96000.0)

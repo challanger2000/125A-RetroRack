@@ -224,9 +224,15 @@ bool Processor::rebuildState(float rate) {
     return true;
 }
 
+bool Processor::captureSaveValues() noexcept {
+    return hostParameterGroup.snapshot(saveValues,[this](std::size_t i){return parameters[i]->getValue();});
+}
+
 void Processor::serviceProjectCapture() noexcept {
     saveCapture.service([this]() noexcept {
-        for(unsigned i=0;i<parameters.size();++i)saveValues[i]=parameters[i]->getValue();
+        // Published with the mailbox ready phase, not accessed by the
+        // control reader before that acquire. Abandoned writes stay owned.
+        saveValuesValid=captureSaveValues();
     });
 }
 
@@ -405,7 +411,8 @@ std::array<float,26> Processor::meter(unsigned bank) {
 bool Processor::saveProjectState(juce::MemoryBlock& state) {
     std::scoped_lock lock(control);
     collect();
-    if(!saveCapture.idle())return false;
+    if(!saveCapture.idle()||!hostParameterGroup.idle())return false;
+    saveValuesValid=false;
     saveOwners.fill(nullptr);
     // Keep owners alive even if the control request is cancelled while audio
     // is acknowledging it. Destruction happens only on the control owner.
@@ -445,10 +452,10 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
             idleEpoch=audioEpoch.read();
             if(idleEpoch&1)return false;
             idleCopy=true;
-            for(unsigned i=0;i<parameters.size();++i)saveValues[i]=parameters[i]->getValue();
-        }
+            if(!captureSaveValues())return false;
+        }else if(!saveValuesValid)return false;
     }else{
-        for(unsigned i=0;i<parameters.size();++i)saveValues[i]=parameters[i]->getValue();
+        if(!captureSaveValues())return false;
     }
     static_assert(banks==project_pcm::banks&&2+4*controlsPerBank==project_pcm::configRow);
     static_assert(static_cast<unsigned>(Fx::Looplex)==project_pcm::looplexType);

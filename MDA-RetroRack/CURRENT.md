@@ -1486,6 +1486,47 @@ covering accumulated BeatBox changes, new fixture and all previous
 portable/native modes. No release artifact requested or sealed.
 No full audit, realtime or DAW acceptance claimed.
 
+### Native recording baseline and MDA-02 host-group save candidate
+
+Actual Windows job 145219971616, run 47384173357, commit
+b8ce0c8cfd1daafa4184bf1f61b8e3866efdd897: 52/52 portable regression
+groups PASS, all six public VST3 host modes exit zero, compiled module
+SHA256 8c86298f74d00b9104db7db8feabc70513350661bf92a7bbd3dc572e0bde6f62.
+BeatBox actual state sizes 16518/32902 bytes at 48/96 kHz, live/idle/
+inactive save, cold and rate recall, PCM and rollback passed.
+Looplex actual 41082-byte state and 20480 replayed frames passed.
+This evidence is scoped to the parent build, not complete DAW or audit
+qualification. No artifact was uploaded.
+
+MDA-02 candidate: one lock-free sequence brackets the pinned wrapper's
+entire processParameterChanges call, including host queue callbacks and
+zero-frame flush. A control snapshot checks the sequence before and after
+reading all 450 atomic parameter words into staging storage. An open or
+intervening group causes an explicit save failure rather than a mixed
+project. The recorded-state mailbox publishes the validity of the same
+snapshot along with its ready phase; the idle fallback and ordinary
+configuration-only save use the same validated copy. No new audio lock,
+allocation or unbounded retry. An overlapping save may be rejected,
+requiring a host retry; this is a deliberate development choice over
+serializing an invalid group. This does not yet fix parameter offsets,
+stale queues across recall, arbitrary controller/GUI write coherence,
+or transaction-level audio/state consistency beyond this group check.
+
+Actual local GCC Release: 200 forced partial groups, 200 forced complete
+groups interposed during reads, 2000 concurrent attempts (210 accepted,
+1790 rejected), all accepted snapshots coherent. ASan/UBSan and TSan
+same tests PASS (14/1986 and 0/2000 accepted/rejected respectively);
+the final stable save is verified in every run. Mutant skipping odd
+sequence check exits 134. Exact tested blobs HostParameterGroup
+cc69cf1a1e0d4958874158ca16898c81105e5a71 and test
+af32aa95603ce3ffe9c9e2dbe800938793df7b92.
+Added public native atomic-save fixture for 40 mid-group saves reentered
+from second queue callback, 20 actual audio and 20 flush groups; expected
+state and full stereo PCM after each. Actual Processor/wrapper compile
+and native host execution NOT RUN. No new CI launched; consolidate with
+next automation corrections. MDA-01/02 and other open release gates
+remain, no full audit assertion.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

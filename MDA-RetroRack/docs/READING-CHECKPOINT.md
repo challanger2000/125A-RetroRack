@@ -113,3 +113,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — native BeatBox test preparation
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent fd2d32877d5b460821509e5674ca4d0f29775ac5 verified. Reopened actual public host and Windows workflow. Retained local exact BeatBox and project source hashes verified; independent oracle and portable regression actually run Release and ASan/UBSan. Native public fixture and full audit NOT VERIFIED pending actual Windows evidence.
+
+## Continuation 2026-12-04 — host automation group snapshot
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent b8ce0c8cfd1daafa4184bf1f61b8e3866efdd897 verified. Actual Windows run 47384173357 job 145219971616 logs inspected. Reopened self-audit MDA-01/02, Processor parameters/save/recorded mailbox, pinned JUCE processParameterChanges/process/processAudio, existing AutomationCurve and native host. Local exact new guard and test built with Release/ASan/UBSan/TSan, detecting negative. Native integration NOT RUN; no full audit assertion.

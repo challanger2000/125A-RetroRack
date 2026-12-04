@@ -126,8 +126,9 @@ struct Changes final : Borrowed<IParameterChanges> {
     std::vector<Queue*> queues;
     std::optional<int32> reported;
     int queried=0;
+    std::function<void(int32)> onData;
     int32 PLUGIN_API getParameterCount()override{return reported.value_or(static_cast<int32>(queues.size()));}
-    IParamValueQueue* PLUGIN_API getParameterData(int32 i)override{++queried;return static_cast<std::size_t>(i)<queues.size()?queues[static_cast<std::size_t>(i)]:nullptr;}
+    IParamValueQueue* PLUGIN_API getParameterData(int32 i)override{++queried;if(onData)onData(i);return static_cast<std::size_t>(i)<queues.size()?queues[static_cast<std::size_t>(i)]:nullptr;}
     IParamValueQueue* PLUGIN_API addParameterData(const ParamID&,int32&)override{return nullptr;}
 };
 
@@ -609,6 +610,30 @@ int main(int argc,char** argv) {
             }
             std::puts("Three supported rates, 24 rejected setup calls, preserved stereo PCM and state");
             return 0;
+        }
+        if(argc==3&&std::string_view(argv[2])=="atomic-save"){
+            Host target(argv[1]);require(target.recall(project(.5f,.5f)),"initial group");target.start();
+            Queue first,second;first.id=target.lane;second.id=target.second;
+            Changes changes;changes.queues={&first,&second};
+            unsigned rejected=0;
+            changes.onData=[&](int32 i){
+                if(i!=1)return;
+                Stream partial;
+                require(target.component->getState(&partial)!=kResultOk&&partial.data.empty(),"partial group serialized");
+                ++rejected;
+            };
+            for(unsigned iteration=0;iteration<20;++iteration){
+                first.points={{0,.75}};second.points={{0,.25}};
+                expect(target.run(&changes),1.f);
+                require(target.state().data==project(.75f,.25f).data,"completed group saved");
+                first.points={{0,.5}};second.points={{0,.5}};
+                ProcessData flush{};flush.inputParameterChanges=&changes;
+                require(target.audio->process(flush)==kResultOk,"zero-frame group flush");
+                require(target.state().data==project(.5f,.5f).data,"completed flush saved");
+                expect(target.run(),1.f);
+            }
+            require(rejected==40,"all partial group saves exercised");
+            target.close();std::puts("Public automation: 40 partial-group saves rejected, completed process/flush state and PCM PASS");return 0;
         }
         if(argc==3&&std::string_view(argv[2])=="offsets"){
             Host target(argv[1]);
