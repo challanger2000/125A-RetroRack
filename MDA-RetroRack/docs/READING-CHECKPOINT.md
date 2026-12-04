@@ -69,3 +69,7 @@ Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read 
 ## Continuation 2026-12-04 — direct project wire encoding
 
 Same Engineering revision 025a3f70fa33440f9352cc04ee948159fc2868ef as earlier full START-HERE reading in this continuation. Product parent 5ebc67541c7e5b3c1f624c1698c87a21d5d782b9 verified. Reopened exact envelope, project bridge, snapshot and Looplex storage paths; local retained sources checked against prior verified blobs. Scoped encoder and adversarial regression only. Native host and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — invocation-ordered project recall
+
+Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read in full, Guardrails lines 3389–3396 reopened (request identity before host stream callbacks, revalidation at commit, nested recall controls). Prior unchanged reading record retained. Product parent ae4de69b30f8b0def55f29443855680afd3d3fad verified; reopened actual Processor, wrapper, pinned JUCE setState, public host harness, project envelope and local exact transport/adapter dependencies. Scoped local test and native source candidate; native qualification and full audit NOT VERIFIED.

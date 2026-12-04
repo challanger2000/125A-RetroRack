@@ -469,9 +469,14 @@ void Processor::getStateInformation(juce::MemoryBlock& state) {
     if(!saveProjectState(state))state.reset();
 }
 
-bool Processor::restore(const void* data,int size,bool keepWindow) {
+project_recall::Order::Ticket Processor::beginProjectRecall() {
+    std::scoped_lock lock(control);
+    return recallOrder.begin();
+}
+
+bool Processor::restore(const void* data,int size,bool keepWindow,project_recall::Order::Ticket ticket) {
     constexpr int header=24, row=2+4*controlsPerBank, crc=4;
-    if(!data||size<header+crc||size>maximumProjectBytes)return false;
+    if(!ticket||!data||size<header+crc||size>maximumProjectBytes)return false;
     project_pcm::View project;
     if(!project_pcm::inspect({static_cast<const std::uint8_t*>(data),static_cast<std::size_t>(size)},maximumProjectBytes,project))return false;
     data=project.configuration.data();size=static_cast<int>(project.configuration.size());
@@ -488,7 +493,7 @@ bool Processor::restore(const void* data,int size,bool keepWindow) {
     if(static_cast<std::uint32_t>(tail.readInt())!=crc32(raw))return false;
     {
         std::scoped_lock lock(control);
-        if(displayed->epoch==std::numeric_limits<unsigned>::max())return false;
+        if(!recallOrder.current(ticket)||displayed->epoch==std::numeric_limits<unsigned>::max())return false;
         try {
             auto next=std::make_unique<Graph>();
             next->epoch=displayed->epoch+1;

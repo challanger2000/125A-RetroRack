@@ -14,9 +14,13 @@ function(mda_patch_vst3)
     endfunction()
 
     replace_exact([=[        FUnknownPtr<IBStream> stateRefHolder (state); // just in case the caller hasn't properly ref-counted the stream object]=]
-[=[        FUnknownPtr<IBStream> stateRefHolder (state); // just in case the caller hasn't properly ref-counted the stream object
-        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
+[=[        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
         {
+            // Reserve before QueryInterface/AddRef, seek or read can reenter.
+            const auto ticket = mda->beginProjectRecall();
+            if (ticket == 0)
+                return kResultFalse;
+            FUnknownPtr<IBStream> stateRefHolder (state);
             if (state->seek (0, IBStream::kIBSeekSet, nullptr) != kResultTrue)
                 return kResultFalse;
             using mda_rack::project_stream::Status;
@@ -30,8 +34,9 @@ function(mda_patch_vst3)
             };
             if (! mda_rack::project_stream::readAll (read, mda_rack::plugin::maximumProjectBytes, bytes))
                 return kResultFalse;
-            return mda->restoreProjectState (bytes.data(), static_cast<int> (bytes.size())) ? kResultTrue : kResultFalse;
-        }]=])
+            return mda->restoreProjectState (bytes.data(), static_cast<int> (bytes.size()), ticket) ? kResultTrue : kResultFalse;
+        }
+        FUnknownPtr<IBStream> stateRefHolder (state); // just in case the caller hasn't properly ref-counted the stream object]=])
 
     replace_exact([=[        MemoryBlock mem;
         getStateInformation (mem);]=]

@@ -57,11 +57,14 @@ struct Stream final : Borrowed<IBStream> {
     bool failRead{};
     bool falseEof{};
     bool rejectSeek{};
+    std::function<void()> onRead,onSeek,onQuery;
     tresult PLUGIN_API queryInterface(const TUID id,void** obj)override {
+        if(onQuery){auto callback=std::move(onQuery);callback();}
         if(same(id,INLINE_UID_OF(IBStream))){*obj=static_cast<IBStream*>(this);return kResultOk;}
         return Borrowed::queryInterface(id,obj);
     }
     tresult PLUGIN_API read(void* target,int32 size,int32* got)override {
+        if(onRead){auto callback=std::move(onRead);callback();}
         if(size<0||pos>data.size())return kResultFalse;
         if(failRead&&pos>=17)return kInternalError;
         const auto n=std::min({data.size()-pos,static_cast<std::size_t>(size),static_cast<std::size_t>(maxRead)});
@@ -76,6 +79,7 @@ struct Stream final : Borrowed<IBStream> {
         pos+=n;if(written)*written=static_cast<int32>(n);return kResultOk;
     }
     tresult PLUGIN_API seek(int64 offset,int32 mode,int64* where)override {
+        if(onSeek){auto callback=std::move(onSeek);callback();}
         if(rejectSeek)return kResultFalse;
         if(mode==kIBSeekCur)offset+=static_cast<int64>(pos);
         else if(mode==kIBSeekEnd)offset+=static_cast<int64>(data.size());
@@ -339,6 +343,25 @@ int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="recall-order"){
+            Host target(argv[1]);
+            auto a=project(.5f,.5f),b=project(.75f,.5f);
+            require(target.recall(a),"ordinary A");target.start();expect(target.run(),1.f);
+            require(target.recall(b),"ordinary B");expect(target.run(),std::sqrt(10.f));
+            require(target.recall(a),"ordinary B then A");expect(target.run(),1.f);
+            for(auto member:{&Stream::onRead,&Stream::onSeek,&Stream::onQuery}){
+                auto outer=a;bool nested=false;
+                outer.*member=[&]{nested=true;require(target.recall(b),"nested B accepted");require(target.state().data==b.data,"nested saved B");};
+                require(!target.recall(outer)&&nested,"older recall not superseded");
+                require(target.state().data==b.data,"older recall replaced B state");expect(target.run(),std::sqrt(10.f));
+                auto invalid=b;invalid.data.back()^=1;
+                outer=a;nested=false;
+                outer.*member=[&]{nested=true;require(!target.recall(invalid),"nested malformed state accepted");};
+                require(!target.recall(outer)&&nested,"older recall not superseded by newer invalid invocation");
+                require(target.state().data==b.data,"invalid nested invocation changed committed state");expect(target.run(),std::sqrt(10.f));
+            }
+            target.close();std::puts("Public recall ordering, read/seek/query reentry, failed newer load and stereo PCM controls PASS");return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="looplex-lifecycle"){
             Host target(argv[1]);
             Stream loop;

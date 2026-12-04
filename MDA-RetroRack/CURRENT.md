@@ -981,6 +981,43 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -fno-fast-math -ffp-contract=off -pthread tests/test_project_direct_wire.cpp -o direct && ./direct
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_direct_wire.cpp -o direct-san && ./direct-san
 
+### MDA project recall invocation ordering
+
+Source inspection found that the VST3 wrapper read the host's stream before
+entering the existing transactional restore. An older invocation could
+therefore resume after a nested newer recall and publish its own state.
+The candidate assigns an invocation ticket under the existing control
+mutex before QueryInterface/refcount, seek or read of the host stream.
+The actual restore checks that ticket while holding the same mutex,
+before allocating or publishing replacement nodes. Direct JUCE state
+and rack-file load also acquire a ticket. Newer invocations supersede
+older ones even when the newer one fails; in that case the last committed
+graph remains. This is the chosen candidate ordering policy, not a
+separate owner-approved specification. No audio-thread lock added.
+
+Actual local GCC Release and ASan/UBSan/float-cast-overflow passed
+80 forced supersession scenes: same-thread nested valid recall, invalid
+newer recall, three-level nesting and two-thread forced read rendezvous,
+plus sequential controls. The portable fixture uses actual ProjectStream,
+MDR2 envelope and Looplex adapter; it checks retained wire bytes and
+513 stereo playback frames per expectation. It mirrors the Processor
+lock/publication rule but does NOT execute Processor or JUCE.
+Removing the fixture's commit check fails (exit 134).
+TSan attempt exceeded the available local execution timeout; NOT VERIFIED.
+Exact local tested blobs: 745e30aea2bbbd1b4f3f69787a550ad67c2a0df2
+and aba630936c2d444b3fe547f8650377d5f366a5fe.
+Added actual public ABI recall-order regression for read, seek and
+QueryInterface reentry and independent Overdrive PCM controls. Native
+host regression and Processor integration NOT RUN: pinned JUCE checkout
+absent and direct GitHub DNS fails. This is not a confirmed actual-host
+counterexample or comprehensive concurrency qualification. Existing
+MDA-02, MDA-04, realtime and memory gates remain open. No new CI, EMU
+unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_recall_order.cpp -o order && ./order
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_recall_order.cpp -o order-san && ./order-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

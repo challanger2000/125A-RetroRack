@@ -1,6 +1,7 @@
 #pragma once
 #include "../Catalog.hpp"
 #include "../ProjectCaptureMailbox.hpp"
+#include "../ProjectRecallOrder.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -35,6 +36,7 @@ class Processor final : public juce::AudioProcessor {
     struct Graph;
 
     std::mutex control;
+    project_recall::Order recallOrder;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};
     Graph* current{};
@@ -58,7 +60,7 @@ class Processor final : public juce::AudioProcessor {
     void collect() noexcept;
     void publish(std::unique_ptr<Graph>) noexcept;
     void adopt() noexcept;
-    bool restore(const void*, int, bool keepWindow);
+    bool restore(const void*, int, bool keepWindow,project_recall::Order::Ticket);
     bool rebuildState(float);
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
@@ -86,7 +88,9 @@ public:
     juce::AudioProcessorParameter* getBypassParameter() const override;
     bool saveProjectState(juce::MemoryBlock&);
     void getStateInformation(juce::MemoryBlock&) override;
-    bool restoreProjectState(const void* data,int size) { return restore(data,size,false); }
+    project_recall::Order::Ticket beginProjectRecall();
+    bool restoreProjectState(const void* data,int size,project_recall::Order::Ticket ticket) { return restore(data,size,false,ticket); }
+    bool restoreProjectState(const void* data,int size) { return restoreProjectState(data,size,beginProjectRecall()); }
     void setStateInformation(const void* data,int size) override { restoreProjectState(data,size); }
 
     bool add(Fx,unsigned expected);
@@ -96,7 +100,10 @@ public:
     juce::RangedAudioParameter& parameter(unsigned index) noexcept;
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
-    bool loadPreset(const juce::MemoryBlock& bytes) { return bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)&&restore(bytes.getData(),int(bytes.getSize()),true); }
+    bool loadPreset(const juce::MemoryBlock& bytes) {
+        const auto ticket=beginProjectRecall();
+        return bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)&&restore(bytes.getData(),int(bytes.getSize()),true,ticket);
+    }
     bool failed(unsigned bank);
     std::array<float,26> meter(unsigned bank);
 };
