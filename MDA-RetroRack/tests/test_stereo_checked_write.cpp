@@ -55,6 +55,41 @@ int main(){
         check(b[0]==float((1326+2115)%4410)/8192.f||b[0]==float((1326+2116)%4410)/8192.f);
         std::printf("integer-boundary reference read index %d\n",int(b[0]*8192.f));
     }
+    // Independent delay oracle: unmodulated original writes at cursor
+    // before reading (cursor+delay)%4410, with inclusive write endpoint.
+    // Test actual PCM at the endpoint without invoking the reference DSP.
+    for(int delay:{0,1,4409,4410}){
+        rack_stereo_dsp::Stereo d(48000.f);d.bufpos=4410;d.fdel=float(delay);
+        d.fli=0.f;d.fld=-1.f;d.fri=1.f;d.frd=0.f;
+        for(int j=0;j<4800;++j)d.buffer[j]=float(j)/8192.f;
+        l[0]=.25f;r[0]=-.125f;
+        run(d,l.data(),r.data(),a.data(),b.data(),1);
+        check(d.finite()&&d.bufpos==4409&&d.buffer[4410]==.125f);
+        check(a[0]==float(delay%4410)/8192.f&&b[0]==.125f);
+    }
+    // An overflow at the end of a block must not corrupt any delay word
+    // or expose a partially rendered block; the next valid call stays latched.
+    for(float modulation:{0.f,1.f})for(float sign:{-1.f,1.f}){
+        rack_stereo_dsp::Stereo d(48000.f);d.setParameter(3,modulation);
+        std::fill(l.begin(),l.end(),.125f);std::fill(r.begin(),r.end(),-.25f);
+        l.back()=r.back()=sign*std::numeric_limits<float>::max();
+        a.fill(7.f);b.fill(-7.f);const auto old=d;
+        run(d,l.data(),r.data(),a.data(),b.data(),int(l.size()));
+        check(!d.finite()&&d.bufpos==old.bufpos&&exact(d.phi,old.phi));
+        for(int j=0;j<4800;++j)check(exact(d.buffer[j],old.buffer[j]));
+        for(unsigned j=0;j<a.size();++j)check(a[j]==7.f&&b[j]==-7.f);
+    }
+    for(int mode=0;mode<5;++mode){
+        rack_stereo_dsp::Stereo d(48000.f);d.setParameter(3,1.f);
+        if(mode==0)d.phi=std::numeric_limits<float>::max();
+        if(mode==1)d.dphi=std::numeric_limits<float>::max();
+        if(mode==2)d.dphi=-.001f;
+        if(mode==3)d.dphi=std::numeric_limits<float>::infinity();
+        if(mode==4)d.mod=std::numeric_limits<float>::infinity();
+        l[0]=r[0]=.125f;a[0]=b[0]=7.f;
+        run(d,l.data(),r.data(),a.data(),b.data(),1);check(!d.finite()&&a[0]==7.f&&b[0]==7.f);
+    }
+    std::puts("4 independent delay-address cases, 4 late-overflow atomic rejection cases, 5 phase/parameter rejection cases PASS");
     unsigned faults=0;
     for(float sr:{44100.f,48000.f,96000.f})for(float sign:{-1.f,1.f})for(float modulation:{0.f,1.f}){
         rack_stereo_dsp::Stereo d(sr);d.setParameter(3,modulation);l[0]=r[0]=sign*std::numeric_limits<float>::max();

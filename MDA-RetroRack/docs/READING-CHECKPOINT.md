@@ -85,3 +85,7 @@ Engineering advanced to 3ddf6bda8e480c885a75ff7604405646dcbac69f during this con
 ## Continuation 2026-12-04 — native Stereo precision correction
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full and previous reading record retained. Product parent 7ab9ba6e0b2ae7aeca96c03513feffdc8fded47c verified. Actual Windows run 47365709177 job 145154808142 logs inspected, native module hash and all five host exit results recorded. Reopened Processor, wrapper, current RackStereoDSP and actual original Stereo expression, failing test and all 46 direct test sources for assertion inventory. Local exact candidate blobs and separate precision counterprobe tested. No full audit assertion.
+
+## Continuation 2026-12-04 — original Stereo routine reuse
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, existing reading record retained. Product parent 810032f98228a63ba6623dec4be2cc396e464cca verified. Actual Windows run 47367504419 job 145161188602 logs inspected. Reopened RackKernel process/rate/finite and Stereo parameter catalog and prior actual original Stereo source; local exact candidate/test blobs and original excerpt CRC checked. Three local compiler/sanitizer runs and two distinguishing negative controls executed. Native updated candidate not yet verified; no full audit assertion.

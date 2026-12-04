@@ -1165,6 +1165,56 @@ No other DSP or EMU changes. MDA-01/02/04 (BeatBox/VocInput and remaining
 resource/lifecycle cases), realtime, full DSP fidelity and Studio Pro
 acceptance remain open; NO-GO unchanged.
 
+### Stereo — reuse the original render routine instead of duplicating it
+
+Actual Windows run 47367504419 job 145161188602, commit
+810032f98228a63ba6623dec4be2cc396e464cca: 45/46 portable groups PASS,
+same Stereo mismatch at 44100 Hz/63 frames/scene 1/block 259/frame 1
+with exactly the previous output bits. The direct-expression transcription
+did NOT resolve the actual MSVC behavior. Native VST3 compilation and
+all five public host modes again passed, module SHA256
+29779f12b4a0ef5d32f5000658c4731e71ffa587fc0b4be432b8a053e01287f7.
+No sealed artifact. The precise optimizer mechanism remains unproven.
+
+Architecture reconsidered: retain the original routine, validate before
+calling it, rather than continue modifying a second copy or force a
+platform-specific transcendental precision. RackStereoDSP now delegates
+to unmodified Batch3DSP::Stereo::processReplacing. The adapter checks
+finite sums across the input block before any mutation, checks delay and
+modulation bounds and finite cursor/phase. Normalized rate parameter
+yields dphi <= 3.141*10/44100 < .001; original phase is reduced modulo
+6.2831853 after a block. RackKernel limits block size to 8192; within
+those bounds there is no phase overflow or out-of-range conversion.
+Separate input/output buffers in the processor are assumed; arbitrary
+partially overlapping buffers are not a supported new contract.
+Input preflight costs O(block frames), not a full delay-buffer scan,
+and deliberately rejects a bad entire block before writing anything.
+No allocation or lock introduced, but actual native timing remains
+NOT VERIFIED. Original source/header/generator not changed.
+
+Actually executed GCC and Clang Release with NDEBUG and GCC
+ASan/UBSan/float-cast-overflow each passed 43,200 exact blocks, the
+existing integer-boundary fixture, 12 overflow/latch/reset cases and
+15 invalid state probes, plus 13 additional independent delay-address,
+late-overflow rollback and invalid phase/parameter cases. The new
+reference comparison shares the original routine; it checks adapter
+equivalence, not independent mathematical fidelity of that routine.
+Independent known-delay sample tests cover write endpoint 4410 and
+read modulus 4410; changing the shared original read index by +1
+fails (exit 134) even though the 43,200 shared comparisons still pass.
+Removing the preflight also fails (exit 134) at late-overflow rejection.
+Exact local tested blobs RackStereoDSP 0a856cd7404e3b79604a11680ffc889ae51bb3ba,
+test_stereo_checked_write 4dd5b127810966bf0dc1bb6074f309fffefb197a.
+Original local Stereo excerpt matches pinned length 2190 and CRC32
+62e6fce4; whole upstream header not locally rebuilt.
+The actual MSVC original and guarded paths may still be optimized
+differently; no native equivalence claimed until execution.
+
+A consolidated public Windows check is necessary, triggered by these
+specific Stereo source/test paths (rather than arbitrary source edits).
+No release clearance, no full audit, no EMU changes. MDA-01/02/04,
+realtime, full fidelity and DAW acceptance remain open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
