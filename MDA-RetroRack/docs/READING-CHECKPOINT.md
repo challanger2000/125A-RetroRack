@@ -137,3 +137,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — explicit automation endpoints
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent c17cea0ca5ed70b8b956ea199f917a9b14e914a0 verified. Reopened actual Processor/Parameter writes, add/restore, HostBlock and local exact AutomationStages/Block/Render. Short try-gate experiment executed and rejected due GUI starvation. New endpoint tests, sanitizer, prior five groups and negative run; exact local source blobs checked. Processor/native verification and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — independent parameter write activity
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent 50e699972ce773dde38710fa4b5d1717ff8cc08e verified. Windows c17cea0 raw log inspected in preceding continuation. Reopened actual Processor/Parameter seed and setTagged, save capture, header, HostParameterGroup, and JUCE controller notification path. New nonexclusive marker and combined snapshot test run locally Release/ASan/UBSan/TSan with distinguishing negative; native integration and full audit NOT VERIFIED.

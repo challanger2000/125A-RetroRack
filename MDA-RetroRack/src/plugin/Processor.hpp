@@ -3,6 +3,7 @@
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
+#include "../ParameterWriteActivity.hpp"
 #include "../AutomationStages.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
@@ -40,6 +41,7 @@ class Processor final : public juce::AudioProcessor {
     std::mutex control;
     project_recall::Order recallOrder;
     automation::HostParameterGroup hostParameterGroup;
+    automation::ParameterWriteActivity parameterWrites;
     automation::Block<parameterCount> hostPlan;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};

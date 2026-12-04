@@ -1775,6 +1775,47 @@ still compiling at last check; portable step completed, raw log and
 native evidence not yet available. No further CI launched.
 EMU untouched; full audit and realtime qualification open.
 
+### MDA-02 — save snapshots under independent parameter edits
+
+Verified native parent c17cea0ca5ed70b8b956ea199f917a9b14e914a0,
+Windows run 47403551150 job 145288081847: 57/57 portable groups
+and all ten public host modes passed. Module SHA256
+14a487d9010bd04cfdba15c3a7f9c520ac9eca8bc62b21c814292aa2e30ec33a.
+Actual automation isolation 49152 stereo frames at 44.1/48/96 kHz
+passed; recording, recall and earlier automation modes passed.
+This does not cover subsequent endpoint or snapshot changes.
+
+The exclusive try-only gate was rejected previously. Instead mark
+independent parameter writes using a lock-free multiwriter active
+count and completion counter. No exclusive acquisition or new
+writer rejection. The snapshot verifies that no writer is active
+and no write completed during the copy, in addition to the existing
+whole-host-group sequence check. Save into staging first; failed
+copy leaves the previously captured values unchanged. All actual
+Parameter::seed and setTagged paths bracket mutations. Three SC
+atomic RMWs per write attempt, no new lock or allocation. Snapshot
+can reject while edits are in flight; this is intentionally a scoped
+coherence correction, not a fully atomic multiwriter parameter bank.
+The old bounded CAS failure after earlier committed lanes and
+same-epoch graph additions are still open. Full native realtime cost,
+save/host retry behavior, processor compile and native regression
+of this change NOT VERIFIED.
+
+Actual GCC Release, ASan/UBSan and TSan each passed 700 forced
+snapshot conflicts (overlapping writers, complete edits between
+reads and host-group gaps), 40000 completed independent concurrent
+writer operations and 2000 capture attempts with unchanged output
+on rejection. Release 35/1965 accepted/rejected, sanitizer 237/1763,
+TSan 0/2000; final stable snapshot correct in every run. Stress
+attempts intentionally saturated; no DAW save-success rate claim.
+Removing the completion check fails at line 36 (exit 134).
+Exact local tested blobs ParameterWriteActivity
+976016b6d9b21853b76f391a8b6acbae7c314307, regression
+ce5e0b3c54d780ee8f97fcf82ebb494d1584e05b; HostParameterGroup
+cb5bcbf7ca9a7ec4db4202d5ad1e324185bf5306 matched. The test
+uses modeled atomic words, not actual JUCE Parameter instances.
+No new Windows CI launched. EMU unchanged; NO-GO, full audit open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

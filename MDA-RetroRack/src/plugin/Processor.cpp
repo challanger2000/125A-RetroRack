@@ -34,6 +34,7 @@ juce::String parameterName(unsigned index) {
 class Processor::Parameter final : public juce::RangedAudioParameter {
     std::atomic<std::uint64_t> word;
     std::atomic<unsigned>& liveEpoch;
+    automation::ParameterWriteActivity& writes;
     const float initialValue;
     const juce::NormalisableRange<float> range;
     static std::uint64_t pack(unsigned tag,float v) noexcept {
@@ -43,9 +44,9 @@ class Processor::Parameter final : public juce::RangedAudioParameter {
         return std::bit_cast<float>(std::uint32_t(record));
     }
 public:
-    Parameter(unsigned index,std::atomic<unsigned>& active,bool toggle)
+    Parameter(unsigned index,std::atomic<unsigned>& active,automation::ParameterWriteActivity& activity,bool toggle)
         :RangedAudioParameter({"mda.v1."+juce::String(index),1},parameterName(index)),
-         word(pack(1,index==masterIndex?1.f:0.f)), liveEpoch(active),
+         word(pack(1,index==masterIndex?1.f:0.f)), liveEpoch(active), writes(activity),
          initialValue(index==masterIndex?1.f:0.f), range(0.f,1.f,toggle?1.f:0.f) {}
     float getValue() const override { return value(word.load()); }
     bool isDiscrete() const override { return range.interval>0.f; }
@@ -68,10 +69,11 @@ public:
         const auto snapshot=word.load(std::memory_order_acquire);
         return (snapshot>>32)==tag?value(snapshot):fallback;
     }
-    void seed(unsigned tag,float v) noexcept { word.store(pack(tag,v),std::memory_order_release); }
+    void seed(unsigned tag,float v) noexcept { auto writing=writes.begin();word.store(pack(tag,v),std::memory_order_release); }
     bool setTagged(float v,unsigned tag,bool* modified=nullptr) noexcept {
         if(!normalized(v)||liveEpoch.load(std::memory_order_acquire)!=tag)return false;
         if(range.interval>0.f)v=v>=.5f?1.f:0.f;
+        auto writing=writes.begin();
         auto before=word.load(std::memory_order_acquire);
         // A concurrent recall revokes writes aimed at the preceding project.
         for(unsigned retry=0;retry<8&&(before>>32)==tag;++retry)
@@ -124,7 +126,7 @@ Processor::Processor()
                                      .withOutput("Output",juce::AudioChannelSet::stereo(),true)) {
     for(unsigned i=0;i<parameters.size();++i) {
         const bool toggle=i==bypassIndex||(i>=2&&(i-2)%controlsPerBank==controls);
-        auto parameter=std::make_unique<Parameter>(i,epoch,toggle);
+        auto parameter=std::make_unique<Parameter>(i,epoch,parameterWrites,toggle);
         parameters[i]=parameter.get();
         addParameter(parameter.release());
     }
@@ -228,7 +230,13 @@ bool Processor::rebuildState(float rate) {
 }
 
 bool Processor::captureSaveValues() noexcept {
-    return hostParameterGroup.snapshot(saveValues,[this](std::size_t i){return parameters[i]->getValue();});
+    // Both the complete host automation group and all independent setters
+    // must remain stable throughout this copy. No writer admission gate.
+    std::array<float,parameterCount> staged{};
+    if(!parameterWrites.stable([&]{
+        return hostParameterGroup.snapshot(staged,[this](std::size_t i){return parameters[i]->getValue();});
+    }))return false;
+    saveValues=staged;return true;
 }
 
 void Processor::serviceProjectCapture() noexcept {
