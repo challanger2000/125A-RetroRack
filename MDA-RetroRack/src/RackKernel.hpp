@@ -2,7 +2,7 @@
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
-#include "../research/portable-pilot/RackBatch4DSP.hpp"
+#include "RackDelayDSP.hpp"
 #include "../research/portable-pilot/Batch5DSP.hpp"
 #include "../research/portable-pilot/RackDetuneDSP.hpp"
 #include "../research/portable-pilot/Batch6DSP.hpp"
@@ -30,7 +30,7 @@ class RackKernel {
     using SubSynth=batch3_dsp::SubSynth;
     using Stereo=batch3_dsp::Stereo;
     using Splitter=batch3_dsp::Splitter;
-    using Delay=batch4_dsp::Delay;
+    using Delay=rack_delay_dsp::Delay;
     using DelayPtr=std::unique_ptr<Delay>;
     using ThruZero=batch4_dsp::ThruZero;
     using DubDelay=batch4_dsp::DubDelay;
@@ -144,7 +144,7 @@ public:
             else if constexpr(std::is_same_v<T,Loudness>)return std::isfinite(d.Z0)&&std::isfinite(d.Z1)&&std::isfinite(d.Z2)&&std::isfinite(d.Z3);
             else if constexpr(std::is_same_v<T,SubSynth>)return std::isfinite(d.filt1)&&std::isfinite(d.filt2)&&std::isfinite(d.filt3)&&std::isfinite(d.filt4)&&std::isfinite(d.dvd)&&std::isfinite(d.phs)&&std::isfinite(d.osc)&&std::isfinite(d.phi)&&std::isfinite(d.env);
             else if constexpr(std::is_same_v<T,Splitter>)return std::isfinite(d.buf0)&&std::isfinite(d.buf1)&&std::isfinite(d.buf2)&&std::isfinite(d.buf3)&&std::isfinite(d.env);
-            else if constexpr(std::is_same_v<T,DelayPtr>){if(!std::isfinite(d->fil0)||d->ipos<0||d->ipos>d->size)return false;for(float v:d->buffer)if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,DelayPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,DubDelayPtr>){if(!std::isfinite(d->fil0)||!std::isfinite(d->env)||!std::isfinite(d->phi)||!std::isfinite(d->dlbuf)||d->dlbuf<0||d->dlbuf>d->size+1.f||d->ipos<0||d->ipos>d->size)return false;for(float v:d->buffer)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,MultiBand>)return std::isfinite(d.gain1)&&std::isfinite(d.gain2)&&std::isfinite(d.gain3)&&std::isfinite(d.fb1)&&std::isfinite(d.fb2)&&std::isfinite(d.fb3);
             else if constexpr(std::is_same_v<T,Ambience>){if(!std::isfinite(d.fil)||d.pos<0||d.pos>1023)return false;for(auto buf:{d.buf1,d.buf2,d.buf3,d.buf4})for(size_t i=0;i<1024;++i)if(!std::isfinite(buf[i]))return false;return true;}
