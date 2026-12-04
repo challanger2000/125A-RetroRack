@@ -73,3 +73,7 @@ Same Engineering revision 025a3f70fa33440f9352cc04ee948159fc2868ef as earlier fu
 ## Continuation 2026-12-04 — invocation-ordered project recall
 
 Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read in full, Guardrails lines 3389–3396 reopened (request identity before host stream callbacks, revalidation at commit, nested recall controls). Prior unchanged reading record retained. Product parent ae4de69b30f8b0def55f29443855680afd3d3fad verified; reopened actual Processor, wrapper, pinned JUCE setState, public host harness, project envelope and local exact transport/adapter dependencies. Scoped local test and native source candidate; native qualification and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — native host recall regression
+
+Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 4e4729125245acd401b5bc3bb771fe025aecc02a verified. Reopened actual public host harness, CMake, wrapper and prior reading ledger; pinned JUCE Windows InitDll/ExitDll/GetPluginFactory and SDK INLINE_UID_OF inspected. Exact retained local Looplex dependency hashes checked and independent wire/PCM test executed locally. Native Windows harness unbuilt, no full audit assertion.

@@ -1018,6 +1018,51 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_recall_order.cpp -o order && ./order
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_recall_order.cpp -o order-san && ./order-san
 
+### MDA-04 — native public host project-recall regression
+
+Extended the existing public VST3 harness to compile as a Windows x64
+test executable (LoadLibraryW, InitDll/ExitDll, GetPluginFactory,
+FreeLibrary); existing X11 editor and preload lock probes remain Linux
+only. Optional MDA_BUILD_HOST_TESTS CMake target uses the pinned JUCE
+VST3 SDK headers, not a second plugin implementation. New looplex-recall
+mode records 80 distinguishable stereo blocks at 96 kHz, verifies the
+entire 41,082-byte MDR2 envelope against an independent oracle, checks
+active callback-idle save, a live save during ongoing playback, short
+write failure, stopped-active and inactive saves, full component close
+and reload, fragmented cold recall, cold save before activation, two
+complete loops, corrupt/truncated state rejection, playback after failed
+recall, same-rate reactivation, and legacy empty project isolation.
+The host test is SOURCE ONLY until actually compiled and executed.
+No production DSP changes in this commit.
+
+Local GCC C++20 Release and ASan/UBSan/float-cast-overflow each passed
+the new portable oracle regression using the actual current Looplex
+adapter, capture, envelope and restore: 10,240 recorded stereo frames,
+20,480 replayed frames, 41,082-byte envelope. Independent per-sample
+oracle rejects modified recorded PCM even with repaired CRC, truncated
+wire and changed playback PCM. It does NOT run the public VST3 harness
+or prove Windows host behavior. Exact verified local blobs:
+LooplexHostOracle.hpp 7fcb893acbf8df65fcf4e47aab674735a7284c58,
+test_looplex_host_oracle.cpp 49e58d99471cef845e3b8406ed854c3baefba56f.
+Local dependencies verified: ProjectLoopState 5315293b44777590d117e180735d735be863bd07,
+LooplexAdapter 17cf52566920c452ae024eeb302f019ac723cd33,
+ProjectPcmRecords e2c6571469186fda5b3cee554a86da31cee063d9,
+PcmSnapshot e8f1fb87ee5366d9366275ad89327e85da146b83.
+
+Native build prerequisites genuinely absent locally (no JUCE headers;
+direct GitHub clone DNS failure). Pinned JUCE Windows module export
+definitions and SDK INLINE_UID_OF inspected. Windows loader, public
+host regression and full build NOT RUN. MDA-04 and full audit remain
+open. Known MDA-01 sample offset and MDA-02 parameter coherence
+findings are not fixed by these tests.
+
+Reproduce portable:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_looplex_host_oracle.cpp -o oracle && ./oracle
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_looplex_host_oracle.cpp -o oracle-san && ./oracle-san
+Native: configure pinned JUCE with MDA_BUILD_PLUGIN=ON,
+MDA_BUILD_HOST_TESTS=ON, build MdaRetroRack_VST3 and mda_vst3_host,
+run mda_vst3_host with actual module path and looplex-recall argument.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

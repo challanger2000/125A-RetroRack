@@ -1,4 +1,12 @@
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#endif
 #include "pluginterfaces/base/ibstream.h"
 #include "pluginterfaces/base/ipluginbase.h"
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
@@ -7,9 +15,16 @@
 #include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/gui/iplugview.h"
+#if defined(_WIN32)
+#include <windows.h>
+#include <filesystem>
+#else
 #include <dlfcn.h>
 #include <X11/Xlib.h>
 #undef Status
+#endif
+#include "LooplexHostOracle.hpp"
+#include <string_view>
 #include <array>
 #include <bit>
 #include <bitset>
@@ -121,7 +136,11 @@ static T* query(FUnknown* source,const TUID id){
 }
 
 struct Host {
+#if defined(_WIN32)
+    HMODULE library{};
+#else
     void* library{};
+#endif
     bool (*moduleExit)(){};
     IPluginFactory* factory{};
     IComponent* component{};
@@ -135,12 +154,21 @@ struct Host {
     std::vector<ParameterInfo> metadata;
 
     explicit Host(const char* path) {
+#if defined(_WIN32)
+        library=LoadLibraryW(std::filesystem::path(path).c_str());
+        require(library!=nullptr,"LoadLibraryW");
+        auto moduleEntry=reinterpret_cast<bool(*)()>(GetProcAddress(library,"InitDll"));
+        moduleExit=reinterpret_cast<bool(*)()>(GetProcAddress(library,"ExitDll"));
+        const auto getFactory=reinterpret_cast<IPluginFactory*(PLUGIN_API*)()>(GetProcAddress(library,"GetPluginFactory"));
+        require(moduleEntry&&moduleExit&&getFactory&&moduleEntry(),"VST3 InitDll");
+#else
         library=dlopen(path,RTLD_NOW|RTLD_LOCAL);
         if(!library)throw std::runtime_error(dlerror());
         auto moduleEntry=reinterpret_cast<bool(*)(void*)>(dlsym(library,"ModuleEntry"));
         moduleExit=reinterpret_cast<bool(*)()>(dlsym(library,"ModuleExit"));
         const auto getFactory=reinterpret_cast<IPluginFactory*(*)()>(dlsym(library,"GetPluginFactory"));
         require(moduleEntry&&moduleExit&&getFactory&&moduleEntry(library),"VST3 module entry");
+#endif
         factory=getFactory();require(factory,"factory");
         for(int32 i=0;i<factory->countClasses();++i){
             PClassInfo info{};
@@ -178,8 +206,8 @@ struct Host {
         require(audio->setBusArrangements(&stereo,1,&stereo,1)==kResultOk,"negotiate stereo");
         require(component->activateBus(kAudio,kInput,0,true)==kResultOk&&component->activateBus(kAudio,kOutput,0,true)==kResultOk,"activate audio buses");
     }
-    void start() {
-        ProcessSetup setup{kRealtime,kSample32,512,48000.};
+    void start(double rate=48000.) {
+        ProcessSetup setup{kRealtime,kSample32,512,rate};
         require(audio->setupProcessing(setup)==kResultOk,"setup");
         require(component->setActive(true)==kResultOk&&audio->setProcessing(true)==kResultOk,"activate");
         active=true;
@@ -200,7 +228,11 @@ struct Host {
         component->release();
         factory->release();
         require(moduleExit(),"module exit");
+#if defined(_WIN32)
+        require(FreeLibrary(library)!=0,"FreeLibrary");
+#else
         dlclose(library);
+#endif
     }
     Stream state() {
         Stream s;
@@ -274,6 +306,7 @@ void expect(const std::array<float,256>& pcm,float gain) {
         require(std::abs(pcm[2*i]-.25f*gain)<2.e-6f&&std::abs(pcm[2*i+1]+.5f*gain)<2.e-6f,
                 "complete stereo PCM mismatch");
 }
+#if !defined(_WIN32)
 unsigned childCount(Display* display,Window parent) {
     Window root{}, actualParent{}, *children=nullptr;
     unsigned count{};
@@ -339,10 +372,88 @@ void editorTest(const char* module) {
 }
 
 
+#endif
+
+static Stream looplexProject(){
+    Stream loop;
+    encode32(loop,magic);encode32(loop,920);
+    encodeFloat(loop,1.f);encodeFloat(loop,0.f);
+    encode32(loop,1);encode32(loop,1);
+    loop.data.push_back(32);loop.data.push_back(0);
+    for(unsigned k=0;k<14;++k)
+        encodeFloat(loop,k==3||k==5||k==6?1.f:k==4?.5f:0.f);
+    encode32(loop,crc32(loop.data));return loop;
+}
+
+static void looplexRecallTest(const char* module){
+    namespace oracle=looplex_host_oracle;
+    auto config=looplexProject();Stream saved;
+    {
+        Host h(module);require(h.recall(config),"recording project");h.start(oracle::rate);
+        Queue q;q.id=h.lane;q.points={{0,1.}};
+        Changes change;change.queues.push_back(&q);
+        for(unsigned block=0;block<oracle::blocks;++block){
+            auto pcm=h.run(block==0?&change:nullptr,oracle::left(block),oracle::right(block));
+            for(unsigned i=0;i<oracle::blockFrames;++i)
+                require(pcm[2*i]==oracle::left(block)&&pcm[2*i+1]==oracle::right(block),"record monitoring mismatch");
+        }
+        q.points={{0,0.}};const auto first=h.run(&change,0,0);
+        // Active component, no callbacks during getState.
+        saved=h.state();require(oracle::valid(saved.data,config.data),"active idle state: invalid recorded PCM");
+        require(oracle::playback(saved.data,first,0),"first recorded playback block");
+        std::atomic<bool> good=true;std::atomic<unsigned> calls=0;
+        std::jthread audio([&](std::stop_token stop){
+            try{
+                unsigned block=1;
+                while(!stop.stop_requested()){
+                    require(oracle::playback(saved.data,h.run(nullptr,0,0),block++),"concurrent playback");
+                    ++calls;std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+            }catch(...){good=false;}
+        });
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+        while(!calls.load()&&good.load()&&std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+        require(calls.load()>0&&good.load(),"audio worker did not start");
+        auto live=h.state();audio.request_stop();audio.join();
+        require(good.load()&&live.data==saved.data,"live save changed PCM");
+        Stream shortWrite;shortWrite.shortWrite=true;
+        require(h.component->getState(&shortWrite)!=kResultOk,"short write accepted");
+        require(h.audio->setProcessing(false)==kResultOk,"stop processing");
+        require(h.state().data==saved.data,"stopped but active save");
+        require(h.component->setActive(false)==kResultOk,"deactivate");h.active=false;
+        require(h.state().data==saved.data,"inactive save");
+        h.close();
+    }
+    {
+        Host fresh(module);saved.maxRead=13;
+        require(fresh.recall(saved),"cold fragmented recall");
+        require(fresh.state().data==saved.data,"cold save converted original rate");
+        fresh.start(oracle::rate);
+        for(unsigned block=0;block<2*oracle::blocks;++block)
+            require(oracle::playback(saved.data,fresh.run(nullptr,0,0),block),"cold recall playback mismatch");
+        auto corrupt=saved;corrupt.data.back()^=1;
+        require(!fresh.recall(corrupt),"bad CRC accepted");
+        auto truncated=saved;truncated.data.pop_back();
+        require(!fresh.recall(truncated),"truncated PCM accepted");
+        require(fresh.state().data==saved.data,"failed load changed valid recording");
+        require(oracle::playback(saved.data,fresh.run(nullptr,0,0),0),"failed load changed audio");
+        require(fresh.audio->setProcessing(false)==kResultOk&&fresh.component->setActive(false)==kResultOk,"deactivate restored recording");
+        fresh.active=false;fresh.start(oracle::rate);
+        require(oracle::playback(saved.data,fresh.run(nullptr,0,0),0),"reactivated playback mismatch");
+        require(fresh.recall(config),"fresh legacy project");
+        require(fresh.run(nullptr,0,0)==std::array<float,256>{},"legacy recall retained old recording");
+        fresh.close();
+    }
+    std::printf("Public Looplex: %zu bytes, active/idle/inactive saves, cold reopen, %u replayed frames, rollback and restart PASS\n",saved.data.size(),2*oracle::frames);
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
+#if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
+#endif
+        if(argc==3&&std::string_view(argv[2])=="looplex-recall"){looplexRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="recall-order"){
             Host target(argv[1]);
             auto a=project(.5f,.5f),b=project(.75f,.5f);
@@ -431,6 +542,7 @@ int main(int argc,char** argv) {
             target.close();
             return rendered[116]==.25f&&std::abs(rendered[118]-.25f*std::sqrt(10.f))<1e-6f?0:1;
         }
+#if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="lock"){
             Host target(argv[1]);
             require(target.recall(project(.5f,.5f)),"initial trace state");
@@ -446,6 +558,7 @@ int main(int argc,char** argv) {
             target.close();
             return 0;
         }
+#endif
         if(argc==3&&std::string_view(argv[2])=="reject"){
             Host target(argv[1]);
             auto invalid=project(.75f,.5f);
