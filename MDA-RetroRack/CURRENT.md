@@ -4,9 +4,11 @@ Active development branch `develop/mda-v0.1.0`. The 35 original FX are now
 connected to the JUCE VST3 development target. The authoritative original
 asset is staged separately from 125A-Branding. No owner-approved release.
 The Linux VST3 host fixture exercises actual state, audio, automation and
-editor lifecycle. Windows x64 compilation succeeded in run 47242808550. Access to its encrypted
-artifact, Windows execution and Studio Pro / ASIO remain unverified. See [the current self-audit](docs/SELF-AUDIT-V0.1.0.md) before
-using or packaging this development build.
+editor lifecycle. The Windows x64 artifact from run 47242808550 was authenticated
+and tested under Wine. The final Studio Pro test is **NO-GO**. Timed automation,
+concurrent saves, unsupported sample rates and loop recall have reproducible
+failures. Native Windows GUI, Studio Pro and ASIO remain unverified. See
+[the current self-audit](docs/SELF-AUDIT-V0.1.0.md).
 
 ## Historical research checkpoints
 

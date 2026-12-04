@@ -22,7 +22,7 @@ Only the MDA project and its separate Windows check are changed.
 | Editor | `Editor.cpp`: Carbon layout, scroll, named rotary controls, bypass, master mix, order controls, remove/add, preset file operations, corner scaling. Exact product-format Linux module passed 20 X11 attach/resize/remove cycles alongside verified stereo callbacks. The master asset SVG is in the locally staged bundle. | **PASS** for tested X11 lifecycle, resize dimensions and simultaneous audio. Each mouse/keyboard control, editor dialogs, independent DPI/sizing and recall in Studio Pro, and original unit/choice presentation across every effect **NOT RUN**. |
 | Preset and event handling | Portable configured rack save/load. Looplex Record via effect parameter. No MIDI bus exposed in current stereo VST3. | Basic state file path implemented. Original full factory bank, captured audio, and legacy Looplex sustain/wheel/resync MIDI **NOT IMPLEMENTED / NOT VERIFIED**. |
 | Realtime | Actual Linux VST3 lock interposer observed one mutex call inside Process, attributable to stock JUCE callback synchronization. Expensive effects still undergo inherited finiteness scans. | **FAIL** for the callback lock gate. Actual worst-case deadline profiles, audio-allocation trace and native ASIO **NOT RUN**. |
-| Host diagnostics | Local Linux SDK Validator 47/47 and separate 125A Test Lab P22 inspected the exact exported module. VST3 reports one stereo input/output and no events, distinct component/controller CIDs and 450 parameters. | Scoped **PASS**. Windows validator/tester/test lab, actual host/ASIO and end-to-end listening **NOT RUN**. |
+| Host diagnostics | Local Linux SDK Validator 47/47 and separate 125A Test Lab P22 inspected the exact exported module. VST3 reports one stereo input/output and no events, distinct component/controller CIDs and 450 parameters. | Scoped **PASS**. Windows validator, Tester Worker and Test Lab also ran under Wine. Real DAW, ASIO and listening **NOT RUN**. |
 
 ### Compiled original PCM comparison
 
@@ -72,14 +72,60 @@ audited product commit. The Windows workflow completed successfully and
 produced encrypted artifact `15792506102`. Previous run `47241818482` on
 the earlier code was cancelled by workflow concurrency.
 
-The configured Cloud rejects the artifact server
-`productionresultssa1.blob.core.windows.net` with HTTP 403. Binary extraction
-and actual Windows-module runtime probes remain **NOT RUN** until the
-encrypted artifact is accessible. The previous local MinGW route failed
-because pinned JUCE excludes MinGW, and the official Microsoft SDK redirect
-for the Clang route is blocked by the Cloud network policy. No plaintext
-Windows package, private branding resource or SDK asset was uploaded to
-GitHub.
+The official artifact endpoint returned HTTP 403 inside the Cloud. The owner
+supplied the encrypted artifact directly. Its SHA-256 matched the GitHub
+artifact digest `2c14c9da4df0651aede8f449cac78394ea113a29013a8b2ed7ee612e24b0caae`.
+The authenticated payload contains the MSVC x64 PE/VST3 with SHA-256
+`c0df5019a3b87349636c4a85982758aebe84e0c509bc57fc1fc35133f8531076`.
+The official 125A SVG was staged from its pinned repository and separately
+verified. The exact privately staged bundle was tested under Wine. No plaintext
+Windows module or private artwork was uploaded to GitHub.
+
+| Win64 verification on Wine | Actual observation | Scope |
+| --- | --- | --- |
+| Steinberg Validator 3.8.1 | 47 passed, 0 failed | Structural and generic functional checks |
+| 125A Test Lab P22 | One stereo input and output, no event buses | Format and class discovery |
+| 125A Plugin Tester Worker 0.3.3 | 39 PASS, 0 WARNING, 0 FAIL | The reported automation check verifies accepted process calls. It misses the offset fault below. The independent editor probe is separate. |
+| Public host state and render | 450 unique IDs, zero latency, isolated lane gain, CRC rejected and state/PCM preserved | Exact scoped ABI and PCM oracle |
+| All 35 adapters | 105 single-effect cases at 44.1, 48 and 96 kHz. Six variable block sizes per case, finite stereo PCM and exact saved state | Win64 processing inventory. Original reference comparisons are a separate Linux experiment. |
+| Concurrent instances and offline | Four simultaneous independent instances, 400 exact oracle-checked stereo blocks; two realtime and two offline | Gain and state isolation. Multi-editor and broad offline equivalence **NOT RUN**. |
+| Editor lifecycle | 50 second timeout after `attached`, during host `UpdateWindow` before the first audio thread starts in the instrumented probe. Disabling Wine's `d2d1` caused module-load failure and invalidated that comparison. | **INCONCLUSIVE** for the Windows editor. Native Windows was **NOT RUN**. Linux X11 evidence remains scoped. |
+
+The Windows CI workflow requires its portable regression step to pass for a
+successful job. Its independent raw per-case CTest output was unavailable
+through the Cloud. The locally witnessed 19/19 count is from Linux. Actual
+native Windows DAW, ASIO and musical acceptance were **NOT RUN**.
+
+## Release-blocking findings
+
+| ID / severity | Affected path | Independent reproduction and observed consequence |
+| --- | --- | --- |
+| MDA-01 / High | Pinned JUCE `processParameterChanges`, `Processor.cpp:204–217` | `win_host_probe.py offsets` compares the same stereo input across a real offset-59 update and a reference pass split at that position. Frame zero is `0.790569425` vs `0.25` on the left, with maximum stereo error `1.08113885`. Both calls accept and save the same final values. Also reproduced in the Linux VST3. |
+| MDA-02 / High | Pinned JUCE `processParameterChanges`, `Processor.cpp:360–379`, `PatchVst3.cmake:40–47` | `atomic-save` pauses the host at the second valid offset-zero queue. One saved alternating gain pair contains the new value of only the first queue. Real output starts at `[0.25, -0.5]` while the reopened snapshot produces `[0.7905694, -1.5811388]`. State CRC and VST3 return codes are valid. The state mutex excludes another control operation while the host writes parameters without it. |
+| MDA-03 / High | `Processor.cpp:162–173,192–202` and JUCE lifecycle | `rates` obtains success from setup, activation and audio processing at 32 and 192 kHz. The configured gain silently passes through dry. The same input and state yield the correct wet result at 44.1 and 96 kHz. Unsupported setup must be reported to the host. |
+| MDA-04 / High | `LooplexAdapter.hpp:31–37`, `Processor.cpp:176–189,360–379,408–428` | `looplex-recall` records 128 stereo frames and verifies their playback. The full reopened and deactivate/reactivate buffers are silent although exact parameter state survives. First frame changes from `[0.1249695, -0.2499695]` to `[0, 0]`. BeatBox recordings and VocInput pitch seed are separately absent from the format by source inspection. |
+| MDA-05 / High | Pinned JUCE `processAudio`, `Processor.cpp:219–233` | Actual callback lock observed on Linux. With twelve Delay modules, 64 samples and 96 kHz, 5/500 wall-clock and 4/500 thread-CPU intervals exceed the 666.7 microsecond budget. Low-load and 512-sample controls meet their observed budgets. No native ASIO conclusion. |
+| MDA-06 / High | Inherited and adapted effect paths, `src/Catalog.hpp`, `src/RackKernel.hpp` | Full original fidelity remains unqualified. The separate compiled reference yields measurable deviations in 39/90 fixtures above absolute 1e-6. Five VST2-origin reference plug-ins remain unexecuted. Some differences have documented causes and some need characterization. |
+
+Additional open qualification includes GUI visual and hit-target checks, original
+units and discrete text choices, the complete original preset inventory, legacy
+Looplex MIDI, and VST3 handling across application restart and live host settings.
+This version supports at most 32 retained automation banks per project including
+deleted banks. The count preserves lane identity, with a documented editing limit.
+
+## Test quality and coverage limits
+
+The portable Looplex test verifies live playback and clear, so it never exercises
+host save/reopen or `setActive` recovery. The Windows generic Worker accepts the
+same processor that fails the two-queue recall and offset PCM oracles. Finite
+PCM checks do not detect high sustained gain, incorrect wet/dry output,
+transitions at the wrong sample, or silence where the stimulus expected sound.
+The original reference matrix and the Win64 inventory are separate. Three of
+its exact TestTone comparisons do not produce sound. The executed sanitizer
+cases and negative controls protect specific paths without proving complete
+source, lifetime, or allocation coverage. A second independent reviewer and the
+full release contract matrix have not been completed. Closure is
+**PARTIAL / NOT VERIFIED** across source and functional coverage.
 
 ## Reproduction
 
@@ -97,6 +143,12 @@ directory with C++20, `-lX11 -ldl -pthread`. Pass the actual Linux
 VST3 module path. Run standalone, then with `editor` on an X11 test display,
 `reject`, and `offsets`. The last reproduces the open timing defect.
 The `lock` mode needs the interposer in the evidence archive preloaded.
+The Win64 evidence archive includes `win_host_probe.py` and
+`factory-defaults.json`. Set `MDA_BUNDLE` to the exact `.vst3` directory and
+`MDA_DEFAULTS` to that JSON in a Windows process. Run Win64 Python with modes
+`abi`, `offsets`, `atomic-save`, `rates`, `looplex-recall`, `multi-instance`
+and `44100`, `48000`, `96000`. The four stated functional failures exit 1.
+The evidence directory contains raw output and complete callback/PCM oracles.
 The Test Lab check is its P22 inspector linked against the local Linux SDK
 host library for this scoped probe.
 
