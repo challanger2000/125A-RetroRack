@@ -77,3 +77,7 @@ Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read 
 ## Continuation 2026-12-04 — native host recall regression
 
 Engineering 025a3f70fa33440f9352cc04ee948159fc2868ef unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 4e4729125245acd401b5bc3bb771fe025aecc02a verified. Reopened actual public host harness, CMake, wrapper and prior reading ledger; pinned JUCE Windows InitDll/ExitDll/GetPluginFactory and SDK INLINE_UID_OF inspected. Exact retained local Looplex dependency hashes checked and independent wire/PCM test executed locally. Native Windows harness unbuilt, no full audit assertion.
+
+## Continuation 2026-12-04 — Windows regression diagnostics
+
+Engineering advanced to 3ddf6bda8e480c885a75ff7604405646dcbac69f during this continuation; compared from 025a3f70fa33440f9352cc04ee948159fc2868ef. Seven appended Guardrails lines 3420–3426 with context 3417–3419 inspected (Release assertion-enabled CI, applies to always-active checks); START-HERE unchanged and read in full earlier in this turn. Existing reading record retained. Parent b0a3bd427b0fe779b31f412a1b020e371a9ab8a4 verified. Actual Windows run 47360642634 job 145136903759 logs inspected. Reopened three failing tests, exact Stereo algorithm and MSVC STL 17.14 xmemory raw allocation policy. Local exact test blobs verified; Stereo excerpt matched length and CRC, production candidate hash unchanged. Scoped diagnostic/test correction only; native requalification and full audit NOT VERIFIED.

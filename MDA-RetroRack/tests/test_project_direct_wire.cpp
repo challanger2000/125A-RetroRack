@@ -2,9 +2,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <new>
+#include <source_location>
+#include "VectorAllocationOracle.hpp"
 using namespace mda_rack;
 using namespace mda_rack::project_loops;
-static void check(bool b){if(!b)std::abort();}
+static void check(bool b,std::source_location loc=std::source_location::current()){
+    if(!b){std::fprintf(stderr,"%s:%u check failed\n",loc.file_name(),loc.line());std::abort();}
+}
 static thread_local bool track=false,fail=false;
 static thread_local std::size_t calls=0,allocated=0;
 void* operator new(std::size_t n){
@@ -53,16 +57,16 @@ int main(){
     calls=allocated=0;track=true;bool ok=capture.encode(c,bytesExpected-1,bytes);track=false;
     check(!ok&&bytes==old&&calls==0);
     calls=allocated=0;track=true;fail=true;ok=capture.encode(c,bytesExpected,bytes);track=false;fail=false;
-    check(!ok&&bytes==old&&calls==1&&allocated==bytesExpected);
+    check(!ok&&bytes==old&&allocation_oracle::matches(calls,allocated,bytesExpected));
     calls=allocated=0;track=true;ok=capture.encode(c,bytesExpected,bytes);track=false;
-    check(ok&&bytes.size()==bytesExpected&&calls==1&&allocated==bytesExpected);verify(bytes,frames,true);
+    check(ok&&bytes.size()==bytesExpected&&allocation_oracle::matches(calls,allocated,bytesExpected));verify(bytes,frames,true);
     // Independent PCM view encoder must produce exactly the same wire format.
     const std::array<project_pcm::Record,2> records{{{3,{96000,200,pcm}},{9,{48000,10,other}}}};
     std::vector<uint8_t> reference;check(project_pcm::encode(c,records,bytesExpected,reference)&&bytes==reference);
     capture.release();std::fill(pcm.begin(),pcm.end(),int16_t(0x5555));check(a.restoreRecordedPcm({96000,200,pcm}));
     AudioEpoch epoch;calls=allocated=0;track=true;
     ok=encodeLiveIfUnchanged(c,rows,bytesExpected,epoch,epoch.read(),bytes);track=false;
-    check(ok&&calls==1&&allocated==bytesExpected);verify(bytes,frames,false);
+    check(ok&&allocation_oracle::matches(calls,allocated,bytesExpected));verify(bytes,frames,false);
     check(!a.writeSnapshotLE(96000,200,std::span(bytes).first(4)));
     std::printf("%zu byte full-capacity stereo wire, exact independent LE oracle, one allocation, rollback and frozen/live paths PASS\n",bytesExpected);
 }

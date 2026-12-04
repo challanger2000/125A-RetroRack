@@ -1063,6 +1063,52 @@ Native: configure pinned JUCE with MDA_BUILD_PLUGIN=ON,
 MDA_BUILD_HOST_TESTS=ON, build MdaRetroRack_VST3 and mda_vst3_host,
 run mda_vst3_host with actual module path and looplex-recall argument.
 
+### Windows development check — first full portable-suite results
+
+Actual public Windows run 47360642634, job 145136903759, product commit
+b0a3bd427b0fe779b31f412a1b020e371a9ab8a4, MSVC 14.44.35207:
+all 46 portable executables compiled; 43 passed, 3 failed with
+0xc0000409 and no assertion diagnostics (test_project_direct_wire,
+test_snapshot_direct_copy, test_stereo_checked_write). Actual plugin
+compile and public host tests skipped. No Windows plugin PASS.
+
+Source-proven test assumption defect: the two allocation-count tests
+compare raw operator-new request bytes to vector payload bytes. MSVC
+STL tag vs-2022-17.14 xmemory blob f65246466cc6eb8038e6a2d2c9938e2a629e4aa9
+uses a 4096-byte threshold, 32-byte alignment and raw extra 31+pointer
+bytes (twice pointer bytes in Debug). For the x64 Release build that
+is 39 bytes. This makes the old exact raw-byte expectation incorrect
+on the inspected STL implementation. The actual first failing line
+was not logged, so this is not yet a verified complete explanation
+of the native failures. New tests require the same exact one-or-zero
+allocation count and platform-specific exact raw size, preserve every
+PCM and rollback assertion, add source-location diagnostics.
+The 4095/4096 and debug/release arithmetic is checked at compile time.
+
+Actual local GCC 14.2 Release and ASan/UBSan/float-cast-overflow
+each passed the updated full direct-wire (76,801,228 bytes) and seven
+direct snapshot cases. Stereo regression with diagnostics passed
+43,200 bit-exact blocks, 12 overflow/latch/reset and 15 invalid-state
+checks on both local GCC and Clang Release; production RackStereoDSP
+blob verified unchanged, original Stereo excerpt length 2190 and CRC
+62e6fce4 matched pinned Batch3DSP. Scoped excerpt, not whole checkout.
+Native Stereo failure remains unresolved; no relaxation of the exact
+comparison. Diagnostic prints rate/block/scene/sample, raw float bits,
+phase/cursor and buffer location. No speculative DSP change.
+All three edited tests use always-active check, not standard assert.
+
+Exact local tested blobs:
+VectorAllocationOracle.hpp e68c64c493f599d82bbb66ffba378864ced93203,
+test_project_direct_wire.cpp 39c9dcd32d932e0b1fb4228bfea2de1f5c0e2033,
+test_snapshot_direct_copy.cpp 547390f9335ad8a17ff8ed64f785fc8abd8a3296,
+test_stereo_checked_write.cpp b5f8d9f7ffd3a7a4482c813453737bfa8387f5e2.
+Windows workflow now separates portable compile/test, collects native
+build and host diagnostics after a portable test failure, and explicitly
+fails the job before sealing on any portable test failure. No skipped
+or failed test counts as PASS. One consolidated new Windows check is
+required; actual results remain NOT RUN for this revision.
+No product DSP/processor changes, no EMU changes. NO-GO unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

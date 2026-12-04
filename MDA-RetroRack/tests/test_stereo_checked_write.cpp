@@ -5,7 +5,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
-static void check(bool b){if(!b)std::abort();}
+#include <source_location>
+static void check(bool b,std::source_location loc=std::source_location::current()){
+    if(!b){std::fprintf(stderr,"%s:%u check failed\n",loc.file_name(),loc.line());std::abort();}
+}
 static bool exact(float a,float b){return std::bit_cast<std::uint32_t>(a)==std::bit_cast<std::uint32_t>(b);}
 template<class D> void run(D& d,const float* l,const float* r,float* a,float* b,int n){const float* in[]{l,r};float* out[]{a,b};d.processReplacing(in,out,n);}
 int main(){
@@ -16,12 +19,23 @@ int main(){
             if(scene&&block%47==0)for(int k=0;k<5;++k){const float v=(scene==7?1.f:float((scene*13+block*7+k*19)%101)/100.f);original.setParameter(k,v);tested.setParameter(k,v);}
             for(int i=0;i<n;++i){const auto j=float(block*n+i);l[i]=block%53<33?.41f*std::sin(j*.0123f):0.f;r[i]=block%53<33?.32f*std::cos(j*.0432f):0.f;}
             run(original,l.data(),r.data(),a.data(),b.data(),n);run(tested,l.data(),r.data(),x.data(),y.data(),n);
-            check(tested.finite()&&exact(original.phi,tested.phi)&&original.bufpos==tested.bufpos);
-            for(int i=0;i<n;++i)check(exact(a[i],x[i])&&exact(b[i],y[i]));
+            const bool stateOK=tested.finite()&&exact(original.phi,tested.phi)&&original.bufpos==tested.bufpos;
+            if(!stateOK)std::fprintf(stderr,"Stereo state mismatch rate=%.0f blockSize=%d scene=%d block=%d finite=%d fault=%d phase=%08x/%08x cursor=%d/%d delay=%.9g modulation=%.9g\n",sr,n,scene,block,int(tested.finite()),int(tested.fault),std::bit_cast<uint32_t>(original.phi),std::bit_cast<uint32_t>(tested.phi),original.bufpos,tested.bufpos,tested.fdel,tested.mod);
+            check(stateOK);
+            for(int i=0;i<n;++i){
+                const bool pcmOK=exact(a[i],x[i])&&exact(b[i],y[i]);
+                if(!pcmOK)std::fprintf(stderr,"Stereo PCM mismatch rate=%.0f blockSize=%d scene=%d block=%d sample=%d left=%08x/%08x right=%08x/%08x phase=%08x delay=%.9g modulation=%.9g\n",sr,n,scene,block,i,std::bit_cast<uint32_t>(a[i]),std::bit_cast<uint32_t>(x[i]),std::bit_cast<uint32_t>(b[i]),std::bit_cast<uint32_t>(y[i]),std::bit_cast<uint32_t>(tested.phi),tested.fdel,tested.mod);
+                check(pcmOK);
+            }
             ++blocks;
         }
-        for(int i=0;i<4800;++i)check(exact(original.buffer[i],tested.buffer[i]));
+        for(int i=0;i<4800;++i){
+            const bool bufferOK=exact(original.buffer[i],tested.buffer[i]);
+            if(!bufferOK)std::fprintf(stderr,"Stereo delay memory mismatch rate=%.0f blockSize=%d scene=%d index=%d reference=%08x actual=%08x\n",sr,n,scene,i,std::bit_cast<uint32_t>(original.buffer[i]),std::bit_cast<uint32_t>(tested.buffer[i]));
+            check(bufferOK);
+        }
     }
+    std::printf("%u bit-exact reference blocks passed\n",blocks);std::fflush(stdout);
     unsigned faults=0;
     for(float sr:{44100.f,48000.f,96000.f})for(float sign:{-1.f,1.f})for(float modulation:{0.f,1.f}){
         rack_stereo_dsp::Stereo d(sr);d.setParameter(3,modulation);l[0]=r[0]=sign*std::numeric_limits<float>::max();
@@ -29,6 +43,7 @@ int main(){
         l[0]=r[0]=.25f; a[0]=b[0]=7.f;run(d,l.data(),r.data(),a.data(),b.data(),1);check(a[0]==7.f&&b[0]==7.f&&!d.finite());
         d=rack_stereo_dsp::Stereo(sr);run(d,l.data(),r.data(),a.data(),b.data(),1);check(d.finite()&&std::isfinite(a[0])&&std::isfinite(b[0]));++faults;
     }
+    std::printf("%u overflow/latch/reset cases passed\n",faults);std::fflush(stdout);
     unsigned indices=0;
     for(float sr:{44100.f,48000.f,96000.f})for(int mode=0;mode<5;++mode){
         rack_stereo_dsp::Stereo d(sr);d.setParameter(3,1.f);
