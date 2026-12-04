@@ -1,5 +1,6 @@
 #pragma once
 #include <atomic>
+#include <bit>
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -73,21 +74,35 @@ public:
         }
         live[i].store(stereo);
     }
-    // Control owner only, after ready. No concurrent release or second reader.
-    // Sequential consistency is intentional: read live BEFORE checking tag.
-    // If live was already overwritten, its earlier tag publication is visible.
-    bool copy(std::vector<uint32_t>& out,unsigned* duration=nullptr) const {
+private:
+    // One serialized control reader. Read live BEFORE tag (both SC).
+    // The converter runs only on the control thread, using pre-sized output.
+    template<class T, std::size_t stride, class Convert>
+    bool copyFrames(std::vector<T>& out,unsigned* duration,Convert convert) const {
         const auto token=state.load();
         if((token&phaseMask)!=ready)return false;
         const auto generation=token>>2;
+        if(length>out.max_size()/stride)return false;
         try {
-            std::vector<uint32_t> next(length);
+            std::vector<T> next(length*stride);
             for(std::size_t i=0;i<length;++i){
                 const auto current=live[i].load();
-                next[i]=tags[i/pageFrames].load()==generation?frozen[i]:current;
+                const auto word=tags[i/pageFrames].load()==generation?frozen[i]:current;
+                convert(next.data()+stride*i,word);
             }
             out.swap(next);if(duration)*duration=seconds;return true;
         } catch(const std::bad_alloc&) { return false; }
+    }
+public:
+    bool copy(std::vector<uint32_t>& out,unsigned* duration=nullptr) const {
+        return copyFrames<uint32_t,1>(out,duration,[](uint32_t* p,uint32_t word){*p=word;});
+    }
+    // Decode directly into the final PCM array; no intermediate packed array.
+    bool copyStereo(std::vector<int16_t>& out,unsigned* duration=nullptr) const {
+        return copyFrames<int16_t,2>(out,duration,[](int16_t* p,uint32_t word){
+            p[0]=std::bit_cast<int16_t>(static_cast<uint16_t>(word));
+            p[1]=std::bit_cast<int16_t>(static_cast<uint16_t>(word>>16));
+        });
     }
     bool release() noexcept {
         auto old=state.load();

@@ -60,13 +60,9 @@ public:
  };
  bool copySnapshot(Snapshot& out) const {
     if(!data)return false;
-    try {
-        std::vector<uint32_t> words;unsigned duration=0;
-        if(!data->copy(words,&duration))return false;
-        Snapshot next{sampleRate,duration,std::vector<int16_t>(words.size()*2)};
-        for(size_t i=0;i<words.size();++i){next.samples[2*i]=unpack(words[i],0);next.samples[2*i+1]=unpack(words[i],16);}
-        out.samples.swap(next.samples);out.rate=next.rate;out.seconds=next.seconds;return true;
-    } catch(const std::bad_alloc&) { return false; }
+    Snapshot next{sampleRate,0,{}};
+    if(!data->copyStereo(next.samples,&next.seconds))return false;
+    out.samples.swap(next.samples);out.rate=next.rate;out.seconds=next.seconds;return true;
  }
  bool restoreRecordedPcm(RecordedPcm saved) noexcept {
     if(!data||!data->isIdle()||saved.rate!=sampleRate||saved.seconds<10||saved.seconds>200)return false;

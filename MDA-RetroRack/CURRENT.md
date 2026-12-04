@@ -502,6 +502,49 @@ approval of this aggregate footprint implied. The host currently still
 loses recorded content on recall/reactivation. No CI requested; EMU
 unchanged. MDA-04 remains open; NO-GO unchanged.
 
+### MDA-04 — eliminate redundant snapshot copy allocation
+
+The production development adapter already uses LooplexSnapshotDSP. Its
+control-side copy formerly allocated a packed stereo word vector and a
+second unpacked PCM vector simultaneously. Both copy APIs now share the
+same SC live-before-tag read path; signed LE channel bit patterns are
+decoded directly into the final int16 array. The audio writer, storage
+publication protocol and DSP arithmetic are unchanged. At 19,200,000
+stereo frames the removed packed array is 76,800,000 bytes (76.8 MB).
+This is a control-copy allocation saving, not a reduction in the
+preallocated live/frozen recording storage or complete project footprint.
+
+Actual local GCC 14.2.0 Release and ASan/UBSan each passed seven direct
+copy sizes (0, 1, 255, 256, 257, 65,537 and 19,200,000 stereo frames),
+forced pre-copy overwrite and separate writer thread, independent signed
+PCM and final live-word oracles, and exact metadata. Injected allocation
+failure in all six nonempty storage cases and the actual Loop copy
+retains old destination and metadata; retry succeeds. Allocation counting
+confirms exactly one final PCM allocation for nonempty copies and zero
+for empty copies. The actual Loop API is additionally checked. Reverting
+only the Loop to its former two-allocation copy fails the new regression
+(exit 134). Prior duration-change test rerun in Release and ASan/UBSan/
+float-cast-overflow: 2,340 bit-exact stereo blocks and 19 snapshots PASS.
+Thread overlap not forced in every schedule; TSan not rerun here.
+
+Local original base hashes checked: PcmSnapshot
+7d9539a64759fecfe31c93396dbcb4b33c399914, LooplexSnapshotDSP
+7640c0499fb1cba1cf411f8223243d7a826742d8, reference Loop
+a9be8d7362fc0add0c6b941b51d9f58f6f153ec0 and prior duration regression
+6efe9942074423dd1ad0b686cc139396a3b3f216.
+Exact tested new blobs:
+994cc34e509f2d4d13ef4136387a613a1f0107da,
+55ea739572168e2e9d411b768d5f286098c039c3,
+449183251fe00b941bb0696c7f485de9d181b395.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -pthread tests/test_snapshot_direct_copy.cpp -o direct-copy && ./direct-copy
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_snapshot_direct_copy.cpp -o direct-copy-san && ./direct-copy-san
+
+No full RackKernel/Windows VST3 execution, host state persistence,
+aggregate memory admission, ASIO deadlines or full audit verified.
+MDA-04 remains open. No CI requested; EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

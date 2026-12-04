@@ -29,3 +29,7 @@ Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d. START-HERE read in full. C
 ## Continuation 2026-12-04 — Looplex adapter candidate
 
 Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d unchanged; START-HERE read in full. Retained prior reading checkpoint. Reopened LooplexAdapter, RackKernel, recorded PCM regression and CMake; exact local original and snapshot headers matched verified product blobs. Product base ef70f6c advanced to 44c6ca3 during testing; inspected full intervening diff (documentation and independent duration regression only), preserved both. Scope adapter candidate, no full audit assertion.
+
+## Continuation 2026-12-04 — direct PCM copy
+
+Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45; START-HERE read in full. Compared from 536f54d9b6de57044f8ffae877f42be699a9a96d: eight appended Guardrails lines 3397–3404 with context 3394–3396, read in full (logical released-voice ownership across remap, actual dry panic PCM tests); unrelated to control-side PCM copy. Previous reading checkpoint retained. Product parent a04c3808ba85eda3c538f7fbdad946f5b3bb306e verified; reopened actual adapter and snapshot implementation, verified local base blob IDs before editing. Scope direct-copy memory reduction and scoped regression only.
