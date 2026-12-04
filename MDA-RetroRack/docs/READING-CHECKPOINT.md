@@ -33,3 +33,7 @@ Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d unchanged; START-HERE read 
 ## Continuation 2026-12-04 — direct PCM copy
 
 Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45; START-HERE read in full. Compared from 536f54d9b6de57044f8ffae877f42be699a9a96d: eight appended Guardrails lines 3397–3404 with context 3394–3396, read in full (logical released-voice ownership across remap, actual dry panic PCM tests); unrelated to control-side PCM copy. Previous reading checkpoint retained. Product parent a04c3808ba85eda3c538f7fbdad946f5b3bb306e verified; reopened actual adapter and snapshot implementation, verified local base blob IDs before editing. Scope direct-copy memory reduction and scoped regression only.
+
+## Continuation 2026-12-04 — project PCM envelope
+
+Engineering 0e3a8c769ef18dc62e86e3556dbbe11a6c9ded45 unchanged; START-HERE read in full. Retained prior reading checkpoint. Product parent 2afe7da2a3a719c66ff661178a1621763c1e7b91 verified; reopened actual Processor state paths, RackKernel configuration and RecordedPcmWire. Reconstructed exact local Loop and codec verified against blob IDs. Scope control-thread candidate format and local tests, no full audit assertion.

@@ -545,6 +545,49 @@ No full RackKernel/Windows VST3 execution, host state persistence,
 aggregate memory admission, ASIO deadlines or full audit verified.
 MDA-04 remains open. No CI requested; EMU unchanged.
 
+### MDA-04 — versioned project PCM envelope candidate
+
+The current Processor MDR1 configuration format is retained byte-for-byte.
+A separate MDR2 candidate encloses it with length-delimited Looplex PCM
+records keyed by the existing automation bank, one record per Looplex
+row including empty recordings. The envelope validates both CRCs,
+slot identity, duplicate/missing records, exact payload sizes and
+recorded rate/capacity. Parsing returns borrowed views, without allocating
+or decoding PCM. The existing Processor remains responsible for complete
+semantic parameter validation. The caller must supply a resource budget;
+aggregate lengths are bounded by the current signed-int host interface.
+No policy yet selected for 32 simultaneous maximum-capacity recordings;
+the codec rejects an unrepresentable size before allocating. No change
+to the existing product stream or parameter IDs in this commit.
+
+Actually executed GCC 14.2.0 Release (C++20 O2 strict FP) and
+ASan/UBSan/float-cast-overflow: each 12 recording/serialization/restore/PCM
+round trips at 44.1/48/96 kHz, lengths 0/1/63/512 frames, two Looplex
+banks and an ordinary effect, 10,190 rejection checks (including every
+truncated prefix, altered metadata with recomputed CRC, duplicate
+banks, missing records and insufficient budgets), exact full 200-second
+96 kHz synthetic PCM record and aggregate signed-int limit. The older
+MDR1 structural/CRC format is recognized. Independent bitwise CRC and
+standard CRC32 check vector agree. Removing the outer CRC validation
+aborts the negative regression (exit 134).
+Reconstructed exact local dependencies verified by Git blob hashes:
+LooplexDSP a9be8d7362fc0add0c6b941b51d9f58f6f153ec0 and RecordedPcmWire
+545ebbe83be450cf79e6d9078f075e30517fa562.
+New tested blobs f06d1252b4e984b540d45dbe69fb24813c547024 and
+79577d64aaf3df6d03228a550cfdfb3395b6fb66.
+
+Candidate only; no actual Processor integration, native host stream,
+coherent parameter/PCM ownership, sample-rate conversion, production
+aggregate admission policy or full VST3 regression verified. Structural
+legacy acceptance is not a DAW compatibility test. The synthetic
+full-capacity fixture is not a live 200-second recording. Direct
+GitHub clone was unavailable (DNS); scoped files reconstructed from
+connector. No CI requested, no EMU changes. MDA-04 remains open.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off tests/test_project_pcm_records.cpp -o project-pcm && ./project-pcm
+    g++ -std=c++20 -O1 -g -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie -fno-fast-math -ffp-contract=off tests/test_project_pcm_records.cpp -o project-pcm-san && ./project-pcm-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
