@@ -9,3 +9,7 @@ Produktpin 55213dd94fca0315a0ea3053bd96e32e63b1d738 auf develop/mda-v0.1.0 gegen
 ## Continuation 2026-12-04
 
 Engineering 9182d9e416af3c88fc2d81413ffe24f6036b7e08; START-HERE read and tail reopened. Verified comparison from 85ca96de7ff5adb0a61928a62d27e51513107e5e shows only ENGINEERING-GUARDRAILS.md six appended lines (3367–3372, preceding context from 3364). Read full diff: logical MIDI channel remap isolation, target-only PCM oracle, controller ownership and held notes across remap; no change to MDA exclusive PCM scope. Earlier unchanged mandatory reading record retained. Reopened Looplex research, actual Loop/adapter, rack path, previous test and Processor lifecycle/state paths. Current product parent 4d9cc4e1b3ec0bae0f96e77e61d453aaf1915094. No full audit claim.
+
+## Continuation 2026-12-04 — PCM wire codec
+
+Engineering f7ce9a7b27a07571a7970744224f7a038ffb633c. START-HERE read in full. Compared from 9182d9e416af3c88fc2d81413ffe24f6036b7e08: only eight appended Guardrails lines, 3373–3380 with context 3370–3372, fully inspected; exactly-once physical GUI gesture across reentrant recall, independent browser-row and acoustic tests. No change to exclusive PCM codec scope. Previous unchanged reading record retained. Reopened Processor.hpp, PatchVst3.cmake and actual local Looplex source/test verified by blob hashes. Parent f15a860098fa924d02be76904e493ef1f5c40aab. No full audit claim.

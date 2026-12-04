@@ -276,6 +276,38 @@ activation/reactivation, sample-rate transition policy, BeatBox recordings
 and VocInput seed, followed by actual host PCM and rollback tests.
 MDA-04 remains open; no new CI requested. No EMU change.
 
+### MDA-04 — portable recorded PCM wire codec
+
+Candidate length-delimited PCM payload: LE32 recording rate, actual capacity
+in seconds, stereo frame count; then signed LE16 interleaved stereo PCM.
+The enclosing future versioned project format must supply record identity,
+aggregate bounds and integrity checks. Both encode and decode operate on
+exclusive control-thread data only. Rejection preserves the destination.
+The previous local Looplex source, adapter and test blobs matched the
+product commit; previous Release and sanitizer binaries rerun successfully.
+
+Actual GCC 14.2.0 C++20 Release (-O2, strict FP) and ASan/UBSan/float-cast-overflow
+executables each passed nine actual recording/encode/decode/restore/playback
+scenes at 44.1/48/96 kHz, 36 rejection/rollback cases, independent explicit
+little-endian signed PCM bytes, empty-record round trips, and maximum 200-second
+96 kHz stereo capacity (19,200,000 frames, 76,800,012 payload bytes).
+The maximum-capacity fixture uses synthetic PCM, not a 200-second live
+recording. Both deliberate endian and trailing-byte-acceptance mutants
+were detected (exit 134). Tested blobs:
+545ebbe83be450cf79e6d9078f075e30517fa562,
+b4e2ebfeab3ca083ef91cc22ec62c1ce3eccc92c.
+
+Not wired into host state. The existing 8192-byte project cap and stack
+read buffer cannot carry audio; simply increasing them is not appropriate.
+At the existing 32-bank limit, even 32 maximum 96 kHz recordings would
+exceed INT_MAX before metadata. A host-integrated design must establish
+aggregate size and stream contracts without truncation, preserve old
+project compatibility, and obtain coherent audio snapshots without audio
+callback allocation, blocking or unsafe shared memory. Allocation-failure
+injection, outer CRC, host stream integration, sample-rate changes,
+activation and real DAW verification remain NOT RUN. MDA-04 open.
+No change to the original DSP, no EMU changes, no CI requested.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
