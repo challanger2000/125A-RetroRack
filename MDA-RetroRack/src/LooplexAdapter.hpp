@@ -1,12 +1,12 @@
 #pragma once
-#include "../research/portable-pilot/LooplexDSP.hpp"
+#include "../research/portable-pilot/LooplexSnapshotDSP.hpp"
 #include <array>
 #include <new>
 
 namespace mda_rack {
 class LooplexAdapter {
     std::array<float, 7> parameters{0.f, 0.f, 0.f, 1.f, .5f, 1.f, 1.f};
-    mda_loop::Loop loop;
+    mda_loop_snapshot::Loop loop;
     unsigned allocatedRate{};
     bool good{true};
     unsigned seconds() const noexcept {
@@ -14,10 +14,13 @@ class LooplexAdapter {
     }
 
 public:
+    using Snapshot = mda_loop_snapshot::Loop::Snapshot;
     explicit LooplexAdapter(float) noexcept {}
 
     // Called only during non-audio preparation of a replacement instance.
     bool prepare(float rate) {
+        if (!std::isfinite(rate) || rate < 44100.f || rate > 96000.f || !loop.readyForExclusiveOperation())
+            return false;
         const auto requested = static_cast<unsigned>(rate);
         if (allocatedRate != requested) {
             if (!loop.prepare(requested, 200))
@@ -25,13 +28,13 @@ public:
             allocatedRate = requested;
         }
         reset();
-        return true;
+        return good;
     }
 
     void reset() noexcept {
         good = loop.clear(seconds());
         loop.controls(parameters[3], parameters[4], parameters[5], parameters[6]);
-        // Allocated loop audio is session runtime state. No record edge is replayed here.
+        // No record edge is replayed here. Project PCM is imported separately.
     }
 
     void finishRecall() noexcept { reset(); }
@@ -47,9 +50,14 @@ public:
             loop.controls(parameters[3], parameters[4], parameters[5], parameters[6]);
     }
 
-    // Exclusive non-audio ownership only. The caller must copy the view
-    // before allowing rendering, and restore after applying configuration.
-    mda_loop::RecordedPcm recordedPcm() const noexcept { return loop.recordedPcm(); }
+    // Serialized control reader; service only by audio owner at a boundary
+    // or an exclusive quiescent owner. All require a retained instance.
+    bool requestSnapshot() noexcept { return loop.requestSnapshot(); }
+    bool cancelSnapshot() noexcept { return loop.cancelSnapshot(); }
+    bool serviceSnapshot() noexcept { return loop.serviceSnapshot(); }
+    bool copySnapshot(Snapshot& saved) const { return loop.copySnapshot(saved); }
+    bool releaseSnapshot() noexcept { return loop.releaseSnapshot(); }
+    // Exclusive non-audio ownership only, after applying configuration.
     bool restoreRecordedPcm(mda_loop::RecordedPcm saved) noexcept {
         if (!loop.restoreRecordedPcm(saved)) return false;
         good = true;

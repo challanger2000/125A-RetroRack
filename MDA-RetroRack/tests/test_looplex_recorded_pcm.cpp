@@ -61,10 +61,13 @@ int main(){
     std::array<float,128> al{},ar{},ao{},bo{};al.fill(.125f);ar.fill(-.25f);
     const float* in[]{al.data(),ar.data()};float* out[]{ao.data(),bo.data()};
     source.setParameter(2,1.f);source.processReplacing(in,out,128);source.setParameter(2,0.f);
-    auto av=source.recordedPcm();std::vector<int16_t> ap(av.samples.begin(),av.samples.end());
-    target.setParameter(2,1.f);target.finishRecall();check(target.restoreRecordedPcm({av.rate,av.seconds,ap}));
+    mda_rack::LooplexAdapter::Snapshot av;
+    check(source.requestSnapshot()&&source.serviceSnapshot()&&source.copySnapshot(av)&&source.releaseSnapshot());
+    const auto& ap=av.samples;
+    target.setParameter(2,1.f);target.finishRecall();check(target.restoreRecordedPcm(av.view()));
     al.fill(0);ar.fill(0);target.processReplacing(in,out,128);
     for(unsigned i=0;i<128;++i){check(ao[i]==float(ap[2*i])/32768.f&&bo[i]==float(ap[2*i+1])/32768.f);check(std::abs(ao[i]-.125f)<.0001f&&std::abs(bo[i]+.25f)<.0001f);}
-    target.processReplacing(in,out,128);check(std::equal(ap.begin(),ap.end(),target.recordedPcm().samples.begin()));
+    target.processReplacing(in,out,128);mda_rack::LooplexAdapter::Snapshot recalled;
+    check(target.requestSnapshot()&&target.serviceSnapshot()&&target.copySnapshot(recalled)&&target.releaseSnapshot());check(ap==recalled.samples);
     std::printf("%u record/restore/clear cases; %u rollback cases; full wrap and adapter PCM recall PASS\n",cases,rejects);
 }

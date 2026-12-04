@@ -47,6 +47,7 @@ public:
  }
  bool controls(float input,float p,float fb,float output){for(float v:{input,p,fb,output})if(!std::isfinite(v)||v<0||v>1)return false;imix=2.f*input*input;pan=p;feedback=fb;omix=.000030517578f*output*output;return true;}
  // One serialized control reader. Prepare and restore require quiescence.
+ bool readyForExclusiveOperation() const noexcept { return !data||data->isIdle(); }
  bool requestSnapshot() noexcept { return data&&data->request(); }
  bool cancelSnapshot() noexcept { return data&&data->cancel(); }
  bool releaseSnapshot() noexcept { return data&&data->release(); }

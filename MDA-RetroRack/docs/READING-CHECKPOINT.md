@@ -25,3 +25,7 @@ Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d; START-HERE read in full. C
 ## Continuation 2026-12-04 — Looplex snapshot DSP candidate
 
 Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d. START-HERE read in full. Compared from 06e17cac074e58a9259acbb3ffeed62f5070e092: eight appended Guardrails lines, 3389–3396, with preceding context 3386–3388. Read new rule: preserve latest-invocation recall ordering before host stream callbacks, revalidate at publication, test nested stream reentry with PCM; required for future host recall. Previous unchanged reading record retained. Reopened exact Loop, snapshot, adapter and snapshot test. Local original Loop and reconciled snapshot hashes verified. Product parent 43f8db51748f2ed81313d91f3211bc85de711854, advanced during testing; inspected intervening snapshot and test before reconciling. Standalone DSP research, no full audit assertion.
+
+## Continuation 2026-12-04 — Looplex adapter candidate
+
+Engineering 536f54d9b6de57044f8ffae877f42be699a9a96d unchanged; START-HERE read in full. Retained prior reading checkpoint. Reopened LooplexAdapter, RackKernel, recorded PCM regression and CMake; exact local original and snapshot headers matched verified product blobs. Product base ef70f6c advanced to 44c6ca3 during testing; inspected full intervening diff (documentation and independent duration regression only), preserved both. Scope adapter candidate, no full audit assertion.

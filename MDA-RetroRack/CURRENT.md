@@ -460,6 +460,48 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_snapshot_loop.cpp -o snapshot-loop && ./snapshot-loop
     g++ -std=c++20 -O1 -g -fno-fast-math -ffp-contract=off -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_snapshot_loop.cpp -o snapshot-loop-san && ./snapshot-loop-san
 
+### MDA-04 — Looplex adapter integration candidate
+
+The production development-branch LooplexAdapter now uses the previously
+qualified snapshot Loop instead of the exclusive recorded-PCM view.
+Existing RackKernel already constructs this adapter. Request, service,
+copy, cancel and release are explicit; the service is only for the audio
+owner at a boundary or a demonstrably quiescent owner. A retained instance
+and serialized control reader are required. Re-preparation is rejected
+while a snapshot is outstanding, even at the same sample rate. The
+ordinary Reset control still clears live content without changing an
+already captured snapshot. No host state or Processor change yet.
+
+Actual local GCC 14.2.0 Release, ASan/UBSan/float-cast-overflow and
+ThreadSanitizer: nine adapter lifecycle/recall scenarios, 360 exact-value
+stereo blocks against the unchanged research Loop, 189 playback blocks
+against saved PCM, three rates and three block sizes. Tests cover
+cancellation, stopped/exclusive capture, concurrent clear and recording
+with changed logical capacity, rejected preparation and restore, and
+record-on recall without retriggering. Separate render thread is used;
+overlap is not forced in every schedule. Removing the outstanding-snapshot
+guard causes regression exit 134. The existing recorded-PCM test was
+updated to use the snapshot API and rerun in Release and ASan/UBSan/
+float-cast-overflow: nine record/restore/clear cases, 45 rollback cases,
+full ring wrap and adapter PCM recall PASS.
+
+Actual local tested blobs: LooplexAdapter fac90b929ce28f83311eb92527fd25cdf5315a3b,
+LooplexSnapshotDSP 7640c0499fb1cba1cf411f8223243d7a826742d8,
+new test 6c652eea03c8768a1302044e7938fd435b67525c,
+updated test e90036cb467385fe114ad39dbbd707ec6c26ac68.
+The intervening commit 44c6ca3 adds a duration-change regression;
+preserved without overwriting its files.
+
+This is an adapter candidate on the development branch, not a complete
+VST3 build. Full RackKernel compilation and regression, host state
+serialization, whole-graph snapshot/lifetime ownership, sample-rate
+migration, aggregate memory admission and actual deadlines NOT VERIFIED.
+At 96 kHz the existing 200-second maximum preallocation becomes about
+154.2 MB per Looplex instance plus temporary control-copy memory; no
+approval of this aggregate footprint implied. The host currently still
+loses recorded content on recall/reactivation. No CI requested; EMU
+unchanged. MDA-04 remains open; NO-GO unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
