@@ -56,6 +56,13 @@ public:
         if(!lane.curve->prepare(frames,points,previous,discrete))return fail();
         lane.origin=lane.curve;lane.id=id;lane.initial=lane.previous=static_cast<float>(previous);index[id]=used;++used;return true;
     }
+    // Every nonempty queue carries a final host value, even if its curve
+    // is constant. Empty queues must not overwrite independently edited lanes.
+    std::bitset<Lanes> queuedLanes() const noexcept {
+        std::bitset<Lanes> result;
+        for(std::size_t i=0;i<used;++i)result.set(lanes[i].id);
+        return result;
+    }
     bool seal() noexcept {
         if(!building)return fail();
         building=false;ready=true;return true;

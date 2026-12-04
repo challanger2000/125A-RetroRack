@@ -69,13 +69,16 @@ public:
         return (snapshot>>32)==tag?value(snapshot):fallback;
     }
     void seed(unsigned tag,float v) noexcept { word.store(pack(tag,v),std::memory_order_release); }
-    bool setTagged(float v,unsigned tag) noexcept {
+    bool setTagged(float v,unsigned tag,bool* modified=nullptr) noexcept {
         if(!normalized(v)||liveEpoch.load(std::memory_order_acquire)!=tag)return false;
         if(range.interval>0.f)v=v>=.5f?1.f:0.f;
         auto before=word.load(std::memory_order_acquire);
         // A concurrent recall revokes writes aimed at the preceding project.
         for(unsigned retry=0;retry<8&&(before>>32)==tag;++retry)
-            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel))return true;
+            if(word.compare_exchange_strong(before,pack(tag,v),std::memory_order_acq_rel)){
+                if(modified)*modified=value(before)!=v;
+                return true;
+            }
         return false;
     }
     void setValue(float v) override { setTagged(v,liveEpoch.load(std::memory_order_acquire)); }
@@ -325,14 +328,19 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
             }
             return current();
         },
-        [this](const auto& values,const auto& changed){
-            // No host-visible intermediate ramp writes. Publish final values
-            // under the group guard, tagged to the entry project epoch.
-            for(unsigned i=0;i<parameterCount;++i)
-                if(changed[i]&&!p.parameters[i]->setTagged(values[i],tag))return false;
+        [this](const auto& values,const auto& queued){
+            // A nonempty host queue remains authoritative at final commit
+            // even if its value equals the block-entry snapshot. Preserve
+            // edits on unqueued lanes, and notify only actual value changes.
+            std::bitset<parameterCount> notify;
+            for(unsigned i=0;i<parameterCount;++i)if(queued[i]){
+                bool modified=false;
+                if(!p.parameters[i]->setTagged(values[i],tag,&modified))return false;
+                notify.set(i,modified);
+            }
             for(unsigned i=0;i<parameterCount;++i){
                 if(!current())return false;
-                if(changed[i])p.parameters[i]->sendValueChangedMessageToListeners(p.parameters[i]->getValue());
+                if(notify[i])p.parameters[i]->sendValueChangedMessageToListeners(p.parameters[i]->getValue());
             }
             return current();
         });

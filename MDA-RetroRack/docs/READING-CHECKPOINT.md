@@ -133,3 +133,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — stage-local automation integration
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent f25e19ecfc2d99ac90688d7d5ac8fb279892cbae verified. Reopened actual Processor/HostBlock render, AutomationBlock/Render, RackKernel Leslie/count, Catalog, Pilot gain and public host. Local exact planner/stage/test compiled GCC Release and sanitizers, detecting negative and four prior regressions executed. Local Leslie excerpt as previously identified, not entire RackKernel. Actual native integration NOT RUN; no full audit assertion.
+
+## Continuation 2026-12-04 — explicit automation endpoints
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent c17cea0ca5ed70b8b956ea199f917a9b14e914a0 verified. Reopened actual Processor/Parameter writes, add/restore, HostBlock and local exact AutomationStages/Block/Render. Short try-gate experiment executed and rejected due GUI starvation. New endpoint tests, sanitizer, prior five groups and negative run; exact local source blobs checked. Processor/native verification and full audit NOT VERIFIED.

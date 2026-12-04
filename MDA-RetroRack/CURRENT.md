@@ -1723,6 +1723,58 @@ Previous nine public tests retained. Trigger one consolidated Windows
 check; current integration not yet compiled/run. No full audit,
 native realtime or DAW approval. EMU unchanged.
 
+### MDA-02 — explicit constant host endpoints and rejected writer-gate experiment
+
+A concrete edge case in the stage executor: its old final write mask
+only included lanes whose sample-local value differed from the entry
+snapshot. A nonempty constant host queue therefore performed no final
+write, even if that parameter had been changed independently after
+the entry snapshot. The processed audio and persisted final value
+could then disagree. Development policy: an explicitly supplied
+nonempty host queue is authoritative at its successful final commit;
+empty and absent queues preserve independently accepted edits.
+This is a chosen ordering rule for overlapping edits, not a new
+parameter ID or wire format. Both executor helpers now report every
+nonempty queue. Parameter::setTagged returns the actual previous-value
+difference from the successful CAS to suppress redundant notifications.
+
+Local GCC Release and ASan/UBSan/float-cast-overflow PASS: 20 cases
+cover both executors, 0/1/63/128/8193 frames, bypass, unused lanes,
+constant queues, and explicitly absent/empty lanes. Modeled edits
+between entry and commit must preserve unrelated lanes and publish
+explicit endpoints. Restoring both previous executors with the new
+test fails at line 32 (exit 134). Prior five groups rerun Release:
+761234 affine checks, 263168 partition frames/57600 dense updates,
+960 timeline frames, 188100 exact Leslie frames, 106752 exact
+modeled serial-rack frames. Exact tested blobs AutomationBlock
+75e8c0ab306ab7e6818756e57b725786f9955948, AutomationRender
+ec33a9ee8a543a38aea9d220cd8b65cd80b27321, AutomationStages
+1e071d488ecbff2f34ce583e32a57c67aa3c7c89, final-values regression
+9c6902a673e4b152d8dbb8ca011fd57114e7353e. Actual Processor change
+not compiled locally; no native test of this correction yet.
+
+Rejected alternative: locally prototyped a short exclusive try-only
+parameter-publication gate (no allocation, no callback in gate),
+prevalidating all 450 words before first store. GCC Release and
+ASan/UBSan verified 903 malformed/stale-generation rejections and
+coherent accepted snapshots during 20k host groups, 20k independent
+GUI attempts and 40k saves. But Release accepted only 1 of 20000
+GUI attempts and 13 of 40000 saves (19979 host groups accepted);
+sanitizer run accepted 164 GUI attempts and 58 saves. Deliberately
+saturated contention is not representative DAW load, but it exposes
+unacceptable starvation and a void JUCE setValue path could silently
+discard accepted controller intent. Do NOT integrate this gate.
+Local diagnostic files were /tmp/mda-publication, not part of product.
+Existing bounded per-lane CAS can still fail after prior lanes changed,
+and direct GUI/host-controller writes are not fully serialized. Full
+MDA-02 concurrency qualification therefore remains open; this scoped
+correction does not claim atomic multi-writer publication.
+
+Windows stage-local candidate run 47403551150, job 145288081847
+still compiling at last check; portable step completed, raw log and
+native evidence not yet available. No further CI launched.
+EMU untouched; full audit and realtime qualification open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
