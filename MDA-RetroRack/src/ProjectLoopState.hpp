@@ -63,6 +63,19 @@ public:
         return project_pcm::encode(config,std::span(records).first(count),budget,out);
     }
 };
+// Choose a staging rate from an already inspected project. An inactive
+// processor must retain the native recording rate until host setup is known.
+inline bool preparationRate(const project_pcm::View& view,unsigned bank,float hostRate,bool hostPrepared,float& result) noexcept {
+    std::uint32_t loops=0;
+    if(!std::isfinite(hostRate)||hostRate<44100.f||hostRate>96000.f||bank>=project_pcm::banks||
+       !project_pcm::legacyLayout(view.configuration,loops)||!(loops&(std::uint32_t(1)<<bank)))return false;
+    if(view.legacy){if(!view.payloads[bank].empty())return false;result=hostRate;return true;}
+    const auto payload=view.payloads[bank];
+    if(payload.size()<recorded_pcm::headerBytes)return false;
+    const auto rate=recorded_pcm::get32(payload.data()),seconds=recorded_pcm::get32(payload.data()+4),frames=recorded_pcm::get32(payload.data()+8);
+    if(!project_pcm::validPcm(rate,seconds,frames)||payload.size()-recorded_pcm::headerBytes!=std::size_t(frames)*4)return false;
+    result=hostPrepared?hostRate:static_cast<float>(rate);return true;
+}
 // Control-thread migration into a newly prepared, unpublished adapter.
 inline bool restoreAtRate(mda_loop::RecordedPcm pcm,LooplexAdapter& loop) {
     if(pcm.rate==loop.recordingRate())return loop.restoreRecordedPcm(pcm);

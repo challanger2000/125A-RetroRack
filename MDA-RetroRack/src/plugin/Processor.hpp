@@ -1,12 +1,14 @@
 #pragma once
 #include "../Catalog.hpp"
+#include "../ProjectCaptureMailbox.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
 
 namespace mda_rack::plugin {
 inline constexpr std::size_t banks=32, controls=13, controlsPerBank=controls+1;
-inline constexpr int maximumProjectBytes=8192;
+// Transport-format limit, not a total process memory budget.
+inline constexpr int maximumProjectBytes=std::numeric_limits<int>::max();
 inline constexpr int initialWidth=920, initialHeight=600, minWidth=552, maxWidth=1380;
 inline constexpr unsigned masterIndex=0, bypassIndex=1;
 inline constexpr unsigned parameterCount=2+banks*controlsPerBank;
@@ -40,6 +42,9 @@ class Processor final : public juce::AudioProcessor {
     std::atomic<unsigned> epoch{1}, revision{0};
     std::atomic<int> width{initialWidth};
     std::atomic<bool> prepared{};
+    std::array<std::shared_ptr<Instance>,banks> saveOwners{};
+    project_loops::CaptureMailbox saveCapture;
+    std::array<float,parameterCount> saveValues{};
     std::array<Graph*,8> retired{};
     std::atomic<unsigned> retireRead{}, retireWrite{};
     std::array<std::array<float,8192>,2> scratch{};
@@ -54,6 +59,7 @@ class Processor final : public juce::AudioProcessor {
     void adopt() noexcept;
     bool restore(const void*, int, bool keepWindow);
     bool rebuildState(float);
+    void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
 
 public:
@@ -77,6 +83,7 @@ public:
     const juce::String getProgramName(int) override { return "Rack"; }
     void changeProgramName(int,const juce::String&) override {}
     juce::AudioProcessorParameter* getBypassParameter() const override;
+    bool saveProjectState(juce::MemoryBlock&);
     void getStateInformation(juce::MemoryBlock&) override;
     bool restoreProjectState(const void* data,int size) { return restore(data,size,false); }
     void setStateInformation(const void* data,int size) override { restoreProjectState(data,size); }
@@ -88,7 +95,7 @@ public:
     juce::RangedAudioParameter& parameter(unsigned index) noexcept;
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
-    bool loadPreset(const juce::MemoryBlock& bytes) { return restore(bytes.getData(),int(bytes.getSize()),true); }
+    bool loadPreset(const juce::MemoryBlock& bytes) { return bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)&&restore(bytes.getData(),int(bytes.getSize()),true); }
     bool failed(unsigned bank);
     std::array<float,26> meter(unsigned bank);
 };

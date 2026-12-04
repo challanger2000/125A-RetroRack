@@ -774,6 +774,65 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_recorded_pcm_rate.cpp -o rate && ./rate --full
     g++ -std=c++20 -O1 -g -pthread -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_recorded_pcm_rate.cpp -o rate-san && ./rate-san
 
+### MDA-04 — wire up Processor save/restore candidate
+
+The existing tested project PCM envelope and adapter are now connected to
+Processor::saveProjectState and restore. Ordinary racks still emit exact
+MDR1 configuration; Looplex racks emit MDR2 including per-bank PCM.
+The VST3 wrapper and rack file save propagate failure, rather than write
+a knowingly empty state. A cold restored Looplex is constructed at its
+native recording rate until actual host activation; differing-rate
+activation migrates once. Each retained instance's actual prepared rate,
+rather than only the global default, determines reuse.
+
+The fixed CaptureMailbox transfers a retained list of Looplex instances
+to a single audio owner. At callback exit the owner captures the group and
+reads parameter values, without heap allocation or wait in the mailbox.
+Control may cancel pending work or abandon an executing request; retained
+shared owners survive until cleanup acknowledgment. When the plugin is
+inactive, the control owner can service the request under the lifecycle
+quiescence assumption. While active, a 250 ms candidate control-thread
+deadline avoids indefinite waits if the host stops calling process.
+**Active but callback-idle saves can currently fail; no silent PCM loss
+or successful empty save is intended.** This is a material unresolved
+host-compatibility blocker, not a release policy. Existing MDA-02
+coherent automation-group serialization remains open; reading all
+parameters at a boundary is not proof of atomic groups or accepted versus
+applied Reset/Record consistency.
+
+Local GCC 14.2.0 Release, ASan/UBSan/float-cast-overflow and TSan each
+passed 200 mailbox cases (100 completed, 50 deterministically abandoned
+during execution, 50 canceled before service), exact per-bank old PCM
+after overwrite, failure rollback preserving a separate request and reuse.
+An omitted abandonment cleanup mutant fails (exit 134).
+Release and ASan/UBSan/float-cast-overflow each passed nine cold/active
+recall rate pairs, exact original PCM including a 30 kHz tone at 96 kHz,
+single-conversion equivalence, legacy controls and bank rejection.
+Actual tested blobs:
+757be025390249d95d2ee3ed4c0f4b9ad81c85e3 (mailbox),
+e9e5a0aacb24d9ba2d6df219931c7ef0016b9762 (mailbox test),
+1ab9becd07a00cc1e5c4ba5af4ef66eedb70c40f (bridge),
+c5aeb435d8ddf9fcee9c5b4d02cc3b0b5ffae500 (cold recall test).
+Reused local exact source blobs from prior candidate verified by Git hashes.
+
+Processor, Editor, generated JUCE wrapper changes are SOURCE CANDIDATE
+ONLY, not compiled here (full pinned JUCE and product checkout absent;
+GitHub DNS unavailable). Actual host dispatch, control/graph ownership,
+host lifecycle quiescence, active-idle saves, real parameter/PCM coherence,
+nested recall ordering, allocation failure and aggregate memory admission
+remain unverified. The project size cap is now the signed int transport
+limit, NOT a total RAM admission policy; before release it requires
+bounded actual resource policy and end-to-end negative tests. No new
+Windows build or host acceptance. No CI requested, no EMU changes.
+MDA-04 remains open; NO-GO unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_project_capture_mailbox.cpp -o mailbox && ./mailbox
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_project_capture_mailbox.cpp -o mailbox-san && ./mailbox-san
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_project_capture_mailbox.cpp -o mailbox-tsan && ./mailbox-tsan
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_cold_loop_recall.cpp -o cold && ./cold
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie tests/test_cold_loop_recall.cpp -o cold-san && ./cold-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

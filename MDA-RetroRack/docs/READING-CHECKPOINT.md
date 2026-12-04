@@ -53,3 +53,7 @@ Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read 
 ## Continuation 2026-12-04 — recorded PCM rate migration
 
 Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full and RESEARCH/RESAMPLING-OVERSAMPLING.md reopened. Prior unchanged reading record retained. Parent 14b590b1a54912222341e9520c71982d531a26fc verified. Reopened actual Processor lifecycle/restore, RackKernel Looplex access, ProjectLoopState, Processor.hpp, VST3 patch and pinned JUCE lifecycle/stream/callback-lock passages. Exact retained local Looplex, adapter, bridge and wire dependencies matched prior Git blobs. Scope local PCM rate conversion/migration and unbuilt Processor candidate; no full audit assertion.
+
+## Continuation 2026-12-04 — Processor PCM state candidate
+
+Engineering ea862fbde593ad39cee7cb280576e9e36314dd1d unchanged, START-HERE read in full, prior unchanged reading record retained. Product parent 8f6b4da1ad2fc640f1bc04ad0fce9a748e9bd5a6 verified; MDA AGENTS and current Processor lifecycle/save/restore, header, Editor rack file path, adapter, mailbox dependencies and prior wrapper checked. Exact local base blobs verified; local mailbox and cold recall regressions executed. Processor and host integration NOT RUN; no full audit assertion.

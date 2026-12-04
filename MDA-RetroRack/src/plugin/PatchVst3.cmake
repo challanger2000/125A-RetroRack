@@ -38,7 +38,8 @@ function(mda_patch_vst3)
 [=[        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
         {
             MemoryBlock project;
-            mda->getStateInformation (project);
+            if (! mda->saveProjectState (project))
+                return kResultFalse;
             using mda_rack::project_stream::Status;
             using mda_rack::project_stream::Transfer;
             const auto write = [state] (const std::uint8_t* src, std::int32_t size) -> Transfer

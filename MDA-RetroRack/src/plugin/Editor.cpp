@@ -213,10 +213,10 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             juce::MemoryBlock bytes;
             bool ok;
             if(saving) {
-                safe->processor.getStateInformation(bytes);
-                ok=path.withFileExtension("mdarack").replaceWithData(bytes.getData(),bytes.getSize());
+                ok=safe->processor.saveProjectState(bytes)
+                    &&path.withFileExtension("mdarack").replaceWithData(bytes.getData(),bytes.getSize());
             } else {
-                ok=path.getSize()>0&&path.getSize()<=8192
+                ok=path.getSize()>0&&path.getSize()<=maximumProjectBytes
                     &&path.loadFileAsData(bytes)&&safe->processor.loadPreset(bytes);
             }
             safe->status.setText(ok?juce::String{}:juce::String("The rack could not be saved or loaded."),
