@@ -16,8 +16,8 @@ struct BeatBoxKit {
 };
 inline bool validBeatBoxKitShape(float rate,unsigned recorded,std::size_t hats,std::size_t kicks,std::size_t snare) noexcept {
     if(!std::isfinite(rate)||rate<44100.f||rate>96000.f||recorded>7)return false;
-    const auto monoLimit=rate>49000.f?39998u:19998u;
-    const auto snareLimit=rate>49000.f?119998u:59998u;
+    const auto monoLimit=BeatBoxCapture::monoCapacity-2;
+    const auto snareLimit=BeatBoxCapture::snareCapacity-2;
     return hats>0&&hats<=monoLimit&&kicks>0&&kicks<=monoLimit&&snare>0&&snare<=snareLimit
         &&((recorded&1)||hats==5000)&&((recorded&2)||kicks==14000)&&((recorded&4)||snare==7000);
 }
@@ -29,8 +29,8 @@ inline bool validBeatBoxKit(BeatBoxKit kit) noexcept {
     return true;
 }
 class BeatBoxDSP {
-    std::array<float, 40000> hats{}, kicks{};
-    std::array<float, 120000> snareLeft{}, snareRight{};
+    std::array<float, BeatBoxCapture::monoCapacity> hats{}, kicks{};
+    std::array<float, BeatBoxCapture::snareCapacity> snareLeft{}, snareRight{};
     std::array<double, 12> p{.30, .45, .50, .46, .15, .50, .50, .70, .50, 0., 0., 0.};
     const float rate;
     const int hatSize, snareSize;
@@ -235,18 +235,18 @@ public:
             previous = sum;
             // The upstream attack and release coefficients are both initialized to zero.
             envelope = sum < envelope ? 0.f : sum;
-            hatPosition = advance(hatPosition, hatDelay, hatSize, high, hatThreshold);
+            hatPosition = advance(hatPosition, hatDelay, std::max(hatSize,hatSamples+2), high, hatThreshold);
             const float low = sum + kickState1 * kickCos - kickState2 * kickSin;
             kickState2 = .991f * (kickState1 * kickSin + kickState2 * kickCos);
             kickState1 = .991f * low;
-            kickPosition = advance(kickPosition, kickDelay, hatSize, low, kickThreshold);
+            kickPosition = advance(kickPosition, kickDelay, std::max(hatSize,kickSamples+2), low, kickThreshold);
 
             const float cosine = auditionKick ? kickCos : snareCos;
             const float sine = auditionKick ? kickSin : snareSin;
             const float mid = high + (.3f * sum) + snareState1 * cosine - snareState2 * sine;
             snareState2 = .991f * (snareState1 * sine + snareState2 * cosine);
             snareState1 = .991f * mid;
-            snarePosition = advance(snarePosition, snareDelay, snareSize, mid, snareThreshold);
+            snarePosition = advance(snarePosition, snareDelay, std::max(snareSize,snareSamples+2), mid, snareThreshold);
 
             if (auditionKick || auditionSnare) {
                 out[0][n] = out[1][n] = mid * (auditionKick ? .03f : .08f);

@@ -2,6 +2,7 @@
 #include "LooplexAdapter.hpp"
 #include "ProjectPcmRecords.hpp"
 #include "RecordedPcmRate.hpp"
+#include "BeatBoxKitRate.hpp"
 
 namespace mda_rack::project_loops {
 struct Entry { unsigned bank{}; LooplexAdapter* loop{}; BeatBoxCapture* box{}; };
@@ -135,7 +136,7 @@ inline bool restoreStaged(const project_pcm::View& view,unsigned bank,LooplexAda
 }
 // Legacy MDR1/MDR2 contains no BeatBox samples. Preserve the existing
 // factory initialization. A cold MDR3 recall stages at the saved rate;
-// different-rate custom kits require the not-yet-integrated rate converter.
+// active recall stages directly at the actual host rate.
 inline bool beatBoxPreparationRate(const project_pcm::View& view,unsigned bank,float hostRate,bool hostPrepared,float& result) noexcept {
     std::uint32_t loops=0,boxes=0;
     if(!std::isfinite(hostRate)||hostRate<44100.f||hostRate>96000.f||bank>=project_pcm::banks||
@@ -143,7 +144,6 @@ inline bool beatBoxPreparationRate(const project_pcm::View& view,unsigned bank,f
     if(!view.mixed){if(!view.payloads[bank].empty())return false;result=hostRate;return true;}
     beatbox_wire::Shape kit;
     if(!beatbox_wire::inspect(view.payloads[bank],kit))return false;
-    if(hostPrepared&&hostRate!=kit.rate&&kit.mask)return false;
     result=hostPrepared?hostRate:kit.rate;return true;
 }
 inline bool restoreBeatBoxStaged(const project_pcm::View& view,unsigned bank,BeatBoxDSP& box) {
@@ -152,8 +152,7 @@ inline bool restoreBeatBoxStaged(const project_pcm::View& view,unsigned bank,Bea
     if(!view.mixed)return view.payloads[bank].empty();
     beatbox_wire::Owned kit;
     if(!beatbox_wire::decode(view.payloads[bank],kit))return false;
-    if(kit.rate!=box.kit().rate)return kit.recorded==0;
-    return box.restoreKit(kit.view());
+    return beatbox_rate::restoreAtRate(kit.view(),box);
 }
 
 }

@@ -36,7 +36,7 @@ static void verify(const std::vector<uint8_t>& bytes,const std::vector<uint8_t>&
     auto fresh=std::make_unique<BeatBoxDSP>(48000.f);check(restoreBeatBoxStaged(v,9,*fresh)&&kitBytes(*fresh)==a);
     check(restoreBeatBoxStaged(v,11,*fresh)&&kitBytes(*fresh)==b);
     float rate=0;check(beatBoxPreparationRate(v,9,44100,false,rate)&&rate==48000);
-    check(!beatBoxPreparationRate(v,9,44100,true,rate)&&!beatBoxPreparationRate(v,3,48000,true,rate));
+    check(beatBoxPreparationRate(v,9,44100,true,rate)&&rate==44100&&!beatBoxPreparationRate(v,3,48000,true,rate));
 }
 int main(){
     LooplexAdapter loop(48000);check(loop.prepare(48000));

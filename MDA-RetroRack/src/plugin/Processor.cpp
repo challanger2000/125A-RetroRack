@@ -206,9 +206,7 @@ bool Processor::rebuildState(float rate) {
             if(!previous)return false;
             if(rate==displayed->nodes[i]->preparedRate){
                 if(!box->copyKitFrom(*previous))return false;
-            }else if(previous->kit().recorded){
-                // Do not silently erase the recorded kit. Rate migration
-                // remains a blocking development requirement.
+            }else if(!beatbox_rate::restoreAtRate(previous->kit(),*box)){
                 return false;
             }
         }

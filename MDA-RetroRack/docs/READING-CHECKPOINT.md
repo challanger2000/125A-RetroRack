@@ -105,3 +105,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — mixed project recording envelope
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent ed7db5fad26056ec66da91cd324b8bd244e48d7c verified; reopened actual project envelope, mailbox, shared storage, BeatBox capture/wire, Processor save/restore and lifecycle. Exact local base blobs checked. Mixed adapter/codec tests and nine regressions executed; native integration, recorded BeatBox rate migration and full audit NOT VERIFIED.
+
+## Continuation 2026-12-04 — BeatBox sample-rate migration
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, existing reading record retained. Product parent 65d4f5fe5d6a96a2bb55e1b749c82bde2a33d8f4 verified. Reopened actual RecordedPcmRate, BeatBoxDSP, ProjectLoopState, capture/wire, Processor rebuild; verified local base blobs. Candidate and adapter tests run Release and ASan/UBSan, periodic boundary negative and four regression groups. Native integration and full audit NOT VERIFIED.

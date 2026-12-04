@@ -1399,6 +1399,64 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie -ffp-contract=off tests/test_project_mixed_pcm.cpp -o mixed-san && ./mixed-san
     g++ -std=c++20 -O1 -g -pthread -fsanitize=thread -no-pie tests/test_project_mixed_pcm.cpp -o mixed-tsan && ./mixed-tsan
 
+### MDA-04 — BeatBox recorded kit rate migration
+
+Control-thread-only float32 one-shot sample-rate conversion uses the
+established Looplex Blackman-windowed sinc design (192 taps, 1024
+interpolated phases, cutoff 90% of lower Nyquist), but intentionally
+zero-extends one-shot boundaries instead of wrapping a periodic loop.
+Exact source-time grid, duration rounded to the nearest target frame
+(minimum one), no int16 quantization or clipping. Same-rate data is
+unchanged. At different rates only recorded voices are converted;
+factory voices are the original newly generated destination-rate kit.
+All conversions must succeed before the staged kit is committed.
+
+Original BeatBox recording limits step at 49 kHz (19998/39998 mono,
+59998/119998 stereo frames). The worst native recording length just
+above 49 kHz requires about 78364 mono and 235098 stereo frames at
+96 kHz. A same-size destination would truncate a valid recording.
+Candidate doubles physical playback arrays and capture offsets to
+80000/240000; native recording limits are unchanged. Playback cursor
+limits extend only when a migrated sample length requires it. This
+adds 1.28 MB of DSP arrays and about 2.57 MB of backing capture
+allocation per BeatBox versus previous candidate. Shared backing
+budget already accounts mirror allocation, not DSP arrays. BBK1 wire
+layout unchanged; larger validated sample lengths now supported.
+Overcapacity or nonfinite conversion rejects without committing.
+Repeated rate changes may accumulate resampling and duration-rounding
+error; extreme repeated migrations and complete frequency/transient
+response are not qualified.
+
+Actually executed GCC 14.2.0 Release with NDEBUG/strict FP and
+ASan/UBSan/float-cast-overflow each passed nine 44.1/48/96 kHz rate
+pairs, actual mixed-format adapter recall matching quiescent migration,
+same-rate exactness, unchanged factory voices, source preservation,
+selected analytic tone error <=5.0827982e-7 relative RMS (interior
+700/1000 Hz), selected 32 kHz alias ratios <=1.5756382e-6 for 96 to
+44.1/48 kHz, one-shot no wrap, tiny input, invalid and capacity
+rollback. Actual full-capacity recorded hat/kick/stereo snare from
+49001 to 96000: 236544 stereo playback frames against stored kit
+oracle, including beyond the original playback bounds and eventual
+silence; frozen mirror exact; re-recording retains original limit.
+A periodic-wrap mutant fails independent tail-impulse check (exit 134).
+Release reruns four prior groups: beatbox_restart 9, beatbox_kit_wire
+26/288, beatbox_capture 60, project_mixed_pcm 12/96 all PASS.
+Exact tested blobs:
+BeatBoxCapture 208cd87878624f2a87f1e947a0147b998ec6b22c,
+BeatBoxDSP 8e3a349e5841b374641805541d7819b2260682a3,
+BeatBoxKitRate 3abd9cce498b5d4b204263f070a17aff2986a4ff,
+ProjectLoopState 586061c6449f931991f4b61cb79b58eb1ba6ce4d,
+test_project_mixed_pcm 7e5de952f12d79fd9f103396f07c801706aa47e1,
+test_beatbox_kit_rate 605567f86299f8c7b1fb9e8b1816ac5c0ac6c719.
+Processor lifecycle and project restore source now use candidate.
+Native VST3 compile, BeatBox host recall/rate migration, real realtime,
+MDA-02 parameter coherence, resource failure and full audit NOT VERIFIED.
+No CI launched; EMU unchanged.
+
+Reproduce from MDA-RetroRack:
+    g++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -pthread tests/test_beatbox_kit_rate.cpp -o rate && ./rate
+    g++ -std=c++20 -O1 -g -pthread -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -no-pie -ffp-contract=off tests/test_beatbox_kit_rate.cpp -o rate-san && ./rate-san
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

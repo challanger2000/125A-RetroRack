@@ -9,8 +9,11 @@ namespace mda_rack {
 // requests, copies and cancels. Lifetime must outlast the attached DSP.
 class BeatBoxCapture {
 public:
-    static constexpr std::array<std::size_t,4> offsets{5,40005,80005,200005};
-    static constexpr std::size_t words=320005;
+    // Retain full duration when a maximum-length recording from just above
+    // 49 kHz is migrated to 96 kHz. Native recording limits stay unchanged.
+    static constexpr std::size_t monoCapacity=80000, snareCapacity=240000;
+    static constexpr std::array<std::size_t,4> offsets{5,5+monoCapacity,5+2*monoCapacity,5+2*monoCapacity+snareCapacity};
+    static constexpr std::size_t words=5+2*monoCapacity+2*snareCapacity;
 private:
     mda_snapshot::Storage storage{words};
 public:
