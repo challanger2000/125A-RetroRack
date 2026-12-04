@@ -49,6 +49,13 @@ function(mda_patch_vst3)
         MemoryBlock mem;
         getStateInformation (mem);]=])
 
+    # Reject unsupported rates before JUCE updates setup, precision or processor state.
+    replace_exact([=[        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]
+[=[        if (! std::isfinite (newSetup.sampleRate) || newSetup.sampleRate < 44100.0 || newSetup.sampleRate > 96000.0)
+            return kResultFalse;
+
+        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=])
+
     replace_exact([=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>]=]
         [=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>
 #include "MdaRackProcessorForWrapper.hpp"]=])
