@@ -7,6 +7,7 @@
 #include "RackThruZeroDSP.hpp"
 #include "RackRePsychoDSP.hpp"
 #include "../research/portable-pilot/Batch5DSP.hpp"
+#include "RackAmbienceDSP.hpp"
 #include "../research/portable-pilot/RackDetuneDSP.hpp"
 #include "../research/portable-pilot/Batch6DSP.hpp"
 #include "../research/portable-pilot/Batch7DSP.hpp"
@@ -39,7 +40,7 @@ class RackKernel {
     using DubDelay=rack_dub_delay_dsp::DubDelay;
     using DubDelayPtr=std::unique_ptr<DubDelay>;
     using MultiBand=batch5_dsp::MultiBand;
-    using Ambience=batch5_dsp::Ambience;
+    using Ambience=rack_ambience_dsp::Ambience;
     using RePsychoPtr=std::unique_ptr<rack_repsycho_dsp::RePsycho>;
     using DetunePtr=std::unique_ptr<rack_detune_dsp::Detune>;
     using Tracker=batch6_dsp::Tracker;
@@ -150,7 +151,7 @@ public:
             else if constexpr(std::is_same_v<T,DelayPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,DubDelayPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,MultiBand>)return std::isfinite(d.gain1)&&std::isfinite(d.gain2)&&std::isfinite(d.gain3)&&std::isfinite(d.fb1)&&std::isfinite(d.fb2)&&std::isfinite(d.fb3);
-            else if constexpr(std::is_same_v<T,Ambience>){if(!std::isfinite(d.fil)||d.pos<0||d.pos>1023)return false;for(auto buf:{d.buf1,d.buf2,d.buf3,d.buf4})for(size_t i=0;i<1024;++i)if(!std::isfinite(buf[i]))return false;return true;}
+            else if constexpr(std::is_same_v<T,Ambience>)return d.finite();
             else if constexpr(std::is_same_v<T,RePsychoPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,DetunePtr>){if(!std::isfinite(d->pos1)||!std::isfinite(d->pos2)||d->pos1<0||d->pos1>4096||d->pos2<0||d->pos2>4096||d->pos0<0||d->pos0>=4096)return false;for(float v:d->buf)if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,ThruZero>)return d.finite();

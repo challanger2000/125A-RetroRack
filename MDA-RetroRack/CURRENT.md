@@ -171,6 +171,33 @@ Reproduce from MDA-RetroRack:
     g++ -std=c++20 -O2 -fno-fast-math -ffp-contract=off tests/test_thruzero_checked_write.cpp -o test && ./test
     g++ -std=c++20 -O1 -g -fno-fast-math -ffp-contract=off -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie tests/test_thruzero_checked_write.cpp -o san && ./san
 
+### MDA-05 — Ambience checked-write candidate
+
+Derived from the pinned MIT Batch5DSP.hpp Ambience routine (blob
+2c9478d263fe7224ba7be08ed1b2b2703d272efb, exact 1966-byte struct
+FNV-1a b911e2a8, verified against local extraction). The candidate checks
+four allpass ring writes and validates the size before converting delay
+offsets. No limiter or original finite-path arithmetic change. Faults
+latch until reconstruction. Existing scratch-block discard remains in
+the processor. The new adapter and regression were locally compiled
+against the extracted original: Release and ASan/UBSan/float-cast-overflow
+each passed 43,200 bit-exact stereo blocks and exact final ring states,
+three rates, three block lengths, eight scenarios, live controls and
+silence. Six extreme signed input probes and three NaN size probes passed.
+Removing all four write checks fails the negative control (exit 134).
+The final relative include-path version also passed Release locally.
+Actual local adapter and test blob IDs: 144c117efdfa734a221e9500e179dc60b23bd37d
+and 11a2aded664db7d2cc4023d2b0e3b159df6af01d.
+
+Unpaced 12-Ambience serial kernel experiment at 96 kHz, 200 warmup and
+1000 measured calls, matching checksums, no CPU affinity:
+64 frames scan/checked p50 32.217/5.667 us, p99 113.384/32.647 us;
+512 frames p50 52.621/31.564 us, p99 242.102/96.252 us.
+Not native host deadline evidence. Integrated complete rack build and
+JUCE VST3 execution remain NOT RUN. MDA-05 stays open; no new CI requested.
+The earlier reading checkpoint remains on the same Engineering commit.
+Original DSP and EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
