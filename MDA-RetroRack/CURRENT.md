@@ -1,6 +1,19 @@
 # MDA current status
 
-Active development branch `develop/mda-v0.1.0`. No approved release or build. Scope: 35 original FX, no instruments. All 35 have research implementations: 32 earlier finite routine matrices, TestTone limited long-mode matrix, RezFilter provisional (3 numerical failures), Looplex provisional standalone adaptation with positive functional tests, not original bit-exact comparison. Historical finite reference comparison count 79,368 unchanged. [RezFilter stability study](research/portable-pilot/REZFILTER-STABILITY.md), [containment experiment](research/portable-pilot/REZFILTER-GUARD.md), [Schur realization candidate](research/portable-pilot/REZFILTER-LATTICE.md) now demonstrate stationary transfer equivalence and zero-input non-expansion for accepted coefficients. Modulation not bit-identical; unstable settings, driven gain and host safety remain unqualified. RezFilter remains BLOCKED. See [Looplex evidence](research/portable-pilot/LOOPLEX-RESEARCH.md). Full DSP safety, original binary/host comparisons, Looplex control/MIDI/recall, JUCE rack, real-time and automation qualification outstanding. No full QA or release approval. EMU baseline unchanged.
+Active development branch `develop/mda-v0.1.0`. The 35 original FX are now
+connected to the JUCE VST3 development target. The authoritative original
+asset is staged separately from 125A-Branding. No owner-approved release.
+The Linux VST3 host fixture exercises actual state, audio, automation and
+editor lifecycle. Windows x64 compilation succeeded in run 47242808550. Access to its encrypted
+artifact, Windows execution and Studio Pro / ASIO remain unverified. See [the current self-audit](docs/SELF-AUDIT-V0.1.0.md) before
+using or packaging this development build.
+
+## Historical research checkpoints
+
+Early research: all 35 effects had research implementations, while product
+integration and host qualification were open. The initial 79,368 scoped
+original-routine comparisons are historical evidence. The progression below
+records the actual scope of each earlier checkpoint.
 
 [Driven-gain study](research/portable-pilot/REZFILTER-DRIVEN-GAIN.md): identical stationary transfer retains excessive gain near the stability boundary; a verified stationary sinusoidal gain oracle is available. Neither a release policy nor a complete driven-input safety bound has been established. RezFilter remains BLOCKED.
 

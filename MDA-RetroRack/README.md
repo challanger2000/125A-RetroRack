@@ -1,3 +1,29 @@
 # 125A MDA RetroRack
 
-Prepared product directory, not an implemented VST3. Target: original mda effect DSP with the established 125A rack interaction and Carbon design. New JUCE-based Windows x64 VST3 with independently selected product/class IDs, parameter IDs, state format, preset namespace and version history. Verify exact upstream revision, effect inventory, licenses and reference renders before integration. No E-MU engine, binary resources or fixed-quantum dependency by default. See [CURRENT.md](CURRENT.md) and [AGENTS.md](AGENTS.md).
+A JUCE Windows x64 VST3 development target for the 35 original mda effects
+with the 125A rack workflow. Add, reorder, bypass and remove effects in a
+scrollable rack. Hosts see separate MDA component and parameter IDs.
+The current build and release status lives in [CURRENT.md](CURRENT.md).
+
+## Build
+
+Use the exact JUCE checkout `dabd5ad13cd869cba41046947fffc8e5ce5cd662`. The
+authoritative 125A-Branding checkout is
+`20c4d9d2a3b37e6a8d17e693ed76d9351203c288`. An authorized local checkout
+lets CMake stage the verified master logo in the VST3 resource directory.
+
+```powershell
+cmake -S MDA-RetroRack -B build/mda -G "Visual Studio 17 2022" -A x64 `
+  -DMDA_BUILD_PLUGIN=ON "-DMDA_JUCE_SOURCE=C:/deps/JUCE" `
+  "-DMDA_BRANDING_SOURCE=C:/deps/125A-Branding"
+cmake --build build/mda --config Release --target MdaRetroRack_VST3
+cmake --build build/mda --config Release
+ctest --test-dir build/mda -C Release --output-on-failure
+```
+
+For a portable DSP run omit `MDA_BUILD_PLUGIN`. Use
+`MDA_LOCAL_HOST_FIXTURE=ON` only for a local Linux ABI check. The fixture
+is not a distributed target. See [third-party notices](docs/THIRD-PARTY-NOTICES.md)
+and the [current self-audit](docs/SELF-AUDIT-V0.1.0.md) for evidence and open
+requirements. No EMU assets, original engine, or fixed-size EMU transport
+are needed by MDA RetroRack.
