@@ -2,6 +2,7 @@
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
+#include "RackStereoDSP.hpp"
 #include "RackDelayDSP.hpp"
 #include "RackDubDelayDSP.hpp"
 #include "RackThruZeroDSP.hpp"
@@ -32,7 +33,7 @@ class RackKernel {
     using Bandisto=extra_dsp::Bandisto;
     using Loudness=extra_dsp::Loudness;
     using SubSynth=batch3_dsp::SubSynth;
-    using Stereo=batch3_dsp::Stereo;
+    using Stereo=rack_stereo_dsp::Stereo;
     using Splitter=batch3_dsp::Splitter;
     using Delay=rack_delay_dsp::Delay;
     using DelayPtr=std::unique_ptr<Delay>;
@@ -167,7 +168,7 @@ public:
             else if constexpr(std::is_same_v<T,SpecMeterDSP>||std::is_same_v<T,DynamicsDSP>||std::is_same_v<T,RezFilterDSP>)return d.finite();
             else if constexpr(std::is_same_v<T,BeatBoxPtr>||std::is_same_v<T,LooplexPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,TestTone>){for(float v:{d.zz0,d.zz1,d.zz2,d.zz3,d.zz4,d.zz5,d.phi,d.dphi,d.sw,d.swd,d.swx,d.left,d.right})if(!std::isfinite(v))return false;return d.swt>=0;}
-            else {if(!std::isfinite(d.phi)||d.bufpos<0||d.bufpos>4410)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;return true;}},dsp);
+            else return d.finite();},dsp);
     }
     bool process(std::span<const float> l,std::span<const float> r,std::span<float> a,std::span<float> b) noexcept {
         if(l.size()!=r.size()||l.size()!=a.size()||l.size()!=b.size()||l.size()>8192)return false;

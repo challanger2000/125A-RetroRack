@@ -221,6 +221,29 @@ No measured speedup claimed. Integrated rack regressions, original endpoint
 oracle rerun, compiled host and real-time evidence NOT RUN. MDA-05 open.
 No new CI requested. Original DSP and EMU unchanged.
 
+### MDA-05 — Stereo checked-write candidate
+
+The previous Stereo adapter scans 4800 floats per render block. The derived
+adapter checks the mono sum before storage and validates delay offsets and
+cursor state before use. The original unusual 4410 write endpoint and 4410
+read modulus, phase arithmetic, and defined PCM are deliberately retained.
+No limiter or change to effect controls. Numerical faults latch until
+reconstruction; the existing processor scratch-block discard is required.
+
+The source extraction matches the pinned Batch3DSP.hpp Stereo struct
+(blob 935a610ec93711b69eeadb6da671afe0b1a186df, 2187 ASCII bytes,
+FNV-1a 9feefd8c). Local GCC C++20 Release and ASan/UBSan/float-cast-overflow
+executables each passed 43,200 bit-exact stereo blocks and exact final ring
+states, three rates, three block lengths, eight scenarios, live controls,
+maximum controls and silence. Twelve signed overflow/latch/reset cases and
+15 invalid cursor/phase/delay cases passed. Removing both per-write checks
+or removing the modulated offset check separately yields exit 134.
+Exact tested source and test blobs: 539865df565ffe4499448630e3bd0086991bf88d
+and 9ece40485cb153a31a48076f79f3f6e4607a1e57.
+No measured speedup claimed. Current complete rack build, JUCE ABI and
+native realtime qualification NOT RUN. MDA-05 remains open.
+Engineering pin unchanged. No CI requested; EMU and original DSP unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
