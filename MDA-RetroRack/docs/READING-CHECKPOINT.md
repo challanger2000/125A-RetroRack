@@ -157,3 +157,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — VocInput pitch history
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent e28979abe1a07b0e95e43d08be392b60c5f82987 verified; Windows 47413775990 actual job log inspected. Reopened original Batch8 VocInput, RackKernel history, actual Processor state and parameter paths, ProjectPcmRecords, ProjectLoopState, CaptureMailbox and public host. Local helper and test compiled/run Release and sanitizers against verified original VocInput excerpt, distinguishing negative executed. Native integration and full audit NOT VERIFIED.
+
+## Continuation 2026-12-05 — mixed seeded format coverage
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent cd5ccc4b2d271ffe49a0b00040bfbd19a9cc5e92 verified. Reopened ProjectPcmRecords, RecordedPcmWire, RackKernel VocInput history, existing mixed PCM regression. Local exact layout excerpt with independent CRC test Release/ASan/UBSan and detecting negative executed, previous VocInput helper regression rerun. Extended full mixed regression not yet run; native workflow pending. No full audit assertion.

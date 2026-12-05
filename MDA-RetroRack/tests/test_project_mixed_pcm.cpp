@@ -9,12 +9,19 @@ namespace pp=project_pcm;
 static void check(bool b,std::source_location loc=std::source_location::current()){
     if(!b){std::fprintf(stderr,"%u: check failed\n",loc.line());std::abort();}
 }
-static std::vector<uint8_t> config(bool reorder=false){
+static std::vector<uint8_t> config(bool reorder=false,bool seeded=false){
     std::vector<uint8_t> c(pp::configHeader+4*pp::configRow+4);
-    pp::put32(c.data(),pp::legacyMagic);pp::put32(c.data()+4,920);pp::put32(c.data()+8,0x3f800000u);
+    pp::put32(c.data(),seeded?voc_seed::configMagic:pp::legacyMagic);pp::put32(c.data()+4,920);pp::put32(c.data()+8,0x3f800000u);
     pp::put32(c.data()+16,(1u<<3)|(1u<<9)|(1u<<11)|(1u<<15));pp::put32(c.data()+20,4);
     const std::array<std::array<uint8_t,2>,4> rows{{{30,9},{32,3},{30,11},{0,15}}};
     for(unsigned i=0;i<rows.size();++i)std::copy(rows[reorder?3-i:i].begin(),rows[reorder?3-i:i].end(),c.begin()+pp::configHeader+i*pp::configRow);
+    if(seeded){
+        auto* row=c.data()+pp::configHeader+(reorder?0:3)*pp::configRow;
+        row[0]=26;
+        const voc_seed::Controls controls{.5f,.5f,.2f,.5f,.35f};
+        for(unsigned k=0;k<controls.size();++k)pp::put32(row+2+4*k,std::bit_cast<uint32_t>(controls[k]));
+        pp::put32(row+22,std::bit_cast<uint32_t>(.75f));
+    }
     pp::put32(c.data()+c.size()-4,pp::crc32(pp::Bytes(c).first(c.size()-4)));return c;
 }
 static void record(BeatBoxDSP& box,unsigned voice,float level,unsigned count){
@@ -46,9 +53,9 @@ int main(){
     std::array<int16_t,514> pcm{},changed{};pcm.fill(1024);changed.fill(-2048);
     AudioEpoch epoch;CaptureMailbox box;unsigned cases=0,rejections=0;
     std::vector<uint8_t> data;
-    for(unsigned i=0;i<12;++i){
+    for(unsigned i=0;i<24;++i){
         epoch.begin();record(*a,2,.25f,257+i);record(*b,1,.5f,511+i);check(loop.restoreRecordedPcm({48000,10,pcm}));epoch.end();
-        const auto first=kitBytes(*a),second=kitBytes(*b),c=config(i%2!=0);
+        const auto first=kitBytes(*a),second=kitBytes(*b),c=config(i%2!=0,i>=12);
         check(box.begin(rows));box.service([]{});check(box.ready());
         epoch.begin();record(*a,2,.125f,63);record(*b,1,.375f,61);check(loop.restoreRecordedPcm({48000,10,changed})==false);epoch.end();
         // Looplex exclusive restore rejects a retained snapshot. BeatBox
@@ -79,11 +86,37 @@ int main(){
         check(!pp::inspect(malformed,2097152,view));++rejections;
         // Pre-existing capture must not be cancelled by failed mixed group.
         check(bc->request());check(box.begin(rows));box.service([]{});check(!box.ready());box.cancel();check(ac->idle()&&!bc->idle()&&bc->cancel());++rejections;
+        if(i>=12){
+            // Mutate only the VocInput history, with both enclosing CRCs
+            // repaired. Neither the parser nor encoder may accept it.
+            auto badConfig=c;const auto offset=pp::configHeader+(i%2?0:3)*pp::configRow+22;
+            pp::put32(badConfig.data()+offset,0x7fc00000u);
+            pp::put32(badConfig.data()+badConfig.size()-4,pp::crc32(pp::Bytes(badConfig).first(badConfig.size()-4)));
+            auto malformed=data;
+            std::copy(badConfig.begin(),badConfig.end(),malformed.begin()+pp::envelopeHeader);
+            pp::put32(malformed.data()+malformed.size()-4,pp::crc32(pp::Bytes(malformed).first(malformed.size()-4)));
+            pp::View view;check(pp::inspect(data,2097152,view));
+            const auto prior=view.configuration.data();
+            check(!pp::inspect(malformed,2097152,view)&&view.configuration.data()==prior);++rejections;
+            check(!encodeLiveIfUnchanged(badConfig,rows,2097152,epoch,epoch.read(),data)&&data==old);++rejections;
+        }
         ++cases;
     }
     const auto c=config();std::array<pp::Record,1> oldRecords{{{3,{48000,10,pcm}}}};
     check(pp::encode(c,oldRecords,2097152,data));pp::View v;check(pp::inspect(data,2097152,v)&&!v.mixed&&!v.legacy);
     auto factory=std::make_unique<BeatBoxDSP>(44100);auto factoryBefore=kitBytes(*factory);check(restoreBeatBoxStaged(v,9,*factory)&&kitBytes(*factory)==factoryBefore);
     check(pp::inspect(c,2097152,v)&&v.legacy&&restoreBeatBoxStaged(v,11,*factory));
-    std::printf("%u mixed rack round trips, %u deterministic rejections, MDR1/MDR2 compatibility PASS\n",cases,rejections);
+    // MDR4 inside the old Looplex-only envelope, with legacy BeatBox factory.
+    const auto seededConfig=config(false,true);
+    check(pp::encode(seededConfig,oldRecords,2097152,data)&&pp::inspect(data,2097152,v)&&!v.mixed&&!v.legacy);
+    check(std::equal(v.configuration.begin(),v.configuration.end(),seededConfig.begin(),seededConfig.end()));
+    check(restoreBeatBoxStaged(v,9,*factory)&&kitBytes(*factory)==factoryBefore);
+    // Parameter-only mailbox requests must be explicitly opted in. Service
+    // exactly once; a cancelled request must never invoke its callback.
+    unsigned callbacks=0;
+    check(!box.begin({}));check(box.begin({},true));box.cancel();
+    box.service([&]{++callbacks;});check(callbacks==0&&box.idle());
+    check(box.begin({},true));box.service([&]{++callbacks;});box.service([&]{++callbacks;});
+    check(callbacks==1&&box.ready());box.cancel();check(box.idle());
+    std::printf("%u mixed rack round trips, %u deterministic rejections, MDR1/MDR2/MDR3/MDR4 compatibility and parameter-only mailbox PASS\n",cases,rejections);
 }

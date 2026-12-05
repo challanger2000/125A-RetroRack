@@ -2034,6 +2034,36 @@ rate change and invalid seed rollback (6 scenes, 6144 expected
 stereo frames). Actual integration, nested MDR4+PCM tests, realtime
 and full audit NOT VERIFIED. No final or DAW claim. EMU unchanged.
 
+### MDA-04 — seeded configuration validation and mixed-record regression
+
+Re-ran exact VocInputSeed helper regression and sanitizer executable:
+135 pitch histories and 69120 bit-exact cold-start stereo frames PASS.
+Added independent wire writer and bitwise CRC oracle to exercise the
+actual configuration-layout parser across all 24 permutations of two
+VocInput rows, BeatBox and Looplex, including bank 31. Local GCC Release
+and ASan/UBSan executed 528 accepted configurations and 2641 explicit
+rejections, including wrong fixed-mode seed, invalid floating-point
+seeds with repaired CRC, truncation and seeded config with no VocInput.
+Old MDR1 structural compatibility and unchanged output masks on rejection
+verified. Negative disabling seed validation fails at line 55 (134).
+Local test uses the exact layout/CRC excerpt of ProjectPcmRecords.hpp
+cb306b14ee888d006c0669e9e6b3a3f3ab4af387 with original LE word helpers
+and exact VocInputSeed, NOT the entire PCM encoder or RackKernel.
+Test blob 7d5970ba417828cc010a02cba0541dc7482d11e7.
+
+Extend the existing full mixed PCM regression from 12 to 24 round
+trips (12 with VocInput history in MDR4), retaining actual frozen/live
+BeatBox and Looplex sample comparisons, legacy MDR2 compatibility,
+both row orders, corrupted seed with both CRCs repaired, output
+rollback, and explicit empty parameter-only mailbox cancellation
+and single service. Full mixed regression added to source, NOT RUN
+locally because only the VocInput and layout sources are available
+in the current local fixture. No new workflow trigger; the prior
+Windows candidate is still running. Consolidate this additional
+regression with the next necessary native build.
+No DSP or wire format change in this continuation. Full audit and
+realtime qualification remain open; EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
