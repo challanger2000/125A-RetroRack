@@ -1,0 +1,38 @@
+name: MDA RetroRack - targeted native self-audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/mda-v0.1.0]
+    paths: [.github/workflows/mda-audit-native.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
+          path: JUCE
+          persist-credentials: false
+      - name: Build current actual VST3 and audit host
+        shell: pwsh
+        run: |
+          cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host --parallel 2
+          exit $LASTEXITCODE
+      - name: Reproduce known findings on public VST3 (red if reproduced)
+        shell: pwsh
+        run: |
+          $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
+          $hostExe = Get-Item -LiteralPath 'vst/Release/mda_vst3_host.exe'
+          $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "AUDIT_MODULE_SHA256=$sha"
+          & $hostExe.FullName $module.FullName audit-known-findings
+          exit $LASTEXITCODE
