@@ -2443,6 +2443,29 @@ original fidelity inventory, formal audit, exact-build validator and
 DAW/ASIO; authorized package not yet provided. The existing output
 trim and overload indication do not constitute a safety ceiling.
 
+### Trim compatibility native result and activation bypass audit
+
+Run 47474821308 at 2f3fa19e36980700700701666b93f921984720e4,
+job 145531662917, module bd43ba77f7a5d4f3644d9e1400774b9fed4e8786be88a495e65b6796c103d60d:
+70/70 portable suites, 18/18 native modes, 105/105 active-effect cases,
+7491960 compared words, 10 HWND cycles/1237 concurrent stereo callbacks.
+Trim offsets/flush and recorded/seeded states passed. 83/43000
+deadline misses; not native ASIO qualification.
+
+Self-audit source finding: rebuildState initialized new row wet smoother
+to 1 irrespective of saved bypass, and retained same-rate Looplex kept
+its previous wet setting across stopped edits. Cold activation,
+reactivation and rate change can therefore leak wet audio during the
+5 ms ramp even when the saved module is bypassed. Reset row smoother
+to the coherent activation snapshot at the quiescent activation boundary.
+Keep normal live bypass smoothing unchanged. New public host regression
+40 cases includes ordinary/empty-queue processing, stopped edits,
+rate changes and retained recorded Looplex. Existing all-effect global
+bypass test did not cover this defect. Source-derived finding; prior
+native reproduction and new native checks NOT RUN at commit. Also
+extend 105 all-effect integration cases with fresh offline instances
+and exact stereo comparison with realtime. No original DSP edits.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

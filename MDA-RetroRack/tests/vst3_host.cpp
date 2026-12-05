@@ -212,8 +212,8 @@ struct Host {
         require(audio->setBusArrangements(&stereo,1,&stereo,1)==kResultOk,"negotiate stereo");
         require(component->activateBus(kAudio,kInput,0,true)==kResultOk&&component->activateBus(kAudio,kOutput,0,true)==kResultOk,"activate audio buses");
     }
-    void start(double rate=48000.) {
-        ProcessSetup setup{kRealtime,kSample32,512,rate};
+    void start(double rate=48000.,int32 mode=kRealtime) {
+        ProcessSetup setup{mode,kSample32,512,rate};
         require(audio->setupProcessing(setup)==kResultOk,"setup");
         require(component->setActive(true)==kResultOk&&audio->setProcessing(true)==kResultOk,"activate");
         active=true;
@@ -735,6 +735,56 @@ static void masterRecallTest(const char* module){
     std::printf("MASTER_RECALL transitions=%u frames=%u live_smoothing=PASS\n",transitions,frames);
 }
 
+static void moduleBypassLifecycleTest(const char* module){
+    auto bypassed=[](bool skip){
+        auto s=project(.75f,.5f);
+        const auto bits=std::bit_cast<std::uint32_t>(skip?1.f:0.f);
+        for(unsigned i=0;i<4;++i)s.data[24+2+13*4+i]=std::uint8_t(bits>>(8*i));
+        s.data.resize(s.data.size()-4);encode32(s,crc32(s.data));
+        return s;
+    };
+    auto lane=[](Host& h){
+        for(const auto& info:h.metadata)if(std::u16string_view(info.title)==u"Slot 1 Bypass")return info.id;
+        throw std::runtime_error("missing module bypass lane");
+    };
+    auto stop=[](Host& h){
+        require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"module deactivate");
+        h.active=false;
+    };
+    unsigned cases=0;
+    for(double rate:{44100.,48000.,96000.})for(bool queued:{false,true}){
+        Host h(module);Changes empty;
+        auto render=[&]{return h.run(queued?&empty:nullptr);};
+        require(h.recall(bypassed(true)),"cold module bypass");
+        h.start(rate);expect(render(),1.f);++cases;
+        require(h.state().data==bypassed(true).data,"cold module bypass saved");
+        stop(h);h.start(rate);expect(render(),1.f);++cases;
+        stop(h);require(h.controller->setParamNormalized(lane(h),0.)==kResultOk,"stopped module enable");
+        h.start(rate);expect(render(),std::sqrt(10.f));++cases;
+        stop(h);require(h.controller->setParamNormalized(lane(h),1.)==kResultOk,"stopped module bypass");
+        h.start(rate==96000.?44100.:96000.);expect(render(),1.f);++cases;
+        require(h.recall(bypassed(false)),"active module enabled recall");expect(render(),std::sqrt(10.f));++cases;
+        require(h.recall(bypassed(true)),"active module bypass recall");expect(render(),1.f);++cases;
+        h.close();
+    }
+    for(bool queued:{false,true}){
+        Host h(module);require(h.recall(looplexProject()),"Looplex initial module state");h.start(48000);
+        Queue q;q.id=h.lane;q.points={{0,1.}};Changes changes;changes.queues={&q};
+        h.run(&changes,.125f,-.25f);q.points={{0,0.}};h.run(&changes,0,0);
+        const auto recorded=h.state();stop(h);
+        require(h.controller->setParamNormalized(lane(h),1.)==kResultOk,"stopped Looplex bypass");
+        h.start(48000);Changes empty;
+        require(h.run(queued?&empty:nullptr,0,0)==std::array<float,256>{},"retained Looplex leaked wet audio at activation");++cases;
+        stop(h);require(h.controller->setParamNormalized(lane(h),0.)==kResultOk,"stopped Looplex enable");
+        h.start(48000);
+        auto pcm=h.run(queued?&empty:nullptr,0,0);
+        for(unsigned i=0;i<128;++i)require(std::abs(pcm[2*i]-.125f)<.0001f&&std::abs(pcm[2*i+1]+.25f)<.0001f,"retained Looplex lost recording");
+        require(h.state().data==recorded.data,"retained Looplex state after enable");++cases;
+        h.close();
+    }
+    std::printf("MODULE_BYPASS_LIFECYCLE cases=%u first_callback_pcm PASS\n",cases);
+}
+
 static void allEffectsTest(const char* module){
     struct Row {const char* name;std::array<float,13> p;};
     const std::array<Row,35> rows{{
@@ -789,7 +839,7 @@ static void allEffectsTest(const char* module){
             Host h(module);h.start(rate);
             require(h.recall(config(false)),"all-effect configuration recall");
             const auto stable=h.state();
-            auto render=[&](bool bypass){
+            auto render=[&](Host& target,bool bypass,int32 mode){
                 std::vector<float> result;result.reserve(2*repetitions*991);
                 std::array<float,512> l{},r{},a{},b{};
                 float* inputs[]{l.data(),r.data()};float* outputs[]{a.data(),b.data()};
@@ -804,8 +854,8 @@ static void allEffectsTest(const char* module){
                         a[i]=b[i]=std::numeric_limits<float>::quiet_NaN();
                     }
                     ProcessContext context{};context.sampleRate=rate;context.state=ProcessContext::kPlaying;context.projectTimeSamples=Steinberg::int64(cursor);
-                    ProcessData data{};data.numSamples=n;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;data.processContext=&context;
-                    require(h.audio->process(data)==kResultOk,"all-effect process");
+                    ProcessData data{};data.processMode=mode;data.symbolicSampleSize=kSample32;data.numSamples=n;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;data.processContext=&context;
+                    require(target.audio->process(data)==kResultOk,"all-effect process");
                     for(int i=0;i<n;++i){
                         require(std::isfinite(a[i])&&std::isfinite(b[i]),"all-effect incomplete or invalid output");
                         if(bypass)require(a[i]==l[i]&&b[i]==r[i],"all-effect dry bypass PCM");
@@ -815,9 +865,9 @@ static void allEffectsTest(const char* module){
                 }
                 return result;
             };
-            const auto first=render(false);
+            const auto first=render(h,false,kRealtime);
             require(h.recall(stable),"all-effect saved state recall");
-            const auto second=render(false);
+            const auto second=render(h,false,kRealtime);
             require(first.size()==second.size(),"all-effect capture size");
             // A cold configuration recall must reset unrecorded DSP state.
             // Compare numeric zero signs equivalently; report the actual first
@@ -827,7 +877,7 @@ static void allEffectsTest(const char* module){
                 require(false,"all-effect repeat render mismatch");
             }
             require(h.recall(config(true)),"all-effect bypass recall");
-            const auto dry=render(true);
+            const auto dry=render(h,true,kRealtime);
             require(dry.size()==first.size(),"all-effect bypass length");
             double peak=0;std::size_t nonzero=0;
             for(float v:first){peak=std::max(peak,std::abs(double(v)));nonzero+=v!=0;}
@@ -838,8 +888,13 @@ static void allEffectsTest(const char* module){
                 for(std::size_t i=0;i<first.size();i+=2)require(first[i]==first[i+1],"TestTone stereo sine");
             }
             if(type==18)require(peak>.001,"RePsycho triggered signal missing");
-            h.close();++cases;totalWords+=first.size()*3;
-            std::printf("ALL_EFFECT name=%s rate=%.0f words=%zu peak_fs=%.8g nonzero=%zu recall=PASS bypass=PASS\n",row.name,rate,first.size(),peak,nonzero);
+            h.close();
+            Host offline(module);require(offline.recall(stable),"offline cold recall");offline.start(rate,kOffline);
+            const auto bounced=render(offline,false,kOffline);
+            require(bounced==first,"all-effect realtime/offline PCM mismatch");
+            require(offline.state().data==stable.data,"offline render changed configuration");
+            offline.close();++cases;totalWords+=first.size()*4;
+            std::printf("ALL_EFFECT name=%s rate=%.0f words=%zu peak_fs=%.8g nonzero=%zu recall=PASS bypass=PASS offline=PASS\n",row.name,rate,first.size(),peak,nonzero);
         }catch(const std::exception& e){++failures;std::fprintf(stderr,"ALL_EFFECT_FAIL name=%s rate=%.0f reason=%s\n",row.name,rate,e.what());}
     }
     std::printf("ALL_EFFECT_RESULT passed=%u failed=%u compared_words=%zu\n",cases,failures,totalWords);
@@ -949,6 +1004,7 @@ int main(int argc,char** argv) {
 #endif
         if(argc==3&&std::string_view(argv[2])=="output-trim"){outputTrimTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="module-bypass-lifecycle"){moduleBypassLifecycleTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
 #if !defined(_WIN32)

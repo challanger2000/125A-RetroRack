@@ -212,6 +212,8 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
             const auto v=values[parameterIndex(row.bank,k)];
             if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
         }
+        instance->appliedBypass=values[parameterIndex(row.bank,controls)];
+        instance->wet.setCurrentAndTargetValue(1.f-instance->appliedBypass);
         instance->dsp.finishRecall();
         if(row.type==Fx::VocInput){
             float seed{};
@@ -241,7 +243,10 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
         if(replacement->nodes[i]==displayed->nodes[i])
             if(auto* loop=replacement->nodes[i]->dsp.looplex()){
                 loop->restartPlayback();
-                replacement->nodes[i]->fault.store(false,std::memory_order_relaxed);
+                auto& node=*replacement->nodes[i];
+                node.appliedBypass=values[parameterIndex(node.info.bank,controls)];
+                node.wet.setCurrentAndTargetValue(1.f-node.appliedBypass);
+                node.fault.store(false,std::memory_order_relaxed);
             }
     sampleRate=rate;
     // A recall followed by stopped edits and activation must adopt the
