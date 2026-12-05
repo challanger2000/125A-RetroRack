@@ -25,6 +25,7 @@
 #endif
 #include "LooplexHostOracle.hpp"
 #include "BeatBoxHostOracle.hpp"
+#include "../src/CallbackTiming.hpp"
 #include <string_view>
 #include <array>
 #include <bit>
@@ -530,9 +531,104 @@ static void beatBoxRecallTest(const char* module){
     std::printf("Public BeatBox: %zu/%zu byte states, recorded kit, idle/live/inactive saves, cold/same-rate/different-rate recall, PCM and rollback PASS\n",recorded.data.size(),migrated.data.size());
 }
 
+// Actual VST3 API timing; no host buffer preparation, allocation or
+// statistic sorting inside the measured interval. Unpaced measurements
+// are diagnostic, NOT an ASIO/realtime or complete sound-fidelity pass.
+static void callbackTimingTest(const char* module){
+    using Clock=std::chrono::steady_clock;
+    namespace timing=mda_rack::callback_timing;
+    struct Row {unsigned type;std::array<float,13> p;unsigned lane;};
+    const Row gain{0,{0.f,0.f,.5f},2};
+    const Row delay{13,{.5f,.27f,.7f,.5f,.33f,.5f},4};
+    const Row combo{22,{0.f,.5f,.5f,.5f,.4f,0.f,.5f},4};
+    const Row leslie{23,{.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f},5};
+    const Row talk{27,{.5f,0.f,0.f,1.f},0};
+    struct Profile {const char* name;std::vector<Row> rows;};
+    const std::array<Profile,6> profiles{{
+        {"empty",{}},{"four",{gain,delay,leslie,combo}},
+        {"delay12",std::vector<Row>(12,delay)},
+        {"combo12",std::vector<Row>(12,combo)},
+        {"leslie12",std::vector<Row>(12,leslie)},
+        {"talkbox12",std::vector<Row>(12,talk)}
+    }};
+    constexpr unsigned measured=500,warmup=64;
+    std::array<double,measured> samples{};
+    for(auto& us:samples){
+        const auto start=Clock::now(),end=Clock::now();
+        us=std::chrono::duration<double,std::micro>(end-start).count();
+    }
+    timing::Summary clock;require(timing::summarize(samples,1.,clock),"clock summary");
+    std::printf("TIMING_CLOCK p50_us=%.6f p99_us=%.6f max_us=%.6f\n",clock.p50,clock.p99,clock.maximum);
+    unsigned cases=0,total=0,totalMiss=0;
+    for(double rate:{44100.,48000.,96000.})for(int frames:{64,128,512})
+        for(const auto& profile:profiles)for(bool automated:{false,true}){
+            // Dense ramps at 96k/64 and 128 samples isolate the remaining
+            // expensive per-segment paths; avoid duplicative huge sweeps.
+            if(automated&&(profile.rows.empty()||rate!=96000.||frames==512))continue;
+            Stream config;encode32(config,magic);encode32(config,920);
+            encodeFloat(config,1);encodeFloat(config,0);
+            encode32(config,(std::uint32_t(1)<<profile.rows.size())-1);
+            encode32(config,std::uint32_t(profile.rows.size()));
+            for(unsigned bank=0;bank<profile.rows.size();++bank){
+                const auto& row=profile.rows[bank];
+                config.data.push_back(std::uint8_t(row.type));config.data.push_back(std::uint8_t(bank));
+                for(float value:row.p)encodeFloat(config,value);
+                encodeFloat(config,0);
+            }
+            encode32(config,crc32(config.data));
+            Host h(module);require(h.recall(config),"timing rack recall");h.start(rate);
+            std::vector<Queue> queues(profile.rows.size());Changes changes;
+            changes.queues.reserve(queues.size());
+            if(automated)for(unsigned bank=0;bank<queues.size();++bank){
+                const auto name="Slot "+std::to_string(bank+1)+" P"+std::to_string(profile.rows[bank].lane+1);
+                const std::u16string title(name.begin(),name.end());bool found=false;
+                for(const auto& info:h.metadata)if(std::u16string_view(info.title)==title){queues[bank].id=info.id;found=true;}
+                require(found,"timing lane identity");queues[bank].points.resize(1);
+                changes.queues.push_back(&queues[bank]);
+            }
+            std::array<float,512> l{},r{},a{},b{};
+            float* inputs[]{l.data(),r.data()};float* outputs[]{a.data(),b.data()};
+            AudioBusBuffers from{},to{};
+            from.numChannels=to.numChannels=2;from.channelBuffers32=inputs;to.channelBuffers32=outputs;
+            ProcessContext context{};context.sampleRate=rate;context.state=ProcessContext::kPlaying;
+            ProcessData data{};data.numSamples=frames;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;
+            data.processContext=&context;data.inputParameterChanges=automated?&changes:nullptr;
+            const double budget=1.e6*frames/rate;
+            double peak=0;
+            for(unsigned block=0;block<warmup+measured;++block){
+                context.projectTimeSamples=Steinberg::int64(block)*frames;
+                for(int i=0;i<frames;++i){
+                    const double t=double(context.projectTimeSamples+i)/rate;
+                    l[i]=float(.1*std::sin(6.283185307179586*437*t));
+                    r[i]=float(.08*std::sin(6.283185307179586*683*t));
+                    a[i]=b[i]=std::numeric_limits<float>::quiet_NaN();
+                }
+                if(automated)for(unsigned bank=0;bank<queues.size();++bank){
+                    const auto& row=profile.rows[bank];
+                    queues[bank].points[0]={frames-1,double(row.p[row.lane])+(block%2?.02:-.02)};
+                }
+                const auto start=Clock::now();
+                const auto result=h.audio->process(data);
+                const auto end=Clock::now();
+                require(result==kResultOk,"timing process return");
+                if(block>=warmup)samples[block-warmup]=std::chrono::duration<double,std::micro>(end-start).count();
+                for(int i=0;i<frames;++i){
+                    require(std::isfinite(a[i])&&std::isfinite(b[i]),"timing output incomplete or nonfinite");
+                    peak=std::max({peak,std::abs(double(a[i])),std::abs(double(b[i]))});
+                }
+            }
+            timing::Summary stats;require(timing::summarize(samples,budget,stats),"callback timing summary");
+            std::printf("TIMING_PROFILE name=%s rate=%.0f frames=%d automation=%d n=%u budget_us=%.3f p50_us=%.3f p95_us=%.3f p99_us=%.3f max_us=%.3f misses=%zu peak_fs=%.7g\n",
+                        profile.name,rate,frames,int(automated),measured,budget,stats.p50,stats.p95,stats.p99,stats.maximum,stats.overruns,peak);
+            ++cases;total+=measured;totalMiss+=unsigned(stats.overruns);h.close();
+        }
+    std::printf("TIMING_DIAGNOSTIC profiles=%u callbacks=%u elapsed_deadline_misses=%u native_ASIO=NOT_RUN\n",cases,total,totalMiss);
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
+        if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
 #if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
 #endif

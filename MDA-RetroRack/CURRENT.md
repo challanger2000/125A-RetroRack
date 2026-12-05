@@ -2064,6 +2064,49 @@ regression with the next necessary native build.
 No DSP or wire format change in this continuation. Full audit and
 realtime qualification remain open; EMU unchanged.
 
+### MDA-05 — native callback timing diagnostics and verified VocInput result
+
+Actual Windows product cd5ccc4b2d271ffe49a0b00040bfbd19a9cc5e92:
+run 47454629344 job 145464852766, 63/63 portable regressions and
+13/13 public host modes passed. Module SHA256
+f2b647c74f7161b3be6d4ba5b8f67e865c8f6df61e34dbe8e7edde117a507589.
+VocInput six historical pitch cases, cold/rate recall, 6144 stereo
+frames and invalid seed rollback passed. The subsequently added mixed
+MDR4/PCM tests were not in that build.
+
+Prior MDA-05 actual Linux VST3 audit found twelve Delay modules at
+96k/64 frames missed 5/500 elapsed and 4/500 thread CPU deadlines.
+Checked-write changes and automation restructuring have intervened.
+Rather than assume remaining scans require a DSP rewrite, measure the
+actual current VST3 first. Added native callback-timing diagnostic:
+empty and four-effect controls, 12 Delay, 12 Combo, 12 Leslie and
+12 TalkBox; all three rates and 64/128/512 frames, with extra dense
+per-module automation at 96k/64 and 128 frames. 64 warmup calls and
+500 measured per profile; 64 profiles, 32000 measured callbacks.
+Deterministic stereo tone stimulus, actual ProcessData and queues,
+input/queue preparation and output checks outside timed region.
+Record timer floor, p50/p95/p99/max wall duration, deadline and
+miss count, peak and finite/full output checks. Do not equate finite
+output with absence of effect fault or full original-sound fidelity.
+The host test requires successful measurement and valid output,
+but elapsed misses are reported, not concealed by a flaky CI gate.
+A successful diagnostic invocation is NOT a realtime PASS.
+Unpaced shared-runner wall time includes scheduling; no thread CPU,
+allocation, lock trace, paced audio, native ASIO or DAW claim.
+
+Local exact CallbackTiming helper and test compiled and executed
+GCC Release with NDEBUG and ASan/UBSan: nearest-rank quantiles,
+500-sample distribution, exact deadline equality, invalid sample
+and budget, singleton and unchanged rejected output PASS.
+Negative counting equal deadline as a miss failed line 14, exit134.
+Tested blobs 4d98c1731bf4d3bad9fa3633f8b93890d3f5665f and
+5a209db7d05c543e788ab560ca8963432956bc71. Actual native timing
+fixture NOT compiled locally (no current checkout/Wine; git DNS
+resolution failed). No production DSP changes in this step.
+One consolidated public Windows build includes pending seeded
+mixed PCM regression, new timing helper and native timing mode.
+Native measurements and full audit NOT VERIFIED. EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

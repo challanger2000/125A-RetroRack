@@ -161,3 +161,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — mixed seeded format coverage
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent cd5ccc4b2d271ffe49a0b00040bfbd19a9cc5e92 verified. Reopened ProjectPcmRecords, RecordedPcmWire, RackKernel VocInput history, existing mixed PCM regression. Local exact layout excerpt with independent CRC test Release/ASan/UBSan and detecting negative executed, previous VocInput helper regression rerun. Extended full mixed regression not yet run; native workflow pending. No full audit assertion.
+
+## Continuation 2026-12-05 — actual VST3 callback timing fixture
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent fe48430b8ade4fa85b9f123d00eb248fe18446b1 verified. Actual Windows cd5ccc4 raw log inspected, reopened original MDA-05 evidence, RackKernel finite/process paths and defaults, actual public host lifecycle and workflow. Local timing helper regression Release/ASan/UBSan and detecting negative executed. Native fixture and pending mixed regression not yet executed. No full audit assertion.
