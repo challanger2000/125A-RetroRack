@@ -35,9 +35,46 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
             ref.setParameter(3,scene==0?.1f:scene==1?.5f:1.f);tested.setParameter(3,scene==0?.1f:scene==1?.5f:1.f);
         }
         check(automatedLane<params);
+        bool stateDifference=false;
+        auto inspectLeslie=[&](const char* phase,int block){
+            if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+                if(stateDifference)return;
+                auto diff=[&](const char* field,float u,float v){
+                    if(!exact(u,v)){std::fprintf(stderr,"Leslie STATE %s rate=%g n=%d scene=%d block=%d %s ref=%a candidate=%a bits=%08x/%08x\n",phase,rate,n,scene,block,field,double(u),double(v),unsigned(std::bit_cast<std::uint32_t>(u)),unsigned(std::bit_cast<std::uint32_t>(v)));stateDifference=true;}
+                };
+                diff("hpos",float(ref.hpos),float(tested.hpos));
+                diff("fbuf1",ref.fbuf1,tested.fbuf1);
+                diff("fbuf2",ref.fbuf2,tested.fbuf2);
+                diff("hspd",ref.hspd,tested.hspd);
+                diff("lspd",ref.lspd,tested.lspd);
+                diff("hphi",ref.hphi,tested.hphi);
+                diff("lphi",ref.lphi,tested.lphi);
+                diff("chp",ref.chp,tested.chp);
+                diff("dchp",ref.dchp,tested.dchp);
+                diff("clp",ref.clp,tested.clp);
+                diff("dclp",ref.dclp,tested.dclp);
+                diff("shp",ref.shp,tested.shp);
+                diff("dshp",ref.dshp,tested.dshp);
+                diff("slp",ref.slp,tested.slp);
+                diff("dslp",ref.dslp,tested.dslp);
+                diff("gain",ref.gain,tested.gain);
+                diff("filo",ref.filo,tested.filo);
+                diff("hlev",ref.hlev,tested.hlev);
+                diff("hmom",ref.hmom,tested.hmom);
+                diff("hwid",ref.hwid,tested.hwid);
+                diff("hdep",ref.hdep,tested.hdep);
+                diff("llev",ref.llev,tested.llev);
+                diff("lmom",ref.lmom,tested.lmom);
+                diff("lwid",ref.lwid,tested.lwid);
+                diff("hset",ref.hset,tested.hset);
+                diff("lset",ref.lset,tested.lset);
+                for(int j=0;j<256;++j)if(!exact(ref.hbuf[j],tested.hbuf[j])){std::fprintf(stderr,"Leslie buffer index=%d\n",j);diff("hbuf",ref.hbuf[j],tested.hbuf[j]);break;}
+            }
+        };
         for(int block=0;block<400;++block){
             const auto v=center+.02f*std::sin(float(block)*.07f);
             ref.setParameter(automatedLane,v);tested.setParameter(automatedLane,v);
+            inspectLeslie("before",block);
             for(int i=0;i<n;++i){
                 const float j=float(block*n+i);
                 l[i]=block%53<40?.1f*std::sin(j*.0123f):0.f;
@@ -45,6 +82,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
             }
             run(ref,l.data(),r.data(),a.data(),b.data(),n);
             run(tested,l.data(),r.data(),x.data(),y.data(),n);
+            inspectLeslie("after",block);
             if(!tested.finite()){std::fprintf(stderr,"%s rate=%g n=%d scene=%d block=%d fault\n",name,rate,n,scene,block);std::abort();}
             for(int i=0;i<n;++i) {
                 if(!(std::isfinite(a[i])&&std::isfinite(b[i])&&exact(a[i],x[i])&&exact(b[i],y[i]))) {
