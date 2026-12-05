@@ -45,8 +45,15 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
             run(ref,l.data(),r.data(),a.data(),b.data(),n);
             run(tested,l.data(),r.data(),x.data(),y.data(),n);
             if(!tested.finite()){std::fprintf(stderr,"%s rate=%g n=%d scene=%d block=%d fault\n",name,rate,n,scene,block);std::abort();}
-            for(int i=0;i<n;++i)
-                check(std::isfinite(a[i])&&std::isfinite(b[i])&&exact(a[i],x[i])&&exact(b[i],y[i]));
+            for(int i=0;i<n;++i) {
+                if(!(std::isfinite(a[i])&&std::isfinite(b[i])&&exact(a[i],x[i])&&exact(b[i],y[i]))) {
+                    std::fprintf(stderr,"%s rate=%g n=%d scene=%d block=%d sample=%d ref=%a/%a candidate=%a/%a bits=%08x/%08x vs %08x/%08x\n",
+                        name,rate,n,scene,block,i,double(a[i]),double(b[i]),double(x[i]),double(y[i]),
+                        unsigned(std::bit_cast<std::uint32_t>(a[i])),unsigned(std::bit_cast<std::uint32_t>(b[i])),
+                        unsigned(std::bit_cast<std::uint32_t>(x[i])),unsigned(std::bit_cast<std::uint32_t>(y[i])));
+                    std::abort();
+                }
+            }
             ++blocks;
         }
         if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
@@ -58,6 +65,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
         }
     }
     std::printf("%s: %u exact reference blocks and final buffer comparison PASS\n",name,blocks);
+    std::fflush(stdout);
     return blocks;
 }
 int main(){
