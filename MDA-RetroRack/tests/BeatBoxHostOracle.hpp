@@ -62,6 +62,7 @@ inline bool playback(const Kit& kit,std::span<const float> pcm,unsigned first) n
     if(pcm.size()!=2*blockFrames)return false;
     constexpr float gain=1.0001f;
     for(unsigned i=0;i<blockFrames;++i){
+        if(!std::isfinite(pcm[2*i])||!std::isfinite(pcm[2*i+1]))return false;
         const auto j=first+i+1;
         float drums=gain*kit.at(0,j);drums+=gain*kit.at(1,j);
         if(std::abs(pcm[2*i]-(drums+gain*kit.at(2,j)))>1.e-6f||

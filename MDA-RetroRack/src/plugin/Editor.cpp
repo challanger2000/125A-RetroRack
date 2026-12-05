@@ -1,4 +1,5 @@
 #include "Processor.hpp"
+#include "../ParameterText.hpp"
 
 namespace mda_rack::plugin {
 namespace {
@@ -50,10 +51,24 @@ public:
     ~Control() override { end(); }
     void mouseDown(const juce::MouseEvent& event) override {
         if(event.mods.isCtrlDown()&&event.mods.isLeftButtonDown()) {
-            setValue(defaultValue*100.f,juce::sendNotificationSync);
+            // The displayed slider grid is not the stored parameter grid.
+            // Reset the exact original value even if both share a display bin.
+            if(processor.parameterEpoch()==epoch&&processor.parameter(index).getValue()!=defaultValue){
+                const bool standalone=!gesture;
+                if(standalone)begin();
+                processor.editParameter(index,epoch,defaultValue);
+                if(standalone)end();
+            }
+            setValue(processor.parameter(index).getValue()*100.f,juce::dontSendNotification);
             return;
         }
         Slider::mouseDown(event);
+    }
+    double getValueFromText(const juce::String& text) override {
+        if(index==trimIndex)return Slider::getValueFromText(text);
+        // Inspect the complete original input, before JUCE strips a suffix.
+        const auto parsed=parameter_text::percent(text.toStdString());
+        return parsed?*parsed:getValue();
     }
     void sync() {
         if(!isMouseButtonDown())
@@ -220,8 +235,10 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
                 ok=safe->processor.saveProjectState(bytes)
                     &&path.withFileExtension("mdarack").replaceWithData(bytes.getData(),bytes.getSize());
             } else {
-                ok=path.getSize()>0&&path.getSize()<=maximumProjectBytes
-                    &&path.loadFileAsData(bytes)&&safe->processor.loadPreset(bytes);
+                const auto ticket=safe->processor.beginPresetRecall(expected);
+                const auto size=path.getSize();
+                ok=ticket!=0&&size>0&&size<=maximumProjectBytes
+                    &&path.loadFileAsData(bytes)&&safe->processor.loadPreset(bytes,ticket);
             }
             safe->status.setText(ok?juce::String{}:juce::String("The rack could not be saved or loaded."),
                                  juce::dontSendNotification);

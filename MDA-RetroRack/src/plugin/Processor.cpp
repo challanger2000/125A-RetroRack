@@ -1,5 +1,6 @@
 #include "Processor.hpp"
 #include "../ProjectLoopState.hpp"
+#include "../ParameterText.hpp"
 #include <bit>
 #include <bitset>
 #include <chrono>
@@ -61,11 +62,14 @@ public:
         return n>0?text.substring(0,n):text;
     }
     float getValueForText(const juce::String& text) const override {
-        if(range.interval>0.f)return text.trim().equalsIgnoreCase("On")||text.trim()=="1"?1.f:0.f;
-        const auto value=text.trim().trimCharactersAtEnd("%").trim();
-        if(value.isEmpty()||!value.containsOnly("0123456789."))return getValue();
-        const auto parsed=value.getFloatValue()*.01f;
-        return normalized(parsed)?parsed:getValue();
+        if(range.interval>0.f){
+            const auto v=text.trim();
+            if(v.equalsIgnoreCase("On")||v=="1")return 1.f;
+            if(v.equalsIgnoreCase("Off")||v=="0")return 0.f;
+            return getValue();
+        }
+        const auto parsed=parameter_text::percent(text.toStdString());
+        return parsed?static_cast<float>(*parsed*.01):getValue();
     }
     bool setTagged(float v,unsigned tag,bool* modified=nullptr) noexcept {
         if(!normalized(v)||liveEpoch.load(std::memory_order_acquire)!=tag)return false;
@@ -712,6 +716,11 @@ void Processor::getStateInformation(juce::MemoryBlock& state) {
 project_recall::Order::Ticket Processor::beginProjectRecall() {
     std::scoped_lock lock(control);
     return recallOrder.begin();
+}
+
+project_recall::Order::Ticket Processor::beginPresetRecall(unsigned expected) {
+    std::scoped_lock lock(control);
+    return displayed->epoch==expected?recallOrder.begin():0;
 }
 
 bool Processor::restore(const void* data,int size,bool keepWindow,project_recall::Order::Ticket ticket) {

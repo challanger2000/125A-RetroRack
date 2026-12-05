@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <source_location>
+#include <limits>
 using namespace mda_rack;
 namespace oracle=beatbox_host_oracle;
 namespace pp=project_pcm;
@@ -32,7 +33,7 @@ int main(){
     std::vector<uint8_t> state;check(capture.captureAtBoundary(rows)&&capture.encode(c,65536,state));capture.release();
     oracle::Kit original;check(oracle::inspect(state,c,48000,original));
     pp::View v;check(pp::inspect(state,65536,v));
-    unsigned frames=0;
+    unsigned frames=0,invalidRejected=0,finiteRejected=0;
     for(float rate:{48000.f,96000.f}){
         auto fresh=std::make_unique<BeatBoxDSP>(rate);check(project_loops::restoreBeatBoxStaged(v,0,*fresh));
         auto mirror=std::make_unique<BeatBoxCapture>();fresh->attachCapture(*mirror);rows[0].box=mirror.get();
@@ -44,9 +45,21 @@ int main(){
             fresh->processReplacing(in,out,128);std::array<float,256> pcm{};
             for(unsigned i=0;i<128;++i){pcm[2*i]=a[i];pcm[2*i+1]=b[i];}
             check(oracle::playback(kit,pcm,first));frames+=128;
-            if(first==0){pcm[1]+=.01f;check(!oracle::playback(kit,pcm,first));}
+            if(first==0){
+                const auto correct=pcm;
+                for(unsigned j=0;j<pcm.size();++j){
+                    for(float invalid:{std::numeric_limits<float>::quiet_NaN(),std::numeric_limits<float>::infinity(),-std::numeric_limits<float>::infinity()}){
+                        pcm=correct;pcm[j]=invalid;check(!oracle::playback(kit,pcm,first));++invalidRejected;
+                    }
+                    pcm=correct;pcm[j]+=.01f;check(!oracle::playback(kit,pcm,first));++finiteRejected;
+                }
+                pcm=correct;pcm.fill(std::numeric_limits<float>::quiet_NaN());
+                check(!oracle::playback(kit,pcm,first));++invalidRejected;
+                check(oracle::playback(kit,correct,first));
+            }
         }
     }
+    check(invalidRejected==1538&&finiteRejected==512);
     auto bad=state;bad[12+86+8+24]^=0x40;pp::put32(bad.data()+bad.size()-4,oracle::crc(std::span(bad).first(bad.size()-4)));
     check(!oracle::inspect(bad,c,48000,original));
     std::printf("BeatBox independent host oracle: 3072 recorded, %u replayed stereo frames, 48/96 kHz, repaired CRC and PCM negatives PASS\n",frames);

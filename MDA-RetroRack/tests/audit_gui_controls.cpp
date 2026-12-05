@@ -88,6 +88,7 @@ static void resetTests(Counts& c){
         check(word==std::bit_cast<std::uint32_t>(actual),"saved exact lane matches bank");
         check((before==after)==(prior==actual),"saved state and edit agree");
         std::printf("GUI_RESET_GESTURE prior=%.9g starts=%u ends=%u changes=%u\n",prior,g.begins,g.ends,g.changes);
+        if(actual==.6667f)check(g.begins==1&&g.ends==1&&g.changes==1,"exact reset host gesture");
         c.record("A-MDA-01",prior==.5f?"different-grid":"same-grid",prior,actual,.6667f);
     }
     const auto gain=parameterIndex(0,2);
@@ -136,12 +137,15 @@ static void recallOrderTests(Counts& c){
     };
     // Sequential positive: A is genuinely selected after baseline.
     check(restore(baseline),"baseline restore");
-    check(f.p->loadPreset(presetA)&&f.state()==presetA&&f.read(lane)==.6f,"sequential preset");
+    const auto sequential=f.p->beginPresetRecall(f.p->parameterEpoch());
+    check(sequential&&f.p->loadPreset(presetA,sequential)&&f.state()==presetA&&f.read(lane)==.6f,"sequential preset");
     pcm(.6f);++c.controls;
     for(bool validNewer:{true,false}){
         check(restore(baseline),"interleaved baseline");
         const auto expectedEpoch=f.p->view().epoch;
         check(f.p->view().epoch==expectedEpoch,"GUI entry epoch guard");
+        const auto earlier=f.p->beginPresetRecall(expectedEpoch);
+        check(earlier!=0,"reserve before file read");
         // This is the deterministic read-boundary rendezvous: the earlier
         // GUI selection passed its guard, then host recall occurs before
         // the earlier bytes are returned to loadPreset.
@@ -150,7 +154,8 @@ static void recallOrderTests(Counts& c){
         const auto intended=validNewer?projectB:baseline;
         const float intendedValue=validNewer?.75f:.5f;
         check(f.state()==intended,"host recall before file returns");
-        const auto accepted=f.p->loadPreset(presetA);
+        if(validNewer)check(f.p->beginPresetRecall(expectedEpoch)==0,"stale editor must not supersede recall");
+        const auto accepted=f.p->loadPreset(presetA,earlier);
         const auto actual=f.read(lane);
         check((accepted&&actual==.6f&&f.state()==presetA)
             ||(!accepted&&actual==intendedValue&&f.state()==intended),"recognised ordering outcome");

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include <limits>
 
 using namespace mda_rack;
 
@@ -14,8 +15,8 @@ int main(){
         state=state*1664525u+1013904223u;
         return static_cast<float>(state>>8)*(1.f/16777216.f);
     };
-    int failures=0;
-    for(float sr : {44100.f,48000.f,96000.f})for(const auto& effect:effects){
+    int failures=0;unsigned completedTotal=0;
+    for(float sr : {44100.f,48000.f,88200.f,96000.f})for(const auto& effect:effects){
         unsigned failuresForEffect=0, completed=0;
         float peak=0;
         for(unsigned mode=0;mode<7;++mode){
@@ -41,20 +42,23 @@ int main(){
                     if(iteration%7==0)left[i]=right[i]=0.f;
                 }
                 const auto aa=std::span(a).first(count),bb=std::span(b).first(count);
+                a.fill(std::numeric_limits<float>::quiet_NaN());
+                b.fill(std::numeric_limits<float>::quiet_NaN());
                 bool ok=kernel->process(std::span(left).first(count),std::span(right).first(count),aa,bb)&&kernel->finite();
                 for(std::size_t i=0;i<count;++i){
                     ok&=std::isfinite(a[i])&&std::isfinite(b[i]);
                     peak=std::max({peak,std::abs(a[i]),std::abs(b[i])});
                 }
+                for(std::size_t i=count;i<a.size();++i)ok&=std::isnan(a[i])&&std::isnan(b[i]);
                 if(!ok){
                     std::printf("FAULT %.0f %.*s mode %u at block %u\n",sr,int(effect.name.size()),effect.name.data(),mode,iteration);
                     ++failuresForEffect;++failures;break;
                 }
-                if(iteration==41)++completed;
+                if(iteration==41){++completed;++completedTotal;}
             }
         }
         std::printf("DONE %.0f %.*s %u/7 ok, %u fault, peak %.9g\n",sr,int(effect.name.size()),effect.name.data(),completed,failuresForEffect,peak);
     }
-    std::printf("TOTAL failures=%d of 735\n",failures);
-    return failures?1:0;
+    std::printf("TOTAL failures=%d completed=%u expected=980\n",failures,completedTotal);
+    return failures||completedTotal!=980?1:0;
 }

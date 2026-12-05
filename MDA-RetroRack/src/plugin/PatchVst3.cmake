@@ -185,6 +185,28 @@ function(mda_patch_vst3)
         {
             if      (processSetup.symbolicSampleSize == Vst::kSample32) processAudio<float>  (data);]=])
 
+    # The last kPlaying callback is not the current stopped lifecycle state.
+    replace_exact([=[    tresult PLUGIN_API setProcessing (TBool state) override
+    {
+        if (! state)
+            getPluginInstance().reset();]=]
+[=[    tresult PLUGIN_API setProcessing (TBool state) override
+    {
+        if (! state)
+        {
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = false;
+            getPluginInstance().reset();
+        }]=])
+    replace_exact([=[        const auto willBeActive = (state != 0);
+
+        active = false;]=]
+[=[        const auto willBeActive = (state != 0);
+        if (! willBeActive && juceVST3EditController != nullptr)
+            juceVST3EditController->vst3IsPlaying = false;
+
+        active = false;]=])
+
     # A void JUCE prepareToPlay cannot communicate a failed graph rebuild.
     # The VST3 adapter must not advertise activation after preparation fails.
     replace_exact([=[        const auto willBeActive = (state != 0);]=]

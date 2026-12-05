@@ -143,9 +143,10 @@ public:
     bool copyParameterValues(std::array<float,parameterCount>&) noexcept;
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
-    bool loadPreset(const juce::MemoryBlock& bytes) {
-        const auto ticket=beginProjectRecall();
-        return bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)&&restore(bytes.getData(),int(bytes.getSize()),true,ticket);
+    project_recall::Order::Ticket beginPresetRecall(unsigned expected);
+    bool loadPreset(const juce::MemoryBlock& bytes,project_recall::Order::Ticket ticket) {
+        return ticket!=0&&bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)
+            &&restore(bytes.getData(),int(bytes.getSize()),true,ticket);
     }
     float outputSamplePeak() const noexcept {return outputPeak.samplePeak();}
     unsigned outputWarnings() const noexcept {return outputPeak.warnings();}
