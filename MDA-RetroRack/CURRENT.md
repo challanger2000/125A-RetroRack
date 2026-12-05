@@ -2230,6 +2230,43 @@ comparison and realistic per-effect workloads before altering LPC
 arithmetic. No new build, no production DSP or state changes here.
 Original gain/fidelity, JUCE callback lock, ASIO and full audit open.
 
+### MDA-05 — native timing improvement, unresolved reference failure and LPC research
+
+Actual cc200380 Windows run 47461716902 job 145488642414: module compiled,
+14/14 public host mode invocations returned zero, but only 65/66 portable
+regression groups passed. test_checked_buffer_effects failed at line 49
+(exact PCM comparison) without identifying the effect or sample. Overall
+workflow FAILED; no sealed artifact and no release qualification. Diagnostic
+commit b6c009e adds first mismatch effect/rate/scene/block/sample and
+hex float/bit patterns, retaining exact comparison and flushing completed
+effect reports. Not yet executed on Windows.
+
+64 profiles / 32000 actual VST3 callback timings: elapsed deadline misses
+3022 -> 42. At 96k/64 frames, automated 12 Combo p99 5487.6 -> 238.1 us,
+12 Leslie 886.6 -> 244.9 us, both 0/500 misses; 12 TalkBox p99
+19065.2 -> 1053.6 us, still 21/500 misses (another 21 unautomated).
+The TalkBox native default profile is silent; not adequate for full LPC
+sound or worst-case performance. Native ASIO NOT RUN.
+
+Standalone complete LPC frame research 7ab35e6: original lpc and
+lpc_durbin methods extracted from Batch8DSP.hpp (blob
+d98502ccbf53e9dfb4f2ba41ddffae9f694d6d70). Only correlation traversal
+changed; each lag accumulates the same terms in the same order, independent
+of other lags. The local equivalent source (without copyright comment)
+was compiled and run with GCC 14.2 Release, ASan/UBSan, and Clang Release:
+each 6000 bit-identical full LPC frames, 5760000 active output samples,
+4320000 nonzero, including zero/near-zero, impulse, DC, noise and tones.
+A deliberate 0.99 correlation scaling mutation fails n=130/o=0/scene=1
+with exit 1. Unpaced GCC Release full-frame p99 (1000 paired calls/order,
+1567 samples) old/new 96.168/65.099 us (9), 362.842/156.639 us (28),
+247.688/175.991 us (47). Maxima fluctuate with local scheduling.
+Autocorrelation-only probe independently rerun: 1275000 bit-identical
+values; mean speedups 3.19/5.07/7.96 on this run. Not full DSP,
+native MSVC or host callback evidence. No production LPC change yet,
+no relaxation of failed exact PCM gate, no new CI requested in this
+continuation. Gain/headroom, JUCE callback lock, ASIO and full audit open.
+EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
