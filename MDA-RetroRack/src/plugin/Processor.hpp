@@ -59,6 +59,7 @@ class Processor final : public juce::AudioProcessor {
     project_loops::AudioEpoch audioEpoch;
     std::array<float,parameterCount> saveValues{};
     std::array<float,banks> saveSeeds{};
+    std::bitset<banks> saveHistory;
     bool saveValuesValid=false;
     std::array<Graph*,8> retired{};
     std::atomic<unsigned> retireRead{}, retireWrite{};

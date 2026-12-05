@@ -1,4 +1,5 @@
 #include "VocInputSeed.hpp"
+#include "SetterHistory.hpp"
 #pragma once
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
@@ -117,6 +118,13 @@ public:
         if(index>=p.size()||index>=count()||!std::isfinite(val)||val<0||val>1)return false;
         std::visit([&](auto& d){using T=std::decay_t<decltype(d)>;if constexpr(std::is_same_v<T,Pilot>)d.set(index,val);else if constexpr(owned<T>)d->setParameter(int(index),val);else d.setParameter(int(index),val);},dsp);
         p[index]=val;edited=true;if(auto* v=std::get_if<VocInput>(&dsp);v&&v->track==0)coldPitch=p[1];return true;
+    }
+    bool setterHistory() const noexcept {return edited;}
+    // Called only on a fresh unpublished instance, after the controls.
+    // Reapply an exact existing value, never change the original DSP law.
+    bool restoreSetterHistory() noexcept {
+        if(!setter_history::applies(static_cast<unsigned>(fx)))return false;
+        return edited||set(0,p[0]);
     }
     float configurationSeed() const noexcept {return coldPitch;}
     // Only for fresh, unpublished instances after applying their controls.

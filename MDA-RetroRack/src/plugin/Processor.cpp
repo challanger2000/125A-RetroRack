@@ -88,6 +88,7 @@ struct Processor::Instance {
     const float preparedRate;
     std::atomic<bool> fault{};
     voc_seed::Mirror vocMirror;
+    std::atomic<bool> appliedSetterHistory{false};
     std::array<std::atomic<float>,26> bands{};
     voc_seed::Controls vocControls() const noexcept {
         voc_seed::Controls p{};
@@ -95,6 +96,7 @@ struct Processor::Instance {
     }
     void publishVocSeed() noexcept {
         if(info.type==Fx::VocInput)vocMirror.publish(vocControls(),dsp.configurationSeed());
+        if(setter_history::applies(static_cast<unsigned>(info.type)))appliedSetterHistory.store(dsp.setterHistory(),std::memory_order_release);
     }
     float appliedBypass{};
     juce::SmoothedValue<float> wet;
@@ -216,6 +218,11 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
             const auto v=values[parameterIndex(row.bank,k)];
             if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
         }
+        if(setter_history::applies(static_cast<unsigned>(row.type))){
+            if(displayed->nodes[i]->appliedSetterHistory.load(std::memory_order_acquire)&&
+               !instance->dsp.restoreSetterHistory())return false;
+            instance->publishVocSeed();
+        }
         instance->appliedBypass=values[parameterIndex(row.bank,controls)];
         instance->wet.setCurrentAndTargetValue(1.f-instance->appliedBypass);
         instance->dsp.finishRecall();
@@ -274,7 +281,16 @@ bool Processor::captureSaveValues() noexcept {
         std::copy_n(state.values.begin()+parameterIndex(bank,0),desired.size(),desired.begin());
         if(!owner->vocMirror.saved(desired,seeds[bank]))return false;
     }
-    saveSeeds=seeds;saveValues=state.values;return true;
+    std::bitset<banks> histories;
+    for(const auto& owner:saveOwners)if(owner&&setter_history::applies(static_cast<unsigned>(owner->info.type))){
+        const auto bank=owner->info.bank;
+        const auto desired=std::span(state.values).subspan(parameterIndex(bank,0),5);
+        // Non-default controls already reconstruct the setter branch.
+        // Persist an extra bit only when the history is otherwise ambiguous.
+        histories[bank]=setter_history::defaultValues(static_cast<unsigned>(owner->info.type),desired)
+            &&owner->appliedSetterHistory.load(std::memory_order_acquire);
+    }
+    saveHistory=histories;saveSeeds=seeds;saveValues=state.values;return true;
 }
 
 void Processor::serviceProjectCapture() noexcept {
@@ -630,7 +646,7 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     } cleanup{*this};
     std::array<project_loops::Entry,banks> rows{};
     std::size_t loopCount=0;
-    bool hasVoc=false;
+    bool hasVoc=false,hasHistoryOwner=false;
     bool idleCopy=false;
     uint64_t idleEpoch=0;
     for(std::size_t i=0;i<displayed->count;++i){
@@ -638,12 +654,13 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
         auto* loop=node.dsp.looplex();
         auto* box=node.beatBoxCapture.get();
         const bool voc=node.info.type==Fx::VocInput;
-        if(loop||box||voc)saveOwners[node.info.bank]=displayed->nodes[i];
-        hasVoc|=voc;
+        const bool history=setter_history::applies(static_cast<unsigned>(node.info.type));
+        if(loop||box||voc||history)saveOwners[node.info.bank]=displayed->nodes[i];
+        hasVoc|=voc;hasHistoryOwner|=history;
         if(loop||box)rows[loopCount++]={node.info.bank,loop,box};
     }
-    if(loopCount||hasVoc){
-        if(!saveCapture.begin(std::span(rows).first(loopCount),hasVoc))return false;
+    if(loopCount||hasVoc||hasHistoryOwner){
+        if(!saveCapture.begin(std::span(rows).first(loopCount),hasVoc||hasHistoryOwner))return false;
         // An inactive VST3 lifecycle has no DSP rendering owner. Active hosts
         // must service at a real callback boundary; no audio lock or waiting.
         if(!prepared.load(std::memory_order_acquire))serviceProjectCapture();
@@ -674,7 +691,7 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     using recorded_pcm::put32;
     static_assert(static_cast<unsigned>(Fx::VocInput)==voc_seed::effectType);
     const bool trimmed=saveValues[trimIndex]!=1.f;
-    put32(config.data(),project_pcm::configMagic(hasVoc,trimmed));put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
+    put32(config.data(),project_pcm::configMagic(hasVoc,trimmed,saveHistory.any()));put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
     put32(config.data()+8,std::bit_cast<std::uint32_t>(saveValues[masterIndex]));
     put32(config.data()+12,std::bit_cast<std::uint32_t>(saveValues[bypassIndex]));
     put32(config.data()+16,static_cast<std::uint32_t>(displayed->reserved.to_ulong()));
@@ -685,6 +702,8 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
         dest[0]=static_cast<std::uint8_t>(row.type);dest[1]=static_cast<std::uint8_t>(row.bank);
         for(unsigned k=0;k<controlsPerBank;++k){
             const auto value=row.type==Fx::VocInput&&k==voc_seed::seedLane?saveSeeds[row.bank]:
+                setter_history::applies(static_cast<unsigned>(row.type))&&k==setter_history::lane?
+                    (saveHistory[row.bank]?1.f:0.f):
                 k<node.parameterCount||k==controls?saveValues[parameterIndex(row.bank,k)]:0.f;
             put32(dest+2+4*k,std::bit_cast<std::uint32_t>(value));
         }
@@ -766,17 +785,24 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                 if(type==Fx::Looplex&&!project_loops::preparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
                 if(type==Fx::BeatBox&&!project_loops::beatBoxPreparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
                 auto node=std::make_shared<Instance>(type,bank,stagingRate);
-                float vocSeed=-1.f;
+                float vocSeed=-1.f;bool setterMarker=false;
                 for(unsigned k=0;k<controlsPerBank;++k) {
                     const auto v=in.readFloat();
                     if(seeded&&type==Fx::VocInput&&k==voc_seed::seedLane){vocSeed=v;continue;}
+                    if(project_pcm::hasHistory(configVersion)&&setter_history::applies(static_cast<unsigned>(type))&&k==setter_history::lane){
+                        if(v!=0.f&&v!=1.f)return false;
+                        setterMarker=v==1.f;continue;
+                    }
                     if(!normalized(v)||(k==controls&&v!=0.f&&v!=1.f)
                          ||(k>=node->dsp.count()&&k<controls&&v!=0.f))return false;
                     values[parameterIndex(bank,k)]=v;
                     if(k<node->dsp.count()&&v!=node->dsp.p[k])node->dsp.set(k,v);
                     if(k==controls){node->appliedBypass=v;node->wet.setCurrentAndTargetValue(1.f-v);}
                 }
+                if(setterMarker&&(!setter_history::defaultValues(static_cast<unsigned>(type),node->dsp.p)
+                    ||!node->dsp.restoreSetterHistory()))return false;
                 node->dsp.finishRecall();
+                if(setter_history::applies(static_cast<unsigned>(type)))node->publishVocSeed();
                 if(type==Fx::VocInput){
                     if(seeded&&!node->dsp.restoreConfigurationSeed(vocSeed))return false;
                     node->publishVocSeed();

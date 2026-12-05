@@ -2,6 +2,7 @@
 #include "RecordedPcmWire.hpp"
 #include "BeatBoxKitWire.hpp"
 #include "VocInputSeed.hpp"
+#include "SetterHistory.hpp"
 #include <array>
 #include <limits>
 
@@ -18,11 +19,14 @@ using recorded_pcm::put32;
 inline constexpr std::uint32_t legacyMagic=0x3152444d, magic=0x3252444d, mixedMagic=0x3352444d;
 inline constexpr unsigned banks=32, looplexType=32, beatboxType=30;
 inline constexpr std::uint32_t trimMagic=0x3552444d,seededTrimMagic=0x3652444d;
-inline constexpr bool hasTrim(std::uint32_t v) noexcept {return v==trimMagic||v==seededTrimMagic;}
-inline constexpr bool hasSeed(std::uint32_t v) noexcept {return v==voc_seed::configMagic||v==seededTrimMagic;}
-inline constexpr bool configVersion(std::uint32_t v) noexcept {return v==legacyMagic||v==voc_seed::configMagic||hasTrim(v);}
-inline constexpr std::uint32_t configMagic(bool seeded,bool trimmed) noexcept {
-    return trimmed?(seeded?seededTrimMagic:trimMagic):(seeded?voc_seed::configMagic:legacyMagic);
+inline constexpr bool hasHistory(std::uint32_t v) noexcept {return (v&setter_history::flag)!=0;}
+inline constexpr std::uint32_t baseVersion(std::uint32_t v) noexcept {return v&~setter_history::flag;}
+inline constexpr bool hasTrim(std::uint32_t v) noexcept {v=baseVersion(v);return v==trimMagic||v==seededTrimMagic;}
+inline constexpr bool hasSeed(std::uint32_t v) noexcept {v=baseVersion(v);return v==voc_seed::configMagic||v==seededTrimMagic;}
+inline constexpr bool configVersion(std::uint32_t v) noexcept {v=baseVersion(v);return v==legacyMagic||v==voc_seed::configMagic||hasTrim(v);}
+inline constexpr std::uint32_t configMagic(bool seeded,bool trimmed,bool history=false) noexcept {
+    const auto base=trimmed?(seeded?seededTrimMagic:trimMagic):(seeded?voc_seed::configMagic:legacyMagic);
+    return base|(history?setter_history::flag:0u);
 }
 inline constexpr std::size_t configHeader=24, configRow=58, envelopeHeader=12;
 inline constexpr std::size_t hostLimit=std::numeric_limits<int>::max();
@@ -44,7 +48,7 @@ inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* bo
     const auto version=get32(config.data());
     if(!configVersion(version))return false;
     const bool seeded=hasSeed(version),trimmed=hasTrim(version);
-    bool hasVoc=false;
+    bool hasVoc=false,hasMarker=false;
     const auto count=get32(config.data()+20),reserved=get32(config.data()+16);
     if(count>banks||config.size()!=configHeader+count*configRow+4+(trimmed?4:0))return false;
     if(trimmed&&!voc_seed::normalized(std::bit_cast<float>(get32(config.data()+config.size()-8))))return false;
@@ -56,6 +60,16 @@ inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* bo
         const auto bit=std::uint32_t(1)<<row[1];
         if((seen&bit)||!(reserved&bit))return false;
         seen|=bit;if(row[0]==looplexType)loops|=bit;if(row[0]==beatboxType)boxes|=bit;
+        if(setter_history::applies(row[0])){
+            const auto marker=get32(row+2+4*setter_history::lane);
+            if(marker!=0u){
+                if(!hasHistory(version)||marker!=std::bit_cast<std::uint32_t>(1.f))return false;
+                std::array<float,5> p{};
+                for(unsigned k=0;k<p.size();++k)p[k]=std::bit_cast<float>(get32(row+2+4*k));
+                if(!setter_history::defaultValues(row[0],p))return false;
+                hasMarker=true;
+            }
+        }
         if(row[0]==voc_seed::effectType){
             hasVoc=true;
             if(seeded){
@@ -65,7 +79,7 @@ inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* bo
             }
         }
     }
-    if(seeded&&!hasVoc)return false;
+    if((seeded&&!hasVoc)||hasHistory(version)!=hasMarker)return false;
     loopBanks=loops;if(boxBanks)*boxBanks=boxes;return true;
 }
 struct Record { unsigned bank; mda_loop::RecordedPcm pcm; };

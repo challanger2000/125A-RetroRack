@@ -57,15 +57,18 @@ static void auditLimiter(const char* module,AuditCounts& counts){
     constexpr std::array<float,5> defaults{.60f,.60f,.50f,.15f,.40f};
     const auto config=auditConfig(5,defaults);
     for(double rate:{44100.,48000.,96000.})for(unsigned lane=0;lane<defaults.size();++lane){
-        auto render=[&](bool touch){
-            Host h(module);require(h.recall(config),"audit Limiter recall");h.start(rate);
+        Stream saved;
+        auto render=[&](bool touch,bool reopen=false){
+            Host h(module);require(h.recall(reopen?saved:config),"audit Limiter recall");h.start(rate);
             if(touch){Queue q;q.id=auditLane(h,lane);Changes changes;changes.queues={&q};
                 q.points={{0,defaults[lane]>.5f?.25:.75}};require(h.run(&changes,0,0)==std::array<float,256>{},"audit limiter silent edit");
                 q.points={{0,double(defaults[lane])}};require(h.run(&changes,0,0)==std::array<float,256>{},"audit limiter silent reset");}
-            require(h.state().data==config.data,"audit Limiter configuration changed");
+            auto state=h.state();
+            if(touch)saved=state;
+            else require(state.data==(reopen?saved.data:config.data),"audit Limiter configuration changed");
             auto pcm=h.run(nullptr,.7f,.63f);h.close();for(float x:pcm)require(std::isfinite(x),"audit Limiter invalid PCM");return pcm;
         };
-        const auto cold=render(false),live=render(true),same=render(true);
+        const auto cold=render(false),live=render(true),same=render(true),recalled=render(false,true);
         require(live==same,"audit Limiter repeat control");
         const float threshold=float(std::pow(10.,2.*defaults[0]-2.));const float output=float(std::pow(10.,2.*defaults[1]-1.));
         const float detector=.5f*(.7f+.63f);
@@ -74,14 +77,19 @@ static void auditLimiter(const char* module,AuditCounts& counts){
         const bool matchesCold=std::abs(cold[0]-.7f*output*gCold)<2e-6f;
         const bool matchesLive=std::abs(live[0]-.7f*output*gLive)<2e-6f;
         const auto scene="lane-"+std::to_string(lane);
-        counts.record("A-MDA-05",scene.c_str(),rate,cold!=live&&matchesCold&&matchesLive,cold==live);
+        // Both original laws must remain; the corrected project remembers
+        // which one was active, rather than forcing all defaults to one law.
+        const bool originalLaws=cold!=live&&matchesCold&&matchesLive;
+        counts.record("A-MDA-05",scene.c_str(),rate,originalLaws&&recalled!=live,
+                      originalLaws&&recalled==live&&saved.data!=config.data);
     }
 }
 static void auditThruZero(const char* module,AuditCounts& counts){
     constexpr std::array<float,5> defaults{.3f,.43f,.47f,.3f,1.f};const auto config=auditConfig(14,defaults);
     for(double rate:{44100.,48000.,96000.}){
-        auto render=[&](bool touch){
-            Host h(module);require(h.recall(config),"audit ThruZero recall");h.start(rate);
+        Stream saved;
+        auto render=[&](bool touch,bool reopen=false){
+            Host h(module);require(h.recall(reopen?saved:config),"audit ThruZero recall");h.start(rate);
             std::array<float,256> l{},r{},a{},b{};
             if(touch){Queue q;q.id=auditLane(h,3);Changes changes;changes.queues={&q};q.points={{0,.75}};
                 auditRender(h,rate,1,0,false,kRealtime,l.data(),r.data(),a.data(),b.data(),&changes);
@@ -89,17 +97,21 @@ static void auditThruZero(const char* module,AuditCounts& counts){
             }else auditRender(h,rate,1,0,false,kRealtime,l.data(),r.data(),a.data(),b.data());
             // Feedback setter resets phase. Both paths begin with exactly
             // one silent sample of phase progression and all-zero delay history.
-            require(a[0]==0&&b[0]==0&&h.state().data==config.data,"audit ThruZero aligned configuration");
+            require(a[0]==0&&b[0]==0,"audit ThruZero aligned configuration");
+            auto state=h.state();
+            if(touch)saved=state;
+            else require(state.data==(reopen?saved.data:config.data),"audit ThruZero saved configuration");
             std::vector<float> result;result.reserve(8192);
             for(unsigned block=0;block<16;++block){for(unsigned i=0;i<256;++i){const float t=float(block*256+i+1);l[i]=.3f*std::sin(t*.043f);r[i]=.24f*std::cos(t*.071f);}
                 auditRender(h,rate,256,block*256,false,kRealtime,l.data(),r.data(),a.data(),b.data());
                 for(unsigned i=0;i<256;++i){result.push_back(a[i]);result.push_back(b[i]);}}
             h.close();return result;
         };
-        const auto cold=render(false),live=render(true),same=render(true);require(live==same,"audit ThruZero repeat control");
+        const auto cold=render(false),live=render(true),same=render(true),recalled=render(false,true);
+        require(live==same,"audit ThruZero repeat control");
         double peak=0;for(unsigned i=0;i<cold.size();++i)peak=std::max(peak,std::abs(double(cold[i])-live[i]));
         std::printf("AUDIT_THRUZERO rate=%.0f peak_error=%g\n",rate,peak);
-        counts.record("A-MDA-06","feedback-reset",rate,peak>1e-4,cold==live);
+        counts.record("A-MDA-06","feedback-reset",rate,peak>1e-4&&recalled!=live,peak>1e-4&&recalled==live&&saved.data!=config.data);
     }
 }
 static void auditTone(const char* module,AuditCounts& counts){
