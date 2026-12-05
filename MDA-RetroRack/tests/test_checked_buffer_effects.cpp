@@ -7,6 +7,7 @@
 #include <source_location>
 #include <algorithm>
 #include <type_traits>
+#include <string_view>
 namespace checked=rack_checked_buffer_dsp;
 static void check(bool b,std::source_location l=std::source_location::current()){
     if(!b){std::fprintf(stderr,"%u: failed\n",l.line());std::abort();}
@@ -68,10 +69,15 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
     std::fflush(stdout);
     return blocks;
 }
-int main(){
-    const auto blocks=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f)+
-        compare<batch7_dsp::Leslie,checked::Leslie>("Leslie",9,5,.7f)+
-        compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);
+int main(int argc,char** argv){
+    if(argc>2)return 2;
+    const std::string_view mode=argc==2?argv[1]:"all";
+    if(mode!="all"&&mode!="combo"&&mode!="leslie"&&mode!="talkbox"&&mode!="faults")return 2;
+    unsigned blocks=0;
+    if(mode=="all"||mode=="combo")blocks+=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f);
+    if(mode=="all"||mode=="leslie")blocks+=compare<batch7_dsp::Leslie,checked::Leslie>("Leslie",9,5,.7f);
+    if(mode=="all"||mode=="talkbox")blocks+=compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);
+    if(mode!="all"&&mode!="faults")return 0;
     const auto nan=std::numeric_limits<float>::quiet_NaN(),inf=std::numeric_limits<float>::infinity();
     // Directly exercise invalid write and post-LPC frame fault, not only
     // the outer output finite oracle. A failing write retains its word.
