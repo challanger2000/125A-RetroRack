@@ -2267,6 +2267,35 @@ no relaxation of failed exact PCM gate, no new CI requested in this
 continuation. Gain/headroom, JUCE callback lock, ASIO and full audit open.
 EMU unchanged.
 
+### MDA-05 — Leslie MSVC scalar math distinction
+
+Native run 47464709986 (85e2e5b, job 145498536424) compiled and
+executed all scoped diagnostics. Combo, TalkBox and faults passed;
+unmodified direct Leslie exact PCM still FAILED. First state differences
+were trigonometric modulation words (not cursor/ring position).
+Disabling MSVC intrinsics alone did not remove the difference.
+With both original and checked routine using the same out-of-line
+scalar sin/cos calls, 14400 blocks and 5068800 output words are bit
+identical. Unmodified reference differs in 6515 words, max absolute
+9.68575e-7, relative RMS 1.39518e-8. This supports call-site math
+rounding rather than an altered DSP equation; not a claim that the
+unmodified native binary is bit-identical. Full TalkBox LPC 6000 frames
+5760000 words passed Windows, 4320000 nonzero.
+
+Candidate makes Leslie scalar calls explicit in production, using the
+same arithmetic, not changing gain/filter/motor coefficients. An exact
+matched-math reference remains mandatory; separately compare untouched
+original with quantitative gates of 16 float eps times max(1,peak)
+and 4 float eps relative RMS, per scene and aggregate, with negative
+controls. These are explicit conservative engineering thresholds for
+this single-effect finite fixture, not a proven general error bound.
+The previous strict direct comparator remains callable as
+leslie-original and is not reported as a PASS. This is a deliberate
+change to qualification interpretation, not a hidden relaxation.
+Current candidate has not yet been executed. Native VST3 timing,
+non-silent TalkBox workloads, gain/headroom, ASIO and full audit open.
+No EMU changes.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

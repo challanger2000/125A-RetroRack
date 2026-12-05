@@ -177,3 +177,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — paired checked-buffer timing
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full. Product head cc200380a1a28ec430da6d91f614eaaadafae34a confirmed after interrupted continuation. Recovered exact local corrected source hashes, reran Release and sanitizer reference regressions, executed paired local timing diagnostic. Native corrected candidate still unqualified; no full audit assertion.
+
+
+## Continuation 2026-12-05 — Leslie scalar math
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 85e2e5b55aafa1b41845888475cc9ede11e09d12 verified; native job 145498536424 logs inspected, original and candidate routines and diagnostic source reopened. Explicit matched-math reference candidate and separate original numerical gate prepared; current candidate unexecuted, no full audit assertion.

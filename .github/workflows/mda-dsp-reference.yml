@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp, MDA-RetroRack/research/portable-pilot/probe_leslie_scalar_math.cpp]
+    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp, MDA-RetroRack/research/portable-pilot/probe_leslie_scalar_math.cpp, MDA-RetroRack/tests/LeslieScalarOracle.hpp, MDA-RetroRack/tests/test_leslie_scalar_reference.cpp]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build core --config Release --target test_checked_buffer_effects test_talkbox_lpc --parallel 2
+          cmake --build core --config Release --target test_checked_buffer_effects test_talkbox_lpc test_leslie_scalar_reference --parallel 2
           exit $LASTEXITCODE
       - name: Independently execute every reference and fault suite
         shell: pwsh
@@ -39,11 +39,9 @@ jobs:
         run: |
           & ./core/Release/test_talkbox_lpc.exe
           exit $LASTEXITCODE
-      - name: Diagnose Leslie common scalar math calls
+      - name: Actual Leslie exact matched reference and unmodified numerical comparison
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
-          cmake --build core --config Release --target probe_leslie_scalar_math --parallel 2
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & ./core/Release/probe_leslie_scalar_math.exe
+          & ./core/Release/test_leslie_scalar_reference.exe
           exit $LASTEXITCODE

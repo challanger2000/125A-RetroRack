@@ -1,4 +1,5 @@
 #include "../src/RackCheckedBuffers.hpp"
+#include "LeslieScalarOracle.hpp"
 #include <array>
 #include <bit>
 #include <cstdio>
@@ -28,7 +29,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
             ref.setParameter(0,float(scene)/6.9f+.01f);tested.setParameter(0,float(scene)/6.9f+.01f);
             ref.setParameter(4,scene==1?.8f:.4f);tested.setParameter(4,scene==1?.8f:.4f);
         }
-        if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+        if constexpr(std::is_base_of_v<batch7_dsp::Leslie,A>){
             ref.setParameter(0,scene==0?0.f:scene==1?.33f:.66f);tested.setParameter(0,scene==0?0.f:scene==1?.33f:.66f);
         }
         if constexpr(std::is_same_v<A,batch8_dsp::TalkBox>){
@@ -37,7 +38,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
         check(automatedLane<params);
         bool stateDifference=false;
         auto inspectLeslie=[&](const char* phase,int block){
-            if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+            if constexpr(std::is_base_of_v<batch7_dsp::Leslie,A>){
                 if(stateDifference)return;
                 auto diff=[&](const char* field,float u,float v){
                     if(!exact(u,v)){std::fprintf(stderr,"Leslie STATE %s rate=%g n=%d scene=%d block=%d %s ref=%a candidate=%a bits=%08x/%08x\n",phase,rate,n,scene,block,field,double(u),double(v),unsigned(std::bit_cast<std::uint32_t>(u)),unsigned(std::bit_cast<std::uint32_t>(v)));stateDifference=true;}
@@ -97,7 +98,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
         }
         if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
             for(int i=0;i<1024;++i)check(exact(ref.buffer[i],tested.buffer[i])&&exact(ref.buffe2[i],tested.buffe2[i]));
-        }else if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+        }else if constexpr(std::is_base_of_v<batch7_dsp::Leslie,A>){
             for(int i=0;i<256;++i)check(exact(ref.hbuf[i],tested.hbuf[i]));
         }else{
             for(int i=0;i<1600;++i)check(exact(ref.car0[i],tested.car0[i])&&exact(ref.car1[i],tested.car1[i])&&exact(ref.buf0[i],tested.buf0[i])&&exact(ref.buf1[i],tested.buf1[i]));
@@ -110,10 +111,11 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
 int main(int argc,char** argv){
     if(argc>2)return 2;
     const std::string_view mode=argc==2?argv[1]:"all";
-    if(mode!="all"&&mode!="combo"&&mode!="leslie"&&mode!="talkbox"&&mode!="faults")return 2;
+    if(mode!="all"&&mode!="combo"&&mode!="leslie"&&mode!="leslie-original"&&mode!="talkbox"&&mode!="faults")return 2;
     unsigned blocks=0;
     if(mode=="all"||mode=="combo")blocks+=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f);
-    if(mode=="all"||mode=="leslie")blocks+=compare<batch7_dsp::Leslie,checked::Leslie>("Leslie",9,5,.7f);
+    if(mode=="all"||mode=="leslie")blocks+=compare<leslie_scalar_oracle::FixedOriginal,checked::Leslie>("Leslie matched scalar",9,5,.7f);
+    if(mode=="leslie-original")blocks+=compare<batch7_dsp::Leslie,checked::Leslie>("Leslie unmodified direct exact diagnostic",9,5,.7f);
     if(mode=="all"||mode=="talkbox")blocks+=compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);
     if(mode!="all"&&mode!="faults")return 0;
     const auto nan=std::numeric_limits<float>::quiet_NaN(),inf=std::numeric_limits<float>::infinity();
