@@ -173,7 +173,6 @@ function(mda_patch_vst3)
                     return kResultFalse;
                 ClientRemappedBuffer<float> remappedBuffer { bufferMapper, data };
                 auto& buffer = remappedBuffer.buffer;
-                const ScopedLock sl (pluginInstance->getCallbackLock());
                 pluginInstance->setNonRealtime (data.processMode == Vst::kOffline);
                 const auto suspended = pluginInstance->isSuspended();
                 if (suspended)
@@ -215,6 +214,70 @@ function(mda_patch_vst3)
             mda != nullptr && (data.numSamples < 0 || (data.numSamples > 0 && ! mda->readyForAudio())))
             return kResultFalse;
         if ((processSetup.symbolicSampleSize == Vst::kSample64) != pluginInstance->isUsingDoublePrecision())]=])
+
+    # Retain JUCE's suspension mutual exclusion, but never wait in audio.
+    # Take the single try-lock before touching host queues, mapper, or state;
+    # release it before the outgoing host notification callbacks.
+    replace_exact([=[        if (pluginInstance == nullptr)
+            return kResultFalse;
+
+        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance);]=]
+[=[        if (pluginInstance == nullptr)
+            return kResultFalse;
+
+        std::optional<ScopedTryLock> mdaCallbackLock;
+        mdaCallbackLock.emplace (pluginInstance->getCallbackLock());
+        if (! mdaCallbackLock->isLocked())
+            return kResultFalse;
+
+        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance);]=])
+    replace_exact([=[            const ScopedLock sl (pluginInstance->getCallbackLock());
+
+            pluginInstance->setNonRealtime]=]
+[=[            // Already held by the nonwaiting entry guard in process().
+            pluginInstance->setNonRealtime]=])
+    replace_exact([=[        if (auto* changes = data.outputParameterChanges)]=]
+[=[        mdaCallbackLock.reset();
+        if (auto* changes = data.outputParameterChanges)]=])
+
+    # The FL Studio lifecycle guard may still wait on the control thread,
+    # but process() must never wait for activation/bus reconfiguration.
+    replace_exact([=[    tresult PLUGIN_API process (Vst::ProcessData& data) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex);]=]
+[=[    tresult PLUGIN_API process (Vst::ProcessData& data) override
+    {
+        const FLStudioDIYSpecificationEnforcementLock lock (flStudioDIYSpecificationEnforcementMutex, true);
+        if (! lock.acquired())
+            return kResultFalse;]=])
+    replace_exact([=[        explicit FLStudioDIYSpecificationEnforcementLock (CriticalSection& mutex)
+        {
+            static const auto lockRequired = PluginHostType().isFruityLoops();
+
+            if (lockRequired)
+                lock.emplace (mutex);
+        }
+
+    private:
+        std::optional<ScopedLock> lock;]=]
+[=[        explicit FLStudioDIYSpecificationEnforcementLock (CriticalSection& mutex, bool nonwaiting = false)
+        {
+            static const auto lockRequired = PluginHostType().isFruityLoops();
+
+            if (lockRequired)
+            {
+                if (nonwaiting)
+                    tryLock.emplace (mutex);
+                else
+                    lock.emplace (mutex);
+            }
+        }
+
+        bool acquired() const noexcept { return ! tryLock || tryLock->isLocked(); }
+
+    private:
+        std::optional<ScopedLock> lock;
+        std::optional<ScopedTryLock> tryLock;]=])
 
     # Reject unsupported rates before JUCE updates setup, precision or processor state.
     replace_exact([=[        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]

@@ -735,6 +735,50 @@ static void masterRecallTest(const char* module){
     std::printf("MASTER_RECALL transitions=%u frames=%u live_smoothing=PASS\n",transitions,frames);
 }
 
+static void callbackOwnershipTest(const char* module){
+    using namespace std::chrono;
+    unsigned cases=0;
+    for(double rate:{44100.,48000.,96000.})for(bool queued:{false,true}){
+        Host h(module);require(h.recall(project(.75f,.5f)),"ownership state");h.start(rate);
+        Queue owner;owner.id=h.lane;owner.points={{0,.75}};Changes held;held.queues={&owner};
+        std::atomic<bool> entered{},release{},done{},ownerOk{};
+        owner.onPoint=[&](int32){
+            entered.store(true);
+            while(!release.load())std::this_thread::sleep_for(milliseconds(1));
+        };
+        std::thread primary([&]{
+            try{expect(h.run(&held),std::sqrt(10.f));ownerOk.store(true);}catch(...){}
+        });
+        auto deadline=steady_clock::now()+seconds(5);
+        while(!entered.load()&&steady_clock::now()<deadline)std::this_thread::sleep_for(milliseconds(1));
+        if(!entered.load()){release.store(true);primary.join();h.close();throw std::runtime_error("owner queue entry missing");}
+        std::array<float,128> l{},r{},a{},b{};
+        l.fill(.25f);r.fill(-.5f);a.fill(123.f);b.fill(-321.f);
+        float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};
+        AudioBusBuffers from{},to{};
+        from.numChannels=to.numChannels=2;from.channelBuffers32=in;to.channelBuffers32=out;
+        Queue q;q.id=h.lane;q.points={{0,.5}};Changes changes;changes.queues={&q};
+        tresult result=kResultOk;
+        std::thread contender([&]{
+            ProcessData data{};data.processMode=kRealtime;data.symbolicSampleSize=kSample32;
+            data.numSamples=128;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;
+            data.inputParameterChanges=queued?&changes:nullptr;
+            result=h.audio->process(data);done.store(true);
+        });
+        deadline=steady_clock::now()+seconds(2);
+        while(!done.load()&&steady_clock::now()<deadline)std::this_thread::sleep_for(milliseconds(1));
+        const bool returnedWhileHeld=done.load();
+        release.store(true);primary.join();contender.join();
+        require(returnedWhileHeld,"competing callback waited for owner");
+        require(result!=kResultOk&&changes.queried==0,"competing callback consumed automation");
+        for(unsigned i=0;i<128;++i)require(a[i]==123.f&&b[i]==-321.f,"competing callback modified host buffers");
+        require(ownerOk.load(),"owning callback audio changed");
+        require(h.state().data==project(.75f,.5f).data,"competing callback changed state");
+        expect(h.run(),std::sqrt(10.f));h.close();++cases;
+    }
+    std::printf("CALLBACK_OWNERSHIP cases=%u competing_callback_rejected_before_queue_or_buffer PASS\n",cases);
+}
+
 static void activationGuardTest(const char* module){
     unsigned rejected=0,flushes=0,valid=0;
     for(double rate:{44100.,48000.,96000.}){
@@ -1047,6 +1091,7 @@ int main(int argc,char** argv) {
 #endif
         if(argc==3&&std::string_view(argv[2])=="output-trim"){outputTrimTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="callback-ownership"){callbackOwnershipTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="activation-guard"){activationGuardTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="module-bypass-lifecycle"){moduleBypassLifecycleTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
