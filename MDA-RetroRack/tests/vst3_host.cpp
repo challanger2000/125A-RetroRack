@@ -543,13 +543,16 @@ static void callbackTimingTest(const char* module){
     const Row combo{22,{0.f,.5f,.5f,.5f,.4f,0.f,.5f},4};
     const Row leslie{23,{.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f},5};
     const Row talk{27,{.5f,0.f,0.f,1.f},0};
+    const Row talkLive{27,{.5f,.7f,0.f,1.f},0};
     struct Profile {const char* name;std::vector<Row> rows;};
-    const std::array<Profile,6> profiles{{
+    const std::array<Profile,8> profiles{{
         {"empty",{}},{"four",{gain,delay,leslie,combo}},
         {"delay12",std::vector<Row>(12,delay)},
         {"combo12",std::vector<Row>(12,combo)},
         {"leslie12",std::vector<Row>(12,leslie)},
-        {"talkbox12",std::vector<Row>(12,talk)}
+        {"talkbox12",std::vector<Row>(12,talk)},
+        {"talkbox-live1",{talkLive}},
+        {"talkbox-live12",std::vector<Row>(12,talkLive)}
     }};
     constexpr unsigned measured=500,warmup=64;
     std::array<double,measured> samples{};
@@ -617,6 +620,7 @@ static void callbackTimingTest(const char* module){
                     peak=std::max({peak,std::abs(double(a[i])),std::abs(double(b[i]))});
                 }
             }
+            if(std::string_view(profile.name).starts_with("talkbox-live"))require(peak>0.,"TalkBox live timing profile unexpectedly silent");
             timing::Summary stats;require(timing::summarize(samples,budget,stats),"callback timing summary");
             std::printf("TIMING_PROFILE name=%s rate=%.0f frames=%d automation=%d n=%u budget_us=%.3f p50_us=%.3f p95_us=%.3f p99_us=%.3f max_us=%.3f misses=%zu peak_fs=%.7g\n",
                         profile.name,rate,frames,int(automated),measured,budget,stats.p50,stats.p95,stats.p99,stats.maximum,stats.overruns,peak);
