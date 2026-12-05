@@ -1,7 +1,7 @@
 // Diagnostic only. Pinned original Leslie process and checked adapter are
 // compiled a second time with identical out-of-line scalar math call sites.
 // The unmodified original remains an independent numerical oracle.
-#include "../src/RackCheckedBuffers.hpp"
+#include "../../src/RackCheckedBuffers.hpp"
 #include <array>
 #include <cmath>
 #include <cstdio>
