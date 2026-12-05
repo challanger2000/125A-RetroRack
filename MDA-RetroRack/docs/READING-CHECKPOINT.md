@@ -182,3 +182,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — Leslie scalar math
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 85e2e5b55aafa1b41845888475cc9ede11e09d12 verified; native job 145498536424 logs inspected, original and candidate routines and diagnostic source reopened. Explicit matched-math reference candidate and separate original numerical gate prepared; current candidate unexecuted, no full audit assertion.
+
+## Continuation 2026-12-05 — output trim compatibility
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 6934531c7c4e3d46513cc79466ff1f10f58bd5a2 verified. Native raw logs of run 47473996804 inspected; reopened Processor, output trim path, ProjectPcmRecords, public Looplex/BeatBox and VocInput host oracles and AutomationBlock. Added independent fixture and output comparisons, no product arithmetic changes. New tests not executed yet. No full audit assertion.

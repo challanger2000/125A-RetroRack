@@ -2425,6 +2425,24 @@ limiter implemented; trim is not hearing protection. Candidate
 native build and verification NOT RUN at commit. Additional state
 compatibility and trim automation tests still needed. No final release.
 
+### Output Trim native qualification and compatibility completion
+
+Run 47473996804 at 6934531c7c4e3d46513cc79466ff1f10f58bd5a2,
+job 145529006197, module 65aa51bd5996b5574c06ca0d5b421300ca735813c3b7192d9587e093f8cea33a:
+70/70 portable groups, 18/18 native modes, 105/105 active-effect
+cases, 10 native GUI cycles / 1158 concurrent stereo callbacks.
+OUTPUT_TRIM 30 cases exact unity/mute, attenuation, bypass, rollback;
+1000 independent dB gain checks PASS. 21/43000 deadline misses,
+only 12 live TalkBox at 96k/64 with automation. Not ASIO.
+Added independent actual VST3 offset-59 trim automation/slew/flush
+checks and trimmed Looplex, BeatBox and VocInput saved-state and
+complete playback checks, preserving original recorded payload
+bytes. No product DSP change. Added checks NOT RUN at commit.
+No further feature expansion planned. Remaining gates: independent
+original fidelity inventory, formal audit, exact-build validator and
+DAW/ASIO; authorized package not yet provided. The existing output
+trim and overload indication do not constitute a safety ceiling.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

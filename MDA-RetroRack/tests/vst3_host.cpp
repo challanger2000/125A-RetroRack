@@ -436,6 +436,33 @@ static Stream looplexProject(){
     encode32(loop,crc32(loop.data));return loop;
 }
 
+// Independent fixture transformation for the added trim field. Keep the
+// existing recorded payload and its identity exactly; rebuild both CRCs.
+static Stream trimmedFixture(const Stream& original,float trim){
+    const auto word=[](const std::uint8_t* p){
+        return std::uint32_t(p[0])|(std::uint32_t(p[1])<<8)|(std::uint32_t(p[2])<<16)|(std::uint32_t(p[3])<<24);
+    };
+    require(original.data.size()>=28,"trim fixture length");
+    const auto version=word(original.data.data());
+    const bool envelope=version==0x3252444du||version==0x3352444du;
+    const auto configSize=envelope?word(original.data.data()+4):std::uint32_t(original.data.size());
+    const auto start=envelope?12u:0u;
+    require(configSize>=28&&start+configSize<=original.data.size(),"trim fixture configuration");
+    Stream config;
+    config.data.assign(original.data.begin()+start,original.data.begin()+start+configSize-4);
+    require(config.data[3]==0x31||config.data[3]==0x34,"trim fixture legacy configuration");
+    config.data[3]=config.data[3]==0x34?0x36:0x35;
+    encodeFloat(config,trim);encode32(config,crc32(config.data));
+    if(!envelope)return config;
+    Stream s;encode32(s,version);encode32(s,std::uint32_t(config.data.size()));
+    encode32(s,word(original.data.data()+8));
+    s.data.insert(s.data.end(),config.data.begin(),config.data.end());
+    s.data.insert(s.data.end(),original.data.begin()+start+configSize,original.data.end()-4);
+    encode32(s,crc32(s.data));s.maxRead=13;return s;
+}
+static void untrimForOracle(std::array<float,256>& pcm,float gain){
+    for(auto& word:pcm)word/=gain;
+}
 static void looplexRecallTest(const char* module){
     namespace oracle=looplex_host_oracle;
     auto config=looplexProject();Stream saved;
@@ -482,6 +509,18 @@ static void looplexRecallTest(const char* module){
         fresh.start(oracle::rate);
         for(unsigned block=0;block<2*oracle::blocks;++block)
             require(oracle::playback(saved.data,fresh.run(nullptr,0,0),block),"cold recall playback mismatch");
+        // Recall the exact same recorded PCM with an independent MDR5
+        // configuration and verify the actual attenuated output.
+        const auto trimmed=trimmedFixture(saved,.75f);
+        require(fresh.recall(trimmed)&&fresh.state().data==trimmed.data,"trimmed Looplex recorded state");
+        for(unsigned block=0;block<2*oracle::blocks;++block){
+            auto pcm=fresh.run(nullptr,0,0);
+            const auto base=2*(block%oracle::blocks)*oracle::blockFrames;
+            for(unsigned i=0;i<pcm.size();++i)
+                require(std::abs(pcm[i]-.1f*float(oracle::sample(saved.data,base+i))/32768.f)<1e-7f,
+                        "trimmed Looplex actual PCM");
+        }
+        require(fresh.recall(saved)&&fresh.state().data==saved.data,"restore legacy Looplex unity");
         auto corrupt=saved;corrupt.data.back()^=1;
         require(!fresh.recall(corrupt),"bad CRC accepted");
         auto truncated=saved;truncated.data.pop_back();
@@ -559,6 +598,16 @@ static void beatBoxRecallTest(const char* module){
         Host h(module);recorded.maxRead=13;
         require(h.recall(recorded)&&h.state().data==recorded.data,"BeatBox fragmented cold recall");
         h.start(48000);play(h,recorded,48000);
+        const auto trimmed=trimmedFixture(recorded,.75f);
+        require(h.recall(trimmed)&&h.state().data==trimmed.data,"trimmed BeatBox recorded kit");
+        oracle::Kit kit;
+        require(oracle::inspect(recorded.data,config.data,48000,kit),"independent BeatBox kit");
+        for(unsigned first=0;first<kit.length+256;first+=128){
+            auto pcm=h.run(nullptr,0,0);
+            untrimForOracle(pcm,.1f);
+            require(oracle::playback(kit,pcm,first),"trimmed BeatBox playback");
+        }
+        require(h.recall(recorded),"restore legacy BeatBox unity");play(h,recorded,48000);
         auto invalid=recorded;invalid.data.back()^=1;
         require(!h.recall(invalid)&&h.state().data==recorded.data,"BeatBox invalid CRC rollback");
         invalid=recorded;invalid.data.resize(invalid.data.size()-4);
@@ -614,6 +663,26 @@ static void outputTrimTest(const char* module){
         encodeFloat(invalid,std::numeric_limits<float>::quiet_NaN());encode32(invalid,crc32(invalid.data));
         require(!h.recall(invalid),"invalid trim accepted");
         require(h.state().data==configured(.75f).data,"invalid trim rollback");
+        // Offset-59 step, exact unchanged prefix, independent linear
+        // amplitude slew and endpoint serialization. No trim at earlier
+        // samples and no gain changes in the effect kernels themselves.
+        require(h.recall(configured(1.f)),"trim automation baseline");
+        q.id=h.trim;q.points={{58,1.},{59,.75}};
+        const auto moving=h.run(&changes);
+        const unsigned steps=unsigned(rate*.005);
+        for(unsigned i=0;i<128;++i){
+            const auto gain=i<59?1.:1.-.9*double(i-58)/steps;
+            require(std::abs(moving[2*i]-.25*std::sqrt(10.)*gain)<3e-6&&
+                    std::abs(moving[2*i+1]+.5*std::sqrt(10.)*gain)<3e-6,"trim automation offset/slew stereo PCM");
+        }
+        require(h.state().data==configured(.75f).data,"trim automation endpoint");
+        for(unsigned i=0;i<5;++i)h.run();
+        expect(h.run(),std::sqrt(10.f)*.1f);
+        q.points={{0,.5}};
+        ProcessData flush{};flush.inputParameterChanges=&changes;
+        require(h.audio->process(flush)==kResultOk&&h.state().data==configured(.5f).data,"trim flush endpoint");
+        const auto next=h.run();
+        require(next[0]>.25f*std::sqrt(10.f)*.01f&&next[0]<.25f*std::sqrt(10.f)*.1f,"trim flush slew");
         h.close();
     }
     std::printf("OUTPUT_TRIM cases=%u unity mute attenuation bypass rollback PASS\n",cases);
@@ -930,6 +999,14 @@ int main(int argc,char** argv) {
                     Host h(argv[1]);require(h.recall(saved)&&h.state().data==saved.data,"VocInput cold recall");
                     h.start(rate);checkCold(h,rate,pitch);
                     require(h.state().data==saved.data,"VocInput cold configuration retained");
+                    require(h.recall(saved),"VocInput repeat unity state");
+                    const auto baseline=h.run(nullptr,0,0);
+                    const auto trimmed=trimmedFixture(saved,.75f);
+                    require(h.recall(trimmed)&&h.state().data==trimmed.data,"trimmed seeded VocInput state");
+                    const auto attenuated=h.run(nullptr,0,0);
+                    for(unsigned i=0;i<baseline.size();++i)
+                        require(std::abs(attenuated[i]-.1f*baseline[i])<1e-7f,"trimmed seeded VocInput actual PCM");
+                    require(h.recall(saved),"restore seeded unity state");
                     auto invalid=vocProject(true,.5f,.5f,std::numeric_limits<float>::quiet_NaN());
                     require(!h.recall(invalid)&&h.state().data==saved.data,"VocInput invalid seed rollback");
                     require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"VocInput deactivate");
