@@ -90,6 +90,12 @@ if(MDA_BUILD_PLUGIN)
             VERBATIM)
     endif()
     mda_strict_arithmetic(MdaRetroRack)
+    if(MDA_BUILD_GUI_AUDIT)
+        # Audit-only executable: actual editor and processor shared code.
+        add_executable(mda_gui_audit tests/audit_gui_controls.cpp)
+        target_link_libraries(mda_gui_audit PRIVATE MdaRetroRack juce::juce_audio_processors juce::juce_gui_basics)
+        mda_strict_arithmetic(mda_gui_audit)
+    endif()
     if(MDA_BUILD_HOST_TESTS)
         add_executable(mda_vst3_host tests/vst3_host.cpp)
         target_include_directories(mda_vst3_host PRIVATE

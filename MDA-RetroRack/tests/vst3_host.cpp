@@ -1084,11 +1084,13 @@ static void callbackTimingTest(const char* module){
 }
 
 #include "AuditKnownFindings.hpp"
+#include "AuditHostText.hpp"
 
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
         if(argc==3&&std::string_view(argv[2])=="audit-known-findings")return auditKnownFindings(argv[1]);
+        if(argc==3&&std::string_view(argv[2])=="audit-host-text")return auditHostText(argv[1]);
 #if defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="native-editor"){nativeEditorTest(argv[1]);return 0;}
 #endif
