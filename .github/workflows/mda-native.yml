@@ -15,7 +15,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,6 +75,18 @@ jobs:
         shell: pwsh
         run: |
           throw 'Portable regression failures: build is NOT qualified'
+      - name: Pinned independent Plugin Tester source
+        uses: actions/checkout@v4
+        with:
+          repository: challanger2000/125A-Plugin-Tester-Final
+          ref: 76cc9a941372345580c33de6785bb944184fec32
+          path: independent-tester
+          persist-credentials: false
+      - name: Independent Tester and official Steinberg Validator on the same module
+        shell: pwsh
+        run: |
+          & ./MDA-RetroRack/tests/run_independent_qa.ps1 -Bundle 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3' -TesterSource independent-tester -BuildDirectory independent-build -EvidenceDirectory independent-evidence
+          exit $LASTEXITCODE
       - name: Seal the build for local verification
         id: seal
         shell: pwsh

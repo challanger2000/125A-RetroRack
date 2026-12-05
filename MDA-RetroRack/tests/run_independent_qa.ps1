@@ -9,6 +9,7 @@ param(
     [Parameter(Mandatory=$true)][string]$EvidenceDirectory
 )
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 $testerPin = '76cc9a941372345580c33de6785bb944184fec32'
 $sdkPin = '3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96'
 $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
@@ -60,7 +61,7 @@ function Invoke-VerifiedReport([string]$label,[string]$plugin) {
     $folder = Join-Path $evidence $label
     New-Item -ItemType Directory -Path $folder | Out-Null
     $env:125A_PLUGIN_TESTER_REPORT_DIR = $folder
-    & $launcher $plugin
+    & $launcher $plugin | Out-Host
     $rc = $LASTEXITCODE
     $json = @(Get-ChildItem -LiteralPath $folder -File -Filter '*_125A_QA_Report.json')
     $qa = @(Get-ChildItem -LiteralPath $folder -File -Filter '*_125A_QA_Report.txt')
