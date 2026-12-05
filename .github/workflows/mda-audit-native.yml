@@ -25,14 +25,23 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_gui_audit --parallel 2
+          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_gui_audit mda_vst3_host mda_audit_all_kernels mda_audit_beatbox_finite --parallel 2
           exit $LASTEXITCODE
-      - name: Native component mapping and spectrum publication
+      - name: Consolidated resource, bass and strengthened oracle audit
         shell: pwsh
         run: |
           $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
           $gui = Get-Item -LiteralPath 'vst/Release/mda_gui_audit.exe'
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "AUDIT_MODULE_SHA256=$sha"
-          & $gui.FullName coverage
-          exit $LASTEXITCODE
+          $hostExe = Get-Item -LiteralPath 'vst/Release/mda_vst3_host.exe'
+          $failed = 0
+          & $gui.FullName resource
+          if ($LASTEXITCODE -ne 0) { $failed = 1 }
+          & $hostExe.FullName $module.FullName audit-subsynth-bass
+          if ($LASTEXITCODE -ne 0) { $failed = 1 }
+          & ./vst/Release/mda_audit_all_kernels.exe
+          if ($LASTEXITCODE -ne 0) { $failed = 1 }
+          & ./vst/Release/mda_audit_beatbox_finite.exe
+          if ($LASTEXITCODE -ne 0) { $failed = 1 }
+          exit $failed
