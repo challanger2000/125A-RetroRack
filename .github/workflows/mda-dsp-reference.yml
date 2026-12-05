@@ -1,0 +1,35 @@
+name: MDA RetroRack - scoped Windows DSP reference checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/mda-v0.1.0]
+    paths: [.github/workflows/mda-dsp-reference.yml]
+permissions:
+  contents: read
+jobs:
+  dsp-reference:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile only the scoped DSP regression
+        shell: pwsh
+        run: |
+          cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build core --config Release --target test_checked_buffer_effects --parallel 2
+          exit $LASTEXITCODE
+      - name: Independently execute every reference and fault suite
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($mode in @('combo','leslie','talkbox','faults')) {
+            Write-Host "DSP_REFERENCE_MODE=$mode"
+            & ./core/Release/test_checked_buffer_effects.exe $mode
+            $code = $LASTEXITCODE
+            Write-Host "DSP_REFERENCE_RESULT=$mode exit=$code"
+            if ($code -ne 0) { $failed = 1 }
+          }
+          exit $failed
