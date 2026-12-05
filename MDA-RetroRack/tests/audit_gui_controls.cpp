@@ -195,8 +195,98 @@ static void labelTests(Counts& c){
     check(visibleLabel(f.slider(parameterIndex(0,2)))=="Feedback","known correct visible label");++c.controls;
 }
 
-int main(){
+// Separate positive-only coverage of actual component mapping and meter
+// publication. Known red findings are not re-run in this mode.
+static void controlMapping(){
+    unsigned types=0,lanes=0,edits=0;
+    for(const auto& def:effects){
+        auto p=std::make_unique<Processor>();
+        check(p->add(def.type,p->parameterEpoch()),"mapping add");
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
+        check(bool(editor),"mapping editor");
+        editor->setVisible(true);
+        const auto snapshot=[&]{
+            std::array<float,parameterCount> values{};
+            check(p->copyParameterValues(values),"mapping snapshot");return values;
+        };
+        for(unsigned k=0;k<def.parameters.size()&&!def.parameters[k].empty();++k){
+            const auto lane=parameterIndex(0,k);
+            auto* s=dynamic_cast<juce::Slider*>(findID(*editor,"mda-param-"+juce::String(lane)));
+            check(s&&s->isVisible(),"actual named slider");
+            for(float expected:{.25f,.75f}){
+                const auto before=snapshot();
+                s->setValue(double(expected)*100.,juce::sendNotificationSync);
+                const auto after=snapshot();
+                check(after[lane]==expected,"actual slider writes intended lane");
+                for(unsigned j=0;j<parameterCount;++j)
+                    if(j!=lane)check(before[j]==after[j],"no unintended parameter lane");
+                ++edits;
+            }
+            ++lanes;
+        }
+        ++types;
+    }
+    check(types==35&&lanes==211&&edits==422,"complete visible effect control mapping");
+    std::printf("GUI_MAPPING_RESULT types=%u lanes=%u edits=%u unchanged_other_lane_checks=%u\n",types,lanes,edits,edits*(parameterCount-1));
+}
+static void meterPublication(){
+    unsigned cases=0,words=0,negative=0;
+    for(double rate:{44100.,48000.,96000.}){
+        auto p=std::make_unique<Processor>();
+        check(p->add(Fx::SpecMeter,p->parameterEpoch()),"meter add");
+        check(p->meter(0)==std::array<float,26>{},"initial meter silence");
+        p->prepareToPlay(rate,512);
+        check(p->readyForAudio(),"meter prepare");
+        juce::AudioBuffer<float> buffer(2,512);juce::MidiBuffer midi;
+        for(unsigned block=0;block<64;++block){
+            for(int i=0;i<512;++i){
+                const auto n=block*512u+unsigned(i);
+                buffer.setSample(0,i,n%2?.25f:-.25f);
+                buffer.setSample(1,i,float(.25*std::sin(6.283185307179586*100.*double(n)/rate)));
+            }
+            p->processBlock(buffer,midi);
+            for(int i=0;i<512;++i){
+                const auto n=block*512u+unsigned(i);
+                check(buffer.getSample(0,i)==(n%2?.25f:-.25f)&&
+                      buffer.getSample(1,i)==float(.25*std::sin(6.283185307179586*100.*double(n)/rate)),"meter transparent stereo");
+                words+=2;
+            }
+        }
+        const unsigned high=rate>64000.?12u:11u;
+        const auto actual=p->meter(0);
+        auto distinguishes=[&](const std::array<float,26>& reading){
+            for(float v:reading)if(!std::isfinite(v)||v<0.f)return false;
+            float lowRight=0.f;for(unsigned i=0;i<8;++i)lowRight=std::max(lowRight,reading[13+i]);
+            return reading[high]>.01f&&reading[high]>10.f*reading[7]&&
+                   lowRight>.01f&&lowRight>10.f*reading[13+high];
+        };
+        check(distinguishes(actual),"actual stereo meter frequency discrimination");
+        std::array<float,26> zero{};check(!distinguishes(zero),"zero meter negative");++negative;
+        auto swapped=actual;for(unsigned i=0;i<13;++i)std::swap(swapped[i],swapped[13+i]);
+        check(!distinguishes(swapped),"swapped stereo bands negative");++negative;
+        auto invalid=actual;invalid[high]=std::numeric_limits<float>::quiet_NaN();
+        check(!distinguishes(invalid),"invalid meter negative");++negative;
+        // Meter is bypassed before processing, so its published values hold
+        // after wet fade completes. Do not equate this with a UI paint check.
+        check(p->editParameter(parameterIndex(0,controls),p->parameterEpoch(),1.f),"meter bypass");
+        for(unsigned i=0;i<16;++i){buffer.clear();p->processBlock(buffer,midi);}
+        const auto held=p->meter(0);
+        for(unsigned i=0;i<16;++i){buffer.clear();p->processBlock(buffer,midi);}
+        check(p->meter(0)==held,"bypassed meter holds publication");
+        p->releaseResources();
+        ++cases;
+        std::printf("METER_PUBLICATION rate=%.0f left_high=%.9g right_high=%.9g\n",rate,actual[high],actual[13+high]);
+    }
+    std::printf("METER_PUBLICATION_RESULT cases=%u transparent_words=%u negative_controls=%u\n",cases,words,negative);
+}
+
+int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="coverage"){
+        unsigned failed=0;
+        for(auto test:{controlMapping,meterPublication})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
+        return failed?1:0;
+    }
     Counts counts;unsigned harnessErrors=0;
     auto run=[&](auto fn){try{fn(counts);}catch(const std::exception& e){++harnessErrors;std::fprintf(stderr,"GUI_AUDIT_HARNESS_ERROR %s\n",e.what());}};
     run(resetTests);run(textTests);run(recallOrderTests);run(labelTests);
