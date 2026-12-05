@@ -2466,6 +2466,10 @@ native reproduction and new native checks NOT RUN at commit. Also
 extend 105 all-effect integration cases with fresh offline instances
 and exact stereo comparison with realtime. No original DSP edits.
 
+### Current original-routine diagnostic prepared
+
+Pinned candidate ab70b763ee004d2a0bb74088fb0eeacfc848fb92, engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f. Native run 47476617290 is still compiling VST3 at the time of this change; its portable step succeeded. Do not cancel or duplicate that run. New explicit target probe_original_rack compares the actual current RackKernel with ten separately extracted pinned original VST2 source-reference headers, 34 effects, three rates, two scenes, 32768 frames per scene and irregular blocks. Original and product input storage isolated, legacy pointer padding, independent max/relative RMS, bit differences, activity, peaks and finite status. A deliberately different sample and NaN must be detected. No arbitrary numerical fidelity threshold or sound-equivalence PASS. Original Looplex comparison remains NOT RUN; the existing public recording oracle is a distinct functional check. Diagnostic not compiled/executed in this continuation: direct GitHub DNS access in local container unavailable, existing native workflow not interrupted. No product DSP change.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

@@ -165,3 +165,23 @@ ASIO scheduling or certify live deadlines.
 
 Regression evidence, log files and root-cause notes are in the audit archive.
 No FULL AUDIT or release approval is asserted.
+
+
+## Current self-challenge continuation — 2026-12-05
+
+Audit target `ab70b763ee004d2a0bb74088fb0eeacfc848fb92`; supersedes only the scoped observations below, not the historical record. Engineering START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT re-read. Inventory at pinned tree: 41 src C++/CMake files (includes research-only RackPilot, helper tests), 70 test_*.cpp plus public host fixture, ten Original*.hpp reference extracts. Transitive research/portable-pilot DSP headers, pinned JUCE/VST3 and branding remain in scope. No complete source-coverage assertion. Actual previous Windows run 47474821308 (2f3fa19): 70 portable groups, 18 native modes, 105 active effect/rate cases, 7491960 compared words, 10 HWND cycles/1237 callbacks. Current ab70b76 build not yet completed. No owner-approved release.
+
+| Contract | Current observed evidence | Status / next gap |
+|---|---|---|
+| All 35 effect routes | Catalog and RackKernel, 105 active effect/rate public scenarios | Scoped PASS on previous commit; independent original fidelity remains NOT VERIFIED |
+| Original DSP comparison | Old 90 compiled SDK cases plus targeted original-routine tests; new 34-effect current RackKernel diagnostic | NOT RUN for current probe; 5 VST2-origin binary references and Looplex original comparison remain open |
+| Sample-local automation / state | Public offsets, ramps, publication, recall-order and invalid stream modes | Scoped PASS previous candidate; negative-control efficacy and every lane not complete |
+| Master/trim | 39 master transitions, 30 trim cases, offset/flush and recorded/seeded state compatibility | Scoped PASS previous candidate; GUI actual text and interaction not verified |
+| Module bypass and lifecycle | Source-derived activation leak, corrected at ab70b76; new 40-case public mode | Current native check pending, original defect negative not executed |
+| Offline rendering | Current ab70b76 extends 105 scenes to independently instantiated offline host | NOT RUN at time of review |
+| GUI | Full Editor.cpp read; native lifecycle/resizing while rendering passed earlier | Actual clicks, text editing, drag, scroll, file dialogs, visual appearance, multi-editor NOT VERIFIED |
+| Realtime / resource failure | Wrapper explicitly takes getCallbackLock() in queued path; prior run 83/43000 deadline misses; Processor::prepareToPlay void swallows allocation failure | Realtime gate not met; failure propagation, allocator tracing and contention evidence remain open |
+| Output safety | Original cascade measurements, neutral trim and warning | High finite peaks intentional original-law diagnostic, no enforced ceiling or hardware listening safety claim |
+| Release | Newest exact module validator, Tester, branding package, JUCE distribution terms, DAW/ASIO and independent reviewer absent | NOT RUN / NOT VERIFIED; NO-GO |
+
+Source coverage remains PARTIAL. The 41-file inventory is not a reading receipt. No new release or audible-output approval. Diagnostic source and CMake are a preparation step only; no new native run requested while current run is active.
