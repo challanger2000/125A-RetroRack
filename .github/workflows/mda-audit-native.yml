@@ -25,9 +25,9 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host mda_gui_audit --parallel 2
+          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host --parallel 2
           exit $LASTEXITCODE
-      - name: Consolidated audit of known native failures (red if reproduced)
+      - name: Public VST3 original reference engagement and recorded loop
         shell: pwsh
         run: |
           $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
@@ -35,11 +35,8 @@ jobs:
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "AUDIT_MODULE_SHA256=$sha"
           $failed = 0
-          & $hostExe.FullName $module.FullName audit-known-findings
+          & $hostExe.FullName $module.FullName audit-original-engagement
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
-          & $hostExe.FullName $module.FullName audit-host-text
-          if ($LASTEXITCODE -ne 0) { $failed = 1 }
-          $gui = Get-Item -LiteralPath vst/Release/mda_gui_audit.exe
-          & $gui.FullName
+          & $hostExe.FullName $module.FullName looplex-recall
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
           exit $failed

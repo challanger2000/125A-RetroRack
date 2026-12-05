@@ -1,0 +1,185 @@
+#pragma once
+// Separate reference routines; no production RackKernel linked into host.
+// Verify an actual public VST3 render against the extracted original source.
+// This is an engagement gate, NOT an exhaustive fidelity certification.
+#include "../research/portable-pilot/OriginalReference.hpp"
+#include "../research/portable-pilot/OriginalExtra.hpp"
+#include "../research/portable-pilot/OriginalBatch3.hpp"
+#include "../research/portable-pilot/OriginalBatch4.hpp"
+#include "../research/portable-pilot/OriginalBatch5.hpp"
+#include "../research/portable-pilot/OriginalBatch6.hpp"
+#include "../research/portable-pilot/OriginalBatch7.hpp"
+#include "../research/portable-pilot/OriginalBatch8.hpp"
+#include "../research/portable-pilot/OriginalTestTone.hpp"
+#include "../research/portable-pilot/OriginalBatch9.hpp"
+#include <memory>
+#include <limits>
+namespace audit_original {
+enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune, Tracker, Vocoder, Combo, Leslie, Shepard, Dither, VocInput, TalkBox, TestTone, Degrade, BeatBox, SpecMeter, Looplex, Dynamics, RezFilter };
+struct Row {const char* name;std::array<float,13> p;};
+inline constexpr std::array<Row,35> rows{{
+        {"Overdrive",{0.f,0.f,.5f}},
+        {"RingMod",{.0625f,0.f,0.f}},
+        {"Envelope",{0.f,.25f,.40f,.50f}},
+        {"Transient",{.5f,.5f,.5f,.49f,.35f,.35f}},
+        {"Image",{.6f,.75f,.5f,.75f,.5f,.5f}},
+        {"Limiter",{.60f,.60f,.50f,.15f,.40f}},
+        {"DeEsser",{.5f,.6f,.5f}},
+        {"RoundPan",{.5f,.8f}},
+        {"Bandisto",{1.f,.4f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.4f}},
+        {"Loudness",{.7f,.5f,.35f}},
+        {"SubSynth",{0.f,.3f,.6f,1.f,.6f,.65f}},
+        {"Stereo",{.78f,.43f,.5f,0.f,.5f}},
+        {"Splitter",{.1f,.5f,.25f,.5f,.5f,.5f,.5f}},
+        {"Delay",{.5f,.27f,.7f,.5f,.33f,.5f}},
+        {"Thru-Zero",{.3f,.43f,.47f,.3f,1.f}},
+        {"DubDelay",{.5f,.7f,.4f,0.f,.5f,.33f,.5f}},
+        {"MultiBand",{1.f,.103f,.878f,.54f,0.f,.60f,.45f,.50f,.50f,.22f,.602f,.55f,.40f}},
+        {"Ambience",{.7f,.7f,.9f,.5f}},
+        {"RePsycho",{1.f,1.f,.5f,.6f,.45f,1.f,.4f}},
+        {"Detune",{.2f,.9f,.5f,.5f}},
+        {"Tracker",{0.f,1.f,1.f,.97f,.5f,.8f,.5f,.5f}},
+        {"Vocoder",{.33f,.5f,.4f,.4f,.16f,.55f,.6667f,.33f}},
+        {"Combo",{0.f,.5f,.5f,.5f,.4f,0.f,.5f}},
+        {"Leslie",{.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f}},
+        {"Shepard",{.2f,.7f,.5f}},
+        {"Dither",{.5f,.88f,.5f,.5f,0.f}},
+        {"VocInput",{.25f,.5f,.2f,.5f,.35f}},
+        {"TalkBox",{.5f,0.f,0.f,1.f}},
+        {"TestTone",{.47f,.71f,.5f,.57f,.5f,.3f,0.f,1.f}},
+        {"Degrade",{.8f,.5f,.65f,.9f,.58f,.5f}},
+        {"BeatBox",{.30f,.45f,.50f,.46f,.15f,.50f,.50f,.70f,.50f,0.f,0.f,0.f}},
+        {"SpecMeter",{}},
+        {"Looplex",{0.f,0.f,0.f,1.f,.50f,1.f,1.f}},
+        {"Dynamics",{.60f,.40f,.10f,.18f,.55f,1.f,0.f,.10f,.50f,1.f}},
+        {"RezFilter",{.33f,.70f,.50f,.85f,0.f,.50f,.70f,.40f,0.f,.75f}}
+    }};
+
+struct Counts {unsigned cases{},engaged{},transparent{},negativeControls{},failures{},unresolved{},effects{};};
+static Counts counts;
+static const char* modulePath{};
+static Stream configuration(Fx type,const std::array<float,13>& p){
+    Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1.f);encodeFloat(s,0.f);
+    encode32(s,1);encode32(s,1);s.data.push_back(static_cast<std::uint8_t>(type));s.data.push_back(0);
+    for(float v:p)encodeFloat(s,v);encodeFloat(s,0.f);encode32(s,crc32(s.data));
+    s.maxRead=7;return s;
+}
+template<class Original> void measure(Fx type,const char* name){
+    constexpr unsigned frames=32768;
+    unsigned discriminating=0;
+    for(float rate:{44100.f,48000.f,96000.f})for(int scene=0;scene<2;++scene){
+        try {
+            original_batch7::reference_seed=original_batch8::reference_seed=original_batch9::reference_seed=original_tone::reference_seed=1;
+            auto ref=std::make_unique<Original>(rate);
+            auto params=rows[static_cast<unsigned>(type)].p;
+            auto set=[&](unsigned k,float v){ref->setParameter(int(k),v);params[k]=v;};
+            if(scene){
+                if(type==Fx::Overdrive){set(2,.75f);}
+                else if(type==Fx::TestTone){set(0,0.f);set(1,.4f);set(6,0.f);}
+                else if(type==Fx::RePsycho){set(3,0.f);}
+                else if(type==Fx::TalkBox){set(1,.15f);}
+                else if(type==Fx::VocInput){set(1,.75f);}
+                else if(type==Fx::BeatBox){set(11,.25f);}
+                else if(type==Fx::Detune){set(0,.35f);}
+                else if(type==Fx::Dynamics){set(1,.4f);}
+                else if(type==Fx::RezFilter){set(1,.35f);set(6,.5f);}
+                else if(type!=Fx::SpecMeter)set(0,.37f);
+            }
+            Host h(modulePath);h.start(rate);
+            require(h.recall(configuration(type,params)),"original audit config");
+            std::vector<float> l(frames+1),r(frames+1),rl(frames+1),rr(frames+1),
+                a(frames+1),b(frames+1),x(frames+1),y(frames+1);
+            for(unsigned i=1;i<=frames;++i){
+                const double t=double(i-1)/rate;
+                if(i<=frames*3/4){
+                    l[i]=float(.12*std::sin(6.283185307179586*437*t)+.06*std::cos(6.283185307179586*137*t));
+                    r[i]=float(.09*std::sin(6.283185307179586*683*t)-.04*std::cos(6.283185307179586*179*t));
+                    if(scene&&(i%4096)==1){l[i]=.6f;r[i]=.4f;}
+                }
+            }
+            rl=l;rr=r;
+            constexpr unsigned lengths[]{63,128,512,31};
+            unsigned block=0;
+            for(unsigned at=1;at<=frames;){
+                const unsigned n=std::min(lengths[block++%4],frames-at+1);
+                float* ri[]{rl.data()+at,rr.data()+at};float* ro[]{a.data()+at,b.data()+at};
+                ref->processReplacing(ri,ro,int(n));
+                std::fill_n(x.data()+at,n,std::numeric_limits<float>::quiet_NaN());
+                std::fill_n(y.data()+at,n,std::numeric_limits<float>::quiet_NaN());
+                float* in[]{l.data()+at,r.data()+at};float* out[]{x.data()+at,y.data()+at};
+                AudioBusBuffers from{},to{};from.numChannels=to.numChannels=2;
+                from.channelBuffers32=in;to.channelBuffers32=out;
+                ProcessContext ctx{};ctx.sampleRate=rate;ctx.state=ProcessContext::kPlaying;ctx.projectTimeSamples=Steinberg::int64(at-1);
+                ProcessData d{};d.processMode=kRealtime;d.symbolicSampleSize=kSample32;
+                d.numSamples=int(n);d.numInputs=d.numOutputs=1;d.inputs=&from;d.outputs=&to;d.processContext=&ctx;
+                require(h.audio->process(d)==kResultOk,"original audit render");at+=n;
+            }
+            h.close();
+            double dryError=0,wetError=0,peakError=0;std::size_t diffs=0;
+            for(unsigned i=1;i<=frames;++i){
+                for(auto values:{std::array<float,3>{a[i],x[i],rl[i]},std::array<float,3>{b[i],y[i],rr[i]}}){
+                    require(std::isfinite(values[0])&&std::isfinite(values[1])&&std::isfinite(values[2]),"reference or product invalid PCM");
+                    const double de=double(values[0])-values[2],we=double(values[0])-values[1];
+                    dryError+=de*de;wetError+=we*we;peakError=std::max(peakError,std::abs(we));diffs+=values[0]!=values[1];
+                }
+            }
+            ++counts.cases;
+            // Relative discrimination, not a fidelity tolerance: the wet
+            // render must remove >=90% of the squared error of a dry mock.
+            if(dryError>1e-8){
+                ++discriminating;
+                auto passes=[&](double error){return error<=.1*dryError;};
+                require(!passes(dryError),"negative dry mock must fail");++counts.negativeControls;
+                require(passes(wetError),"actual VST3 fails reference engagement");
+                ++counts.engaged;
+            }else{
+                require(wetError<=1e-8,"transparent reference differs");
+                ++counts.transparent;
+            }
+            std::printf("PUBLIC_ORIGINAL name=%s rate=%.0f scene=%d words=%u unequal=%zu peak_error=%.9g dry_error=%.9g wet_error=%.9g\n",name,rate,scene,2*frames,diffs,peakError,dryError,wetError);
+        }catch(const std::exception& e){++counts.failures;std::fprintf(stderr,"PUBLIC_ORIGINAL_FAIL name=%s rate=%.0f scene=%d reason=%s\n",name,rate,scene,e.what());}
+    }
+    if(type==Fx::SpecMeter){require(discriminating==0,"meter must remain transparent");}
+    else if(!discriminating){++counts.unresolved;std::printf("PUBLIC_ORIGINAL_UNRESOLVED name=%s no discriminating fixture\n",name);}
+    else ++counts.effects;
+}
+static int run(const char* module){
+    modulePath=module;counts={};
+    measure<original_reference::Overdrive>(Fx::Overdrive, "Overdrive");
+    measure<original_reference::RingMod>(Fx::RingMod, "RingMod");
+    measure<original_reference::Envelope>(Fx::Envelope, "Envelope");
+    measure<original_reference::Transient>(Fx::Transient, "Transient");
+    measure<original_reference::Image>(Fx::Image, "Image");
+    measure<original_reference::Limiter>(Fx::Limiter, "Limiter");
+    measure<original_extra::DeEss>(Fx::DeEss, "DeEss");
+    measure<original_extra::RoundPan>(Fx::RoundPan, "RoundPan");
+    measure<original_extra::Bandisto>(Fx::Bandisto, "Bandisto");
+    measure<original_extra::Loudness>(Fx::Loudness, "Loudness");
+    measure<original_batch3::SubSynth>(Fx::SubSynth, "SubSynth");
+    measure<original_batch3::Stereo>(Fx::Stereo, "Stereo");
+    measure<original_batch3::Splitter>(Fx::Splitter, "Splitter");
+    measure<original_batch3::Dynamics>(Fx::Dynamics, "Dynamics");
+    measure<original_batch4::Delay>(Fx::Delay, "Delay");
+    measure<original_batch4::ThruZero>(Fx::ThruZero, "ThruZero");
+    measure<original_batch4::DubDelay>(Fx::DubDelay, "DubDelay");
+    measure<original_batch4::Degrade>(Fx::Degrade, "Degrade");
+    measure<original_batch5::MultiBand>(Fx::MultiBand, "MultiBand");
+    measure<original_batch5::Ambience>(Fx::Ambience, "Ambience");
+    measure<original_batch5::RePsycho>(Fx::RePsycho, "RePsycho");
+    measure<original_batch5::Detune>(Fx::Detune, "Detune");
+    measure<original_batch6::Tracker>(Fx::Tracker, "Tracker");
+    measure<original_batch6::Vocoder>(Fx::Vocoder, "Vocoder");
+    measure<original_batch7::Combo>(Fx::Combo, "Combo");
+    measure<original_batch7::Leslie>(Fx::Leslie, "Leslie");
+    measure<original_batch7::Shepard>(Fx::Shepard, "Shepard");
+    measure<original_batch7::Dither>(Fx::Dither, "Dither");
+    measure<original_batch8::VocInput>(Fx::VocInput, "VocInput");
+    measure<original_batch8::TalkBox>(Fx::TalkBox, "TalkBox");
+    measure<original_batch8::RezFilter>(Fx::RezFilter, "RezFilter");
+    measure<original_tone::TestTone>(Fx::TestTone, "TestTone");
+    measure<original_batch9::BeatBox>(Fx::BeatBox, "BeatBox");
+    measure<original_batch9::SpecMeter>(Fx::SpecMeter, "SpecMeter");
+    std::printf("PUBLIC_ORIGINAL_RESULT cases=%u engaged=%u transparent=%u dry_negative_controls=%u effects=%u unresolved=%u failures=%u fidelity=DIAGNOSTIC_ONLY\n",counts.cases,counts.engaged,counts.transparent,counts.negativeControls,counts.effects,counts.unresolved,counts.failures);
+    return counts.cases==204&&counts.effects==33&&!counts.failures&&!counts.unresolved?0:1;
+}
+}
