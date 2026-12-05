@@ -2363,6 +2363,48 @@ hearing protection or a guaranteed true-peak ceiling; actual output
 safety policy remains open. Candidate test and native run not executed
 at commit. No EMU changes.
 
+### Active effect and output peak qualification
+
+Native run 47469915610 at b0281430252dc67a5ca252bed829ab3a56370b01,
+job 145515726562, module 60a4a860cfa0ac07ab96a6ae1962703502f38827d7f5de0061ca0cadcbd77449:
+69/69 portable groups, 16/16 host modes, 105/105 active-effect cases
+with nonzero output, 7491960 compared words, 10 native GUI cycles
+and 1118 concurrent stereo callbacks. OutputPeak unit tests pass
+stereo, 0 dBFS boundary, overload, invalid, latch, acknowledgement
+and unchanged PCM. No direct visual warning integration assertion.
+42/43000 deadline misses, solely 12 live TalkBox at 96k/64.
+All tested 128/512 profiles and single live TalkBox passed measured
+deadlines; unpaced native host, not ASIO. No new sound change.
+
+### Master Mix recall correction candidate
+
+Source review found that Processor::adopt changed activeMaster on
+project epoch replacement but left the SmoothedValue current value
+inherited from the previous project. Therefore the next audio callback
+can use the old project's mix during a nominally atomic new-project
+recall. Candidate resets the smoother only on epoch adoption; activation
+replacement records the coherent activation snapshot so an edit after
+recall but before activation is not overwritten. Normal live mix edits
+retain 5 ms smoothing. New public VST3 mode master-recall checks the
+first complete stereo callback for 39 transitions (three rates, both
+ordinary and empty queue paths, cold activation), saved mix, and
+independent live smoothing trajectory. Prior failure inferred from
+source, not yet reproduced on the native binary; new test NOT RUN.
+No changes to original effects or parameter/state layout.
+
+### Output policy decision remains open
+
+Original cascades can produce +58.45 dBFS sample peaks. A visual
+warning is not protection, and normal floating point DAW headroom
+does not guarantee safety at the hardware output. Recommend explicit
+rack output trim and, subject to owner approval, an optional output-only
+ceiling that never changes samples below its threshold. A forced
+limiter alters above-threshold PCM and must not be silently added.
+No claim of a hardware sound-pressure limit. Current build not
+approved for listening or release. Native ASIO, full independent
+original fidelity, complete audit and licensing qualification remain
+open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

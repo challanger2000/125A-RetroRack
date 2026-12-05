@@ -583,6 +583,53 @@ static void beatBoxRecallTest(const char* module){
 // The parameter fixture uses the rack's explicit defaults only; no DSP kernel
 // is used for expected audio. Repeat the same saved configuration and stimulus
 // in the actual binary, and check dry bypass independently.
+static void masterRecallTest(const char* module){
+    auto mixed=[](float mix){
+        auto s=project(.75f,.5f);
+        const auto bits=std::bit_cast<std::uint32_t>(mix);
+        for(unsigned i=0;i<4;++i)s.data[8+i]=std::uint8_t(bits>>(8*i));
+        s.data.resize(s.data.size()-4);encode32(s,crc32(s.data));
+        return s;
+    };
+    const double wetGain=std::sqrt(10.);
+    auto verify=[&](const std::array<float,256>& pcm,double mix){
+        const double gain=1.+mix*(wetGain-1.);
+        for(unsigned i=0;i<128;++i)
+            require(std::abs(pcm[2*i]-.25*gain)<2e-6&&std::abs(pcm[2*i+1]+.5*gain)<2e-6,
+                    "master recall first callback stereo PCM");
+    };
+    unsigned transitions=0,frames=0;
+    for(double rate:{44100.,48000.,96000.}){
+        Host h(module);require(h.recall(mixed(1.f)),"master initial recall");h.start(rate);
+        verify(h.run(),1.);
+        for(bool queued:{false,true})for(float target:{0.f,1.f,.25f,.75f,0.f,1.f}){
+            require(h.recall(mixed(target)),"master project recall");
+            Changes empty;
+            verify(h.run(queued?&empty:nullptr),target);
+            require(h.state().data==mixed(target).data,"master saved recall value");
+            ++transitions;frames+=128;
+        }
+        // Live control must still slew, unlike a project recall.
+        require(h.recall(mixed(0.f)),"master live initial");verify(h.run(),0.);
+        require(h.controller->setParamNormalized(h.master,1.)==kResultOk,"live master edit");
+        const auto moving=h.run();
+        require(moving[0]>.25f&&moving[0]<.25f*wetGain,"master live smoothing first sample");
+        const auto steps=unsigned(rate*.005);
+        for(unsigned i=0;i<128;++i){
+            const double mix=std::min(1.,double(i+1)/steps);
+            require(std::abs(moving[2*i]-.25*(1.+mix*(wetGain-1.)))<3e-6,"master live smoothing trajectory");
+        }
+        for(unsigned i=0;i<5;++i)h.run();
+        verify(h.run(),1.);
+        h.close();
+        // An edit between recall and first activation must win.
+        Host cold(module);require(cold.recall(mixed(1.f)),"cold master recall");
+        require(cold.controller->setParamNormalized(cold.master,.25)==kResultOk,"cold master edit");
+        cold.start(rate);verify(cold.run(),.25);cold.close();++transitions;frames+=128;
+    }
+    std::printf("MASTER_RECALL transitions=%u frames=%u live_smoothing=PASS\n",transitions,frames);
+}
+
 static void allEffectsTest(const char* module){
     struct Row {const char* name;std::array<float,13> p;};
     const std::array<Row,35> rows{{
@@ -795,6 +842,7 @@ int main(int argc,char** argv) {
 #if defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="native-editor"){nativeEditorTest(argv[1]);return 0;}
 #endif
+        if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
 #if !defined(_WIN32)

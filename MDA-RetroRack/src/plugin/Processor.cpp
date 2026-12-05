@@ -160,6 +160,8 @@ void Processor::adopt() noexcept {
         retired[write%retired.size()]=current;
         if(incoming->epoch!=current->epoch){
             activeMaster=incoming->initialMaster;
+            // A new project must not inherit the previous project's mix ramp.
+            master.setCurrentAndTargetValue(activeMaster);
             activeBypass=incoming->initialBypass;
         }
         current=incoming;
@@ -235,6 +237,10 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
                 replacement->nodes[i]->fault.store(false,std::memory_order_relaxed);
             }
     sampleRate=rate;
+    // A recall followed by stopped edits and activation must adopt the
+    // coherent activation snapshot, not the earlier recall's mix.
+    replacement->initialMaster=values[masterIndex];
+    replacement->initialBypass=values[bypassIndex]>=.5f;
     publish(std::move(replacement));
     return true;
 }
