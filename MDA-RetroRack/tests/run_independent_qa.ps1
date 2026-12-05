@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Bundle,
     [Parameter(Mandatory=$true)][string]$TesterSource,
     [Parameter(Mandatory=$true)][string]$BuildDirectory,
-    [Parameter(Mandatory=$true)][string]$EvidenceDirectory
+    [Parameter(Mandatory=$true)][string]$EvidenceDirectory,
+    [switch]$PrivateTestOnly
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -85,6 +86,7 @@ function Invoke-VerifiedReport([string]$label,[string]$plugin) {
         Exit=$rc; Status=$data.status; Passed=[int]$summary[0].Groups[1].Value
         Failed=[int]$summary[0].Groups[2].Value
         Report=(Get-Content -LiteralPath $qa[0].FullName -Raw)
+        Data=$data
     }
 }
 $previousReportDir = $env:125A_PLUGIN_TESTER_REPORT_DIR
@@ -100,16 +102,42 @@ try {
     $result = Invoke-VerifiedReport 'MDA' $bundlePath
     $afterHash = (Get-FileHash -LiteralPath $module -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($afterHash -cne $moduleHash) { throw 'Candidate module changed during QA' }
+    # Only for a privately sealed DAW test candidate. The original independent
+    # status is preserved; no other warning, failure or incomplete report is accepted.
+    $expectedWarnings = @(
+        '[WARN] Processing setup matrix - 192000 Hz: 0/10 block sizes accepted (rejected: 1 32 64 128 256 512 1024 2048 4096 8192)',
+        '[WARN] Processing setup summary - 40/50 sample-rate/buffer-size combinations accepted',
+        '[WARN] Actual processing matrix (32-bit) - 15 profiles processed (3 blocks each), 5 rejected by setup, 0 failed during processing; same component instance'
+    )
+    $findings = @($result.Data.findings)
+    $warnings = @($findings | Where-Object { $_.StartsWith('[WARN]') })
+    $fails = @($findings | Where-Object { $_.StartsWith('[FAIL]') })
+    $passes = @($findings | Where-Object { $_.StartsWith('[PASS]') })
+    $sameWarnings = $false
+    if ($warnings.Count -eq 3) {
+        $diff = @(Compare-Object -ReferenceObject $expectedWarnings -DifferenceObject $warnings -CaseSensitive)
+        $sameWarnings = ($diff.Count -eq 0)
+    }
+    $rateWarningOnly = ($result.Status -ceq 'WARNING' -and $result.Exit -eq 0 -and
+        $result.Data.testerVersion -ceq '0.3.3' -and $result.Data.exitCode -eq 0 -and
+        $result.Data.counts.warning -eq 3 -and $result.Data.counts.fail -eq 0 -and
+        $result.Data.counts.pass -eq $passes.Count -and $passes.Count -gt 0 -and
+        $warnings.Count -eq 3 -and $fails.Count -eq 0 -and $sameWarnings -and
+        $result.Passed -eq 47 -and $result.Failed -eq 0)
+    $privateCandidate = [bool]($PrivateTestOnly -and $rateWarningOnly)
     $manifest = @{
         module_sha256=$moduleHash; tester_commit=$testerPin; sdk_commit=$sdkPin
         tester_status=$result.Status; tester_exit=$result.Exit
         validator_passed=$result.Passed; validator_failed=$result.Failed
         positive_control='PASS'; negative_control='PASS'
-        daW_ASIO='NOT_RUN'
+        daW_ASIO='NOT_RUN'; private_test_only=$privateCandidate
+        release_approved=$false
     }
     $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'INDEPENDENT-QA.json') -Encoding utf8
     Write-Host "MDA_INDEPENDENT_QA module=$moduleHash tester=$($result.Status) validator=$($result.Passed)/$($result.Failed)"
-    # Warnings are preserved, not reclassified as release success.
+    # A private candidate can be sealed, but the workflow subsequently fails
+    # its strict independent gate. Raw WARNING is never promoted to PASS.
+    if ($privateCandidate) { Write-Host 'PRIVATE_DAW_TEST_ONLY: known unsupported 192k warnings'; exit 0 }
     if ($result.Exit -ne 0 -or $result.Status -ne 'PASS' -or $result.Passed -le 0 -or $result.Failed -ne 0) { exit 1 }
 } finally {
     $env:125A_PLUGIN_TESTER_REPORT_DIR = $previousReportDir

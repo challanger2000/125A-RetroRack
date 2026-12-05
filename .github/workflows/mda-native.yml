@@ -85,7 +85,8 @@ jobs:
       - name: Independent Tester and official Steinberg Validator on the same module
         shell: pwsh
         run: |
-          & ./MDA-RetroRack/tests/run_independent_qa.ps1 -Bundle 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3' -TesterSource independent-tester -BuildDirectory independent-build -EvidenceDirectory independent-evidence
+          $recipient = @(git log -1 --format=%B | Where-Object { $_.StartsWith('MDA-QA-Recipient: ') })
+          & ./MDA-RetroRack/tests/run_independent_qa.ps1 -Bundle 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3' -TesterSource independent-tester -BuildDirectory independent-build -EvidenceDirectory independent-evidence -PrivateTestOnly:($recipient.Count -eq 1)
           exit $LASTEXITCODE
       - name: Seal the build for local verification
         id: seal
@@ -103,7 +104,12 @@ jobs:
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           New-Item -ItemType Directory -Path stage | Out-Null
           Copy-Item -LiteralPath $bundle.FullName -Destination stage -Recurse
-          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; module_sha256 = $sha } |
+          $qaManifest = Get-Content -LiteralPath independent-evidence/INDEPENDENT-QA.json -Raw | ConvertFrom-Json
+          if ($qaManifest.module_sha256 -cne $sha) { throw 'QA/build identity mismatch' }
+          Copy-Item -LiteralPath independent-evidence/INDEPENDENT-QA.json -Destination stage
+          Copy-Item -LiteralPath MDA-RetroRack/docs/THIRD-PARTY-NOTICES.md -Destination stage
+          Copy-Item -LiteralPath MDA-RetroRack/research/portable-pilot/LICENSE-mda.txt -Destination stage
+          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; module_sha256 = $sha; purpose = 'PRIVATE_DAW_TEST_ONLY'; release_approved = $false } |
             ConvertTo-Json | Set-Content -LiteralPath stage/BUILD.json -Encoding utf8
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           Compress-Archive -Path 'stage/*' -DestinationPath build.zip
@@ -118,3 +124,9 @@ jobs:
           path: build.cms
           retention-days: 1
           if-no-files-found: error
+      - name: Preserve strict independent release gate
+        if: ${{ !cancelled() && steps.seal.outputs.sealed == 'true' }}
+        shell: pwsh
+        run: |
+          $qa = Get-Content -LiteralPath independent-evidence/INDEPENDENT-QA.json -Raw | ConvertFrom-Json
+          if ($qa.tester_status -cne 'PASS') { throw 'Independent WARNING remains: private test candidate only, not release qualified' }
