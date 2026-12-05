@@ -379,6 +379,51 @@ void editorTest(const char* module) {
 
 #endif
 
+#if defined(_WIN32)
+// Actual native HWND attachment and resize on the message thread, alongside
+// a separately owned audio processing thread. No physical ASIO claim.
+static void nativeEditorTest(const char* module){
+    const auto parent=CreateWindowExW(0,L"STATIC",L"MDA editor fixture",
+        WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,20,20,1200,850,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    require(parent!=nullptr,"create native parent");
+    ShowWindow(parent,SW_SHOWNOACTIVATE);
+    auto pump=[](unsigned milliseconds){
+        const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(milliseconds);
+        do{
+            MSG msg{};
+            while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }while(std::chrono::steady_clock::now()<until);
+    };
+    Host h(module);require(h.recall(project(.75f,.5f)),"editor host initial state");h.start();
+    std::atomic<bool> good=true;std::atomic<unsigned> calls=0;
+    std::jthread audio([&](std::stop_token stop){
+        try{while(!stop.stop_requested()){expect(h.run(),std::sqrt(10.f));++calls;std::this_thread::sleep_for(std::chrono::milliseconds(1));}}
+        catch(...){good=false;}
+    });
+    for(int i=0;i<10;++i){
+        auto* view=h.controller->createView(ViewType::kEditor);
+        require(view!=nullptr,"create native editor");
+        require(view->isPlatformTypeSupported(kPlatformTypeHWND)==kResultOk,"HWND supported");
+        ViewRect before{};require(view->getSize(&before)==kResultOk&&before.getWidth()>0,"native editor initial size");
+        require(view->attached(parent,kPlatformTypeHWND)==kResultOk,"HWND attach");
+        pump(50);
+        require(GetWindow(parent,GW_CHILD)!=nullptr,"editor child exists");
+        int width=i%2==0?1012:920;ViewRect resized{0,0,width,width*600/920};
+        require(view->onSize(&resized)==kResultOk,"native editor resize");
+        pump(70);
+        ViewRect after{};require(view->getSize(&after)==kResultOk&&after.getWidth()==width,"native resized width");
+        require(view->removed()==kResultOk,"native editor detach");view->release();pump(30);
+        require(GetWindow(parent,GW_CHILD)==nullptr,"native editor detached child");
+    }
+    audio.request_stop();audio.join();
+    require(good&&calls>20,"native editor concurrent audio");
+    require(h.state().data==project(.75f,.5f).data,"native editor resize and state intact");
+    h.close();DestroyWindow(parent);
+    std::printf("NATIVE_EDITOR cycles=10 stereo_callbacks=%u PASS\n",calls.load());
+}
+#endif
+
 static Stream looplexProject(){
     Stream loop;
     encode32(loop,magic);encode32(loop,920);
@@ -543,10 +588,10 @@ static void allEffectsTest(const char* module){
     const std::array<Row,35> rows{{
         {"Overdrive",{0.f,0.f,.5f}},
         {"RingMod",{.0625f,0.f,0.f}},
-        {"Envelope",{.25f,.0f,.5f,.5f}},
+        {"Envelope",{0.f,.25f,.40f,.50f}},
         {"Transient",{.5f,.5f,.5f,.49f,.35f,.35f}},
-        {"Image",{0.f,.5f,.5f,.5f,.5f,.5f}},
-        {"Limiter",{.6f,.6f,.15f,.5f,.5f}},
+        {"Image",{.6f,.75f,.5f,.75f,.5f,.5f}},
+        {"Limiter",{.60f,.60f,.50f,.15f,.40f}},
         {"DeEsser",{.5f,.6f,.5f}},
         {"RoundPan",{.5f,.8f}},
         {"Bandisto",{1.f,.4f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.4f}},
@@ -740,6 +785,9 @@ static void callbackTimingTest(const char* module){
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
+#if defined(_WIN32)
+        if(argc==3&&std::string_view(argv[2])=="native-editor"){nativeEditorTest(argv[1]);return 0;}
+#endif
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
 #if !defined(_WIN32)

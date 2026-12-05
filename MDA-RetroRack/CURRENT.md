@@ -2325,6 +2325,24 @@ building its prior pinned source; no new native run requested here to
 avoid cancelling it. Original effect equations unchanged. No output
 limiter added.
 
+### Consolidated Windows result and remaining practical gates
+
+Run 47465319330 at 5efe57a486694eeaf8e108291253211327e4a352,
+job 145500546556, native module SHA-256
+85bcc52c81ed2c1898432140588b49a1ec1125801980ea528165ea9511b573a7:
+68/68 portable suites, 14/14 public host modes passed. 86 timing profiles,
+43000 callbacks, 80 elapsed deadline misses, all in 12 active TalkBox
+cascades at 96k/64 or 128 (21+21+38); all original silent TalkBox
+profiles, single active TalkBox, four-effect rack and other tested chains
+had zero misses. Not physical ASIO. No blanket requirement that twelve
+maximum-quality vocoders fit 64 samples on arbitrary hardware; report
+actual limit, not a realtime PASS. Original gain issue remains: 836.7155
+FS Leslie, 197.3481 FS Delay, 18.20108 FS live TalkBox. No arbitrary
+limiter; decide user-visible output trim/warning and safe monitoring
+before release. Added native HWND lifecycle/resize with concurrent
+audio, and integrated the previously prepared all-effects test into the
+next consolidated run. New tests NOT RUN at commit. No release package.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
