@@ -6,6 +6,7 @@
 #include "../ParameterBank.hpp"
 #include "../AutomationStages.hpp"
 #include "../OutputPeak.hpp"
+#include "../OutputTrim.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -16,7 +17,8 @@ inline constexpr std::size_t banks=32, controls=13, controlsPerBank=controls+1;
 inline constexpr int maximumProjectBytes=std::numeric_limits<int>::max();
 inline constexpr int initialWidth=920, initialHeight=600, minWidth=552, maxWidth=1380;
 inline constexpr unsigned masterIndex=0, bypassIndex=1;
-inline constexpr unsigned parameterCount=2+banks*controlsPerBank;
+inline constexpr unsigned trimIndex=2+banks*controlsPerBank;
+inline constexpr unsigned parameterCount=trimIndex+1;
 inline constexpr unsigned parameterIndex(unsigned bank,unsigned param) noexcept {
     return 2+bank*controlsPerBank+param;
 }
@@ -43,7 +45,7 @@ class Processor final : public juce::AudioProcessor {
     project_recall::Order recallOrder;
     automation::HostParameterGroup hostParameterGroup;
     using ParameterBank=automation::ParameterBank<parameterCount>;
-    ParameterBank parameterBank{[]{ParameterBank::State s;s.values[masterIndex]=1.f;return s;}()};
+    ParameterBank parameterBank{[]{ParameterBank::State s;s.values[masterIndex]=s.values[trimIndex]=1.f;return s;}()};
     automation::Block<parameterCount> hostPlan;
     std::array<Parameter*,parameterCount> parameters{};
     std::atomic<Graph*> pending{nullptr};
@@ -62,7 +64,9 @@ class Processor final : public juce::AudioProcessor {
     std::atomic<unsigned> retireRead{}, retireWrite{};
     std::array<std::array<float,8192>,2> scratch{};
     std::array<std::array<float,8192>,2> dry{};
-    juce::SmoothedValue<float> master;
+    juce::SmoothedValue<float> master,trim;
+    float activeTrim=1.f;
+    void renderOutputTrim(std::span<float>,std::span<float>) noexcept;
     OutputPeak outputPeak;
     void measureOutput(const juce::AudioBuffer<float>&) noexcept;
     float sampleRate=44100.f;

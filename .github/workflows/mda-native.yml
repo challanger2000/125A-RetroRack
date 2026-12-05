@@ -56,7 +56,7 @@ jobs:
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           $failed = 0
           # Consolidated qualification: active all-effect stimuli and output telemetry.
-          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication', 'vocinput-recall', 'callback-timing', 'all-effects', 'native-editor', 'master-recall')) {
+          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication', 'vocinput-recall', 'callback-timing', 'all-effects', 'native-editor', 'master-recall', 'output-trim')) {
             Write-Host "PUBLIC_HOST_MODE=$mode"
             if ($mode -eq 'state') {
               & $hostExe.FullName $module.FullName

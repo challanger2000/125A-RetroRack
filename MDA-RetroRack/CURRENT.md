@@ -2405,6 +2405,26 @@ approved for listening or release. Native ASIO, full independent
 original fidelity, complete audit and licensing qualification remain
 open.
 
+### Master recall qualified; output trim candidate
+
+Run 47471554644 at 4467cf90e4cdcd1816bea0d5c845fbaccc19acee:
+69/69 portable tests, 17/17 native modes, MASTER_RECALL 39 transitions,
+4992 stereo frames, live smoothing pass. 105/105 active-effect cases;
+10 native editor cycles with 1134 stereo callbacks. 51/43000 deadline
+misses. Module ca529715a745a976163f32bcf44894e8185645eb7efe6bcbfe52ed59ebbb3b23.
+
+Output trim candidate: append lane 450, preserve all prior IDs; unity
+default and exact identity, 0 mute, interior -80 to 0 dB. Distinct
+post-master automation stage so trim edits do not split original
+effect processing. Host bypass stays dry and unaffected. 5 ms
+amplitude smoothing for live edits, reset on new project recall.
+MDR1/MDR4 default-unity byte layout unchanged; MDR5/MDR6 append
+normalized trim before CRC when non-unity, including PCM envelopes.
+New GUI control, original effect arithmetic unchanged. No automatic
+limiter implemented; trim is not hearing protection. Candidate
+native build and verification NOT RUN at commit. Additional state
+compatibility and trim automation tests still needed. No final release.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

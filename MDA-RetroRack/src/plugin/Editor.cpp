@@ -183,6 +183,7 @@ public:
         g.drawText("MDA RetroRack",117,18,190,43,juce::Justification::centredLeft);
         g.setFont(juce::FontOptions(13.f));
         g.drawText("Master Mix",760,12,76,15,juce::Justification::centred);
+        g.drawText("Output Trim",673,12,82,15,juce::Justification::centred);
     }
 };
 
@@ -195,7 +196,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
     juce::ToggleButton bypass{"Bypass"};
     juce::TextButton output{"OUT --"};
     juce::Label status;
-    std::unique_ptr<Control> master;
+    std::unique_ptr<Control> master,trim;
     std::vector<std::unique_ptr<Row>> rows;
     std::unique_ptr<juce::FileChooser> chooser;
     unsigned revision=std::numeric_limits<unsigned>::max(), epoch{};
@@ -235,6 +236,14 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             master->setTitle("Master Mix");
             content.addAndMakeVisible(*master);
             master->setBounds(759,24,80,54);
+            trim=std::make_unique<Control>(processor,trimIndex,epoch,1.f);
+            trim->setTitle("Output Trim");
+            trim->setTooltip("Output attenuation: 100% unity, 0% mute; not a limiter.");
+            trim->textFromValueFunction=[](double percent){return percent==0.?juce::String("Mute"):juce::String(output_trim::decibels(float(percent*.01)),1)+" dB";};
+            trim->valueFromTextFunction=[](const juce::String& s){if(s.trim().equalsIgnoreCase("Mute"))return 0.;return std::clamp(100.+s.getDoubleValue()*1.25,0.,100.);};
+            trim->setTextValueSuffix({});
+            content.addAndMakeVisible(*trim);
+            trim->setBounds(673,24,80,54);
             const juce::ScopedValueSetter scoped(applySize,true);
             setSize(view.width,juce::roundToInt(float(view.width)*initialHeight/initialWidth));
         }
@@ -255,6 +264,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             list.setSize(w,y+40);
         }
         master->sync();
+        trim->sync();
         const auto warnings=processor.outputWarnings();
         const float peak=processor.outputSamplePeak();
         const auto db=peak>0.f?juce::String(20.0*std::log10(double(peak)),1):juce::String("-inf");
@@ -273,7 +283,7 @@ public:
         content.addAndMakeVisible(bypass);
         content.addAndMakeVisible(status);
         content.addAndMakeVisible(output);
-        output.setBounds(556,27,195,34);
+        output.setBounds(552,27,119,34);
         output.setTooltip("Last callback sample peak. OVER is latched until clicked. No output limiting.");
         output.onClick=[this]{processor.acknowledgeOutputWarnings();};
         content.addAndMakeVisible(viewport);

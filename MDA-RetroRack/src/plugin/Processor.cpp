@@ -24,6 +24,7 @@ bool normalized(float value) noexcept { return std::isfinite(value)&&value>=0.f&
 
 juce::String parameterName(unsigned index) {
     if(index==masterIndex)return "Master Mix";
+    if(index==trimIndex)return "Output Trim";
     if(index==bypassIndex)return "Host Bypass";
     const auto slot=(index-2)/controlsPerBank+1, knob=(index-2)%controlsPerBank;
     const auto prefix="Slot "+juce::String(slot)+" ";
@@ -41,8 +42,8 @@ class Processor::Parameter final : public juce::RangedAudioParameter {
 public:
     Parameter(unsigned index,std::atomic<unsigned>& active,ParameterBank& storage,bool toggle)
         :RangedAudioParameter({"mda.v1."+juce::String(index),1},parameterName(index)),
-         lane(index),liveEpoch(active),bank(storage),lastRead(index==masterIndex?1.f:0.f),
-         initialValue(index==masterIndex?1.f:0.f), range(0.f,1.f,toggle?1.f:0.f) {}
+         lane(index),liveEpoch(active),bank(storage),lastRead((index==masterIndex||index==trimIndex)?1.f:0.f),
+         initialValue((index==masterIndex||index==trimIndex)?1.f:0.f), range(0.f,1.f,toggle?1.f:0.f) {}
     float getValue() const override {
         float v=0;
         if(bank.readLane(lane,v,32)){lastRead.store(v,std::memory_order_relaxed);return v;}
@@ -112,7 +113,7 @@ struct Processor::Graph {
     std::bitset<banks> reserved;
     std::size_t count{};
     unsigned epoch{1};
-    float initialMaster=1.f;
+    float initialMaster=1.f,initialTrim=1.f;
     bool initialBypass=false;
 };
 
@@ -130,6 +131,7 @@ Processor::Processor()
     }
     current=displayed=new Graph;
     master.setCurrentAndTargetValue(1.f);
+    trim.setCurrentAndTargetValue(1.f);
 }
 
 Processor::~Processor() {
@@ -162,6 +164,8 @@ void Processor::adopt() noexcept {
             activeMaster=incoming->initialMaster;
             // A new project must not inherit the previous project's mix ramp.
             master.setCurrentAndTargetValue(activeMaster);
+            activeTrim=incoming->initialTrim;
+            trim.setCurrentAndTargetValue(output_trim::gain(activeTrim));
             activeBypass=incoming->initialBypass;
         }
         current=incoming;
@@ -186,6 +190,9 @@ void Processor::prepareToPlay(double rate,int) {
         if(!parameterBank.snapshot(state,32)||state.epoch!=displayed->epoch||
            !rebuildState(static_cast<float>(rate),state.values))return;
         master.reset(rate,.005);
+        trim.reset(rate,.005);
+        activeTrim=state.values[trimIndex];
+        trim.setCurrentAndTargetValue(output_trim::gain(activeTrim));
         activeMaster=state.values[masterIndex];
         activeBypass=state.values[bypassIndex]>=.5f;
         master.setCurrentAndTargetValue(activeMaster);
@@ -240,6 +247,7 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
     // A recall followed by stopped edits and activation must adopt the
     // coherent activation snapshot, not the earlier recall's mix.
     replacement->initialMaster=values[masterIndex];
+    replacement->initialTrim=values[trimIndex];
     replacement->initialBypass=values[bypassIndex]>=.5f;
     publish(std::move(replacement));
     return true;
@@ -325,7 +333,7 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
     if(!valid||(buffer&&(buffer->getNumChannels()!=2||buffer->getNumSamples()!=frames)))return false;
     valid=false;
     const juce::ScopedNoDenormals noDenormals;
-    std::array<automation::StageLanes,banks+1> stages{};
+    std::array<automation::StageLanes,banks+2> stages{};
     std::size_t stageCount=0;
     const bool renderAudio=buffer&&p.prepared.load(std::memory_order_acquire);
     if(renderAudio){
@@ -335,6 +343,7 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
                                     {parameterIndex(node.info.bank,controls),1}}};
         }
         stages[stageCount++]={{{masterIndex,1},{0,0}}};
+        stages[stageCount++]={{{trimIndex,1},{0,0}}};
     }
     std::bitset<parameterCount> notify;
     const bool success=automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
@@ -363,10 +372,14 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
                 node.appliedBypass=values[parameterIndex(node.info.bank,controls)];
                 node.wet.setTargetValue(1.f-node.appliedBypass);
                 p.renderEffect(node,l,r);
-            }else{
+            }else if(stage==p.current->count){
                 p.activeMaster=values[masterIndex];
                 p.master.setTargetValue(p.activeMaster);
                 p.renderMasterMix(l,r,std::size_t(at-chunk));
+            }else{
+                p.activeTrim=values[trimIndex];
+                p.trim.setTargetValue(output_trim::gain(p.activeTrim));
+                p.renderOutputTrim(l,r);
             }
             return current();
         },
@@ -407,6 +420,8 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
     activeBypass=read(bypassIndex,activeBypass?1.f:0.f)>=.5f;
     if(forcedBypass||activeBypass)return;
     master.setTargetValue(activeMaster);
+    activeTrim=read(trimIndex,activeTrim);
+    trim.setTargetValue(output_trim::gain(activeTrim));
 
     for(std::size_t position=0;position<current->count;++position) {
         auto& instance=*current->nodes[position];
@@ -430,6 +445,7 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
         for(std::size_t position=0;position<current->count;++position)
             renderEffect(*current->nodes[position],l,r);
         renderMasterMix(l,r,0);
+        renderOutputTrim(l,r);
         first+=n;
     }
 }
@@ -470,6 +486,15 @@ void Processor::renderMasterMix(std::span<float> l,std::span<float> r,std::size_
             l[i]=std::lerp(dry[0][dryOffset+i],l[i],wet);
             r[i]=std::lerp(dry[1][dryOffset+i],r[i],wet);
         }
+    }
+}
+
+void Processor::renderOutputTrim(std::span<float> l,std::span<float> r) noexcept {
+    if(trim.getCurrentValue()==1.f&&!trim.isSmoothing())return;
+    for(std::size_t i=0;i<l.size();++i){
+        const auto g=trim.getNextValue();
+        if(g==0.f)l[i]=r[i]=0.f;
+        else if(g!=1.f){l[i]*=g;r[i]*=g;}
     }
 }
 
@@ -636,10 +661,11 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     static_assert(static_cast<unsigned>(Fx::Looplex)==project_pcm::looplexType);
     static_assert(static_cast<unsigned>(Fx::BeatBox)==project_pcm::beatboxType);
     // Build the exact legacy configuration without any unchecked stream writes.
-    std::array<std::uint8_t,project_pcm::configHeader+banks*project_pcm::configRow+4> config{};
+    std::array<std::uint8_t,project_pcm::configHeader+banks*project_pcm::configRow+8> config{};
     using recorded_pcm::put32;
     static_assert(static_cast<unsigned>(Fx::VocInput)==voc_seed::effectType);
-    put32(config.data(),hasVoc?voc_seed::configMagic:wireId);put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
+    const bool trimmed=saveValues[trimIndex]!=1.f;
+    put32(config.data(),project_pcm::configMagic(hasVoc,trimmed));put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
     put32(config.data()+8,std::bit_cast<std::uint32_t>(saveValues[masterIndex]));
     put32(config.data()+12,std::bit_cast<std::uint32_t>(saveValues[bypassIndex]));
     put32(config.data()+16,static_cast<std::uint32_t>(displayed->reserved.to_ulong()));
@@ -654,7 +680,8 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
             put32(dest+2+4*k,std::bit_cast<std::uint32_t>(value));
         }
     }
-    const auto length=project_pcm::configHeader+displayed->count*project_pcm::configRow;
+    auto length=project_pcm::configHeader+displayed->count*project_pcm::configRow;
+    if(trimmed){put32(config.data()+length,std::bit_cast<std::uint32_t>(saveValues[trimIndex]));length+=4;}
     put32(config.data()+length,crc32(std::span(config).first(length)));
     const auto bytes=std::span(config).first(length+4);
     try {
@@ -690,14 +717,16 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
     data=project.configuration.data();size=static_cast<int>(project.configuration.size());
     juce::MemoryInputStream in(data,static_cast<std::size_t>(size),false);
     const auto configVersion=static_cast<std::uint32_t>(in.readInt());
-    const bool seeded=configVersion==voc_seed::configMagic;
-    if(configVersion!=wireId&&!seeded)return false;
+    const bool seeded=project_pcm::hasSeed(configVersion),trimmed=project_pcm::hasTrim(configVersion);
+    if(!project_pcm::configVersion(configVersion))return false;
     const auto savedWidth=in.readInt();
     const float mix=in.readFloat(),bypass=in.readFloat();
     const auto reserved=static_cast<std::uint32_t>(in.readInt());
     const auto count=in.readInt();
     if(savedWidth<minWidth||savedWidth>maxWidth||!normalized(mix)||(bypass!=0.f&&bypass!=1.f)
-       ||count<0||count>static_cast<int>(banks)||size!=header+count*row+crc)return false;
+       ||count<0||count>static_cast<int>(banks)||size!=header+count*row+crc+(trimmed?4:0))return false;
+    const float savedTrim=trimmed?std::bit_cast<float>(recorded_pcm::get32(static_cast<const std::uint8_t*>(data)+size-8)):1.f;
+    if(!normalized(savedTrim))return false;
     const auto raw=std::span(static_cast<const std::uint8_t*>(data),static_cast<std::size_t>(size)-crc);
     juce::MemoryInputStream tail(raw.data()+raw.size(),crc,false);
     if(static_cast<std::uint32_t>(tail.readInt())!=crc32(raw))return false;
@@ -713,6 +742,7 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
             std::array<float,parameterCount> values{};
             values[masterIndex]=mix;
             values[bypassIndex]=bypass;
+            values[trimIndex]=savedTrim;
             for(std::size_t i=0;i<next->count;++i) {
                 const auto type=static_cast<Fx>(static_cast<unsigned char>(in.readByte()));
                 const auto bank=static_cast<unsigned char>(in.readByte());
@@ -746,7 +776,7 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
             ParameterBank::State replacement;
             replacement.epoch=next->epoch;replacement.values=values;
             if(parameterBank.recall(displayed->epoch,replacement,32)!=ParameterBank::Result::committed)return false;
-            next->initialMaster=mix;next->initialBypass=bypass>=.5f;
+            next->initialMaster=mix;next->initialTrim=savedTrim;next->initialBypass=bypass>=.5f;
             epoch.store(next->epoch,std::memory_order_release);
             if(!keepWindow)width.store(savedWidth);
             publish(std::move(next));

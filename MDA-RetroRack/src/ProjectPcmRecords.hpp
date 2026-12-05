@@ -17,6 +17,13 @@ using recorded_pcm::get32;
 using recorded_pcm::put32;
 inline constexpr std::uint32_t legacyMagic=0x3152444d, magic=0x3252444d, mixedMagic=0x3352444d;
 inline constexpr unsigned banks=32, looplexType=32, beatboxType=30;
+inline constexpr std::uint32_t trimMagic=0x3552444d,seededTrimMagic=0x3652444d;
+inline constexpr bool hasTrim(std::uint32_t v) noexcept {return v==trimMagic||v==seededTrimMagic;}
+inline constexpr bool hasSeed(std::uint32_t v) noexcept {return v==voc_seed::configMagic||v==seededTrimMagic;}
+inline constexpr bool configVersion(std::uint32_t v) noexcept {return v==legacyMagic||v==voc_seed::configMagic||hasTrim(v);}
+inline constexpr std::uint32_t configMagic(bool seeded,bool trimmed) noexcept {
+    return trimmed?(seeded?seededTrimMagic:trimMagic):(seeded?voc_seed::configMagic:legacyMagic);
+}
 inline constexpr std::size_t configHeader=24, configRow=58, envelopeHeader=12;
 inline constexpr std::size_t hostLimit=std::numeric_limits<int>::max();
 inline constexpr auto crcTable=[] {
@@ -35,11 +42,12 @@ inline std::uint32_t crc32(Bytes bytes) noexcept {
 inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* boxBanks=nullptr) noexcept {
     if(config.size()<configHeader+4)return false;
     const auto version=get32(config.data());
-    if(version!=legacyMagic&&version!=voc_seed::configMagic)return false;
-    const bool seeded=version==voc_seed::configMagic;
+    if(!configVersion(version))return false;
+    const bool seeded=hasSeed(version),trimmed=hasTrim(version);
     bool hasVoc=false;
     const auto count=get32(config.data()+20),reserved=get32(config.data()+16);
-    if(count>banks||config.size()!=configHeader+count*configRow+4)return false;
+    if(count>banks||config.size()!=configHeader+count*configRow+4+(trimmed?4:0))return false;
+    if(trimmed&&!voc_seed::normalized(std::bit_cast<float>(get32(config.data()+config.size()-8))))return false;
     if(crc32(config.first(config.size()-4))!=get32(config.data()+config.size()-4))return false;
     std::uint32_t seen=0,loops=0,boxes=0;
     for(unsigned i=0;i<count;++i){
@@ -160,7 +168,7 @@ inline bool inspect(Bytes bytes,std::size_t budget,View& out) noexcept {
     if(bytes.size()<4||bytes.size()>std::min(budget,hostLimit))return false;
     View next;
     std::uint32_t loops=0,boxes=0,seen=0;
-    if(get32(bytes.data())==legacyMagic||get32(bytes.data())==voc_seed::configMagic){
+    if(configVersion(get32(bytes.data()))){
         if(!legacyLayout(bytes,loops))return false;
         next.configuration=bytes;next.legacy=true;out=next;return true;
     }

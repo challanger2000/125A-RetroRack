@@ -153,7 +153,7 @@ struct Host {
     IEditController* controller{};
     IConnectionPoint* componentConnection{};
     IConnectionPoint* controllerConnection{};
-    ParamID lane{}, master{}, bypass{}, second{};
+    ParamID lane{}, master{}, bypass{}, second{}, trim{};
     std::vector<ParamID> allLanes;
     bool active=false;
     std::vector<ParameterInfo> metadata;
@@ -205,8 +205,9 @@ struct Host {
             if(title==u"Slot 4 P3"){second=info.id;++found;}
             if(title==u"Master Mix"){master=info.id;++found;}
             if(title==u"Host Bypass"){bypass=info.id;++found;}
+            if(title==u"Output Trim"){trim=info.id;++found;}
         }
-        require(found==4&&metadata.size()==450,"discover 450 independent parameters");
+        require(found==5&&metadata.size()==451,"discover 451 independent parameters");
         SpeakerArrangement stereo=SpeakerArr::kStereo;
         require(audio->setBusArrangements(&stereo,1,&stereo,1)==kResultOk,"negotiate stereo");
         require(component->activateBus(kAudio,kInput,0,true)==kResultOk&&component->activateBus(kAudio,kOutput,0,true)==kResultOk,"activate audio buses");
@@ -583,6 +584,41 @@ static void beatBoxRecallTest(const char* module){
 // The parameter fixture uses the rack's explicit defaults only; no DSP kernel
 // is used for expected audio. Repeat the same saved configuration and stimulus
 // in the actual binary, and check dry bypass independently.
+static void outputTrimTest(const char* module){
+    auto configured=[](float trim){
+        auto s=project(.75f,.5f);
+        if(trim!=1.f){
+            s.data.resize(s.data.size()-4);
+            s.data[0]=0x4d;s.data[1]=0x44;s.data[2]=0x52;s.data[3]=0x35;
+            encodeFloat(s,trim);encode32(s,crc32(s.data));
+        }
+        return s;
+    };
+    unsigned cases=0;
+    for(double rate:{44100.,48000.,96000.}){
+        Host h(module);require(h.recall(configured(1.f)),"legacy trim default");h.start(rate);
+        expect(h.run(),std::sqrt(10.f));
+        for(bool queued:{false,true})for(float v:{.75f,.5f,.25f,0.f,1.f}){
+            const auto state=configured(v);
+            require(h.recall(state),"trim recall");Changes empty;
+            const double g=v==0.f?0.:std::pow(10.,4.*(double(v)-1.));
+            expect(h.run(queued?&empty:nullptr),float(std::sqrt(10.)*g));
+            require(h.state().data==state.data,"trim state round trip");
+            ++cases;
+        }
+        require(h.recall(configured(.75f)),"trim bypass baseline");
+        Queue q;q.id=h.bypass;q.points={{0,1.}};Changes changes;changes.queues={&q};
+        expect(h.run(&changes),1.f);
+        q.points={{0,0.}};expect(h.run(&changes),std::sqrt(10.f)*.1f);
+        auto invalid=configured(.5f);invalid.data.resize(invalid.data.size()-8);
+        encodeFloat(invalid,std::numeric_limits<float>::quiet_NaN());encode32(invalid,crc32(invalid.data));
+        require(!h.recall(invalid),"invalid trim accepted");
+        require(h.state().data==configured(.75f).data,"invalid trim rollback");
+        h.close();
+    }
+    std::printf("OUTPUT_TRIM cases=%u unity mute attenuation bypass rollback PASS\n",cases);
+}
+
 static void masterRecallTest(const char* module){
     auto mixed=[](float mix){
         auto s=project(.75f,.5f);
@@ -842,6 +878,7 @@ int main(int argc,char** argv) {
 #if defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="native-editor"){nativeEditorTest(argv[1]);return 0;}
 #endif
+        if(argc==3&&std::string_view(argv[2])=="output-trim"){outputTrimTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
