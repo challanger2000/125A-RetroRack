@@ -173,3 +173,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — checked buffer compile and gain diagnosis
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 2fff53834e4d9e9a9f17fa89346ec9fa10892717 verified. Actual failed Windows compile log inspected, explicit standard headers added. Local reconstructed exact class excerpts checked against original contents, header and test exact hashes verified; Release/sanitizer/negative executed. Separate original cascade peak diagnostic Release and sanitizer executed. Full native compile and timing not yet verified; full audit NOT VERIFIED.
+
+## Continuation 2026-12-05 — paired checked-buffer timing
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full. Product head cc200380a1a28ec430da6d91f614eaaadafae34a confirmed after interrupted continuation. Recovered exact local corrected source hashes, reran Release and sanitizer reference regressions, executed paired local timing diagnostic. Native corrected candidate still unqualified; no full audit assertion.

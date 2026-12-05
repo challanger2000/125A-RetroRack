@@ -2186,6 +2186,50 @@ No added limiter or gain normalization; headroom policy remains
 open, no safe-listening claim. Native timing, JUCE callback lock,
 MDA-06 and full audit remain open. EMU unchanged.
 
+### MDA-05 — local paired dense-automation timing
+
+Rechecked recovered local exact corrected sources b6eacdfe0a0a897f68f5ba967275090835ea52df
+and 40536bbbba83eb868816856c739097331cfc0841; Release and sanitizer binaries
+each reran 43200 exact reference blocks with buffer and fault comparisons.
+Native corrected candidate cc200380 run 47461716902 still in progress at
+start of continuation. The preceding run's compile error was an omitted
+initializer_list include; fix already committed before this continuation.
+
+New paired local diagnostic compares the original processing plus full
+buffer scans against the corrected checked-write implementation with
+identical per-sample parameter ramps at 96 kHz, one and twelve serial
+instances, 64 and 128 samples. The originalScan baseline models the
+old expensive array checks, not all old VST3 scalar/wrapper work.
+64 warmups and 500 measured calls per profile, alternating execution
+order. TalkBox dry control .7 to avoid a silent cascade. All outputs
+equal numerically sample-for-sample, 649728 stereo frames including
+warmups across 12 profiles; no output normalization. Actual GCC
+Release NDEBUG strict FP with Werror on local Linux; timing is wall
+time, no ASIO or native qualification. Source verified by blob
+fcc531f5afff336805ace31a772ffd71853d9ff1. Reproduce in MDA-RetroRack:
+g++ -std=c++20 -O2 -DNDEBUG -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror tests/probe_checked_buffer_timing.cpp -o timing && ./timing
+
+| DSP / count / frames | p99 old/new us | max old/new us | misses old/new |
+|---|---:|---:|---:|
+| Combo 1 64 |68.391/4.297|122.050/23.986|0/0|
+| Combo 1 128 |137.843/8.463|207.496/49.704|0/0|
+| Combo 12 64 |694.124/74.009|1027.836/114.800|8/0|
+| Combo 12 128 |1291.545/128.119|1551.809/190.471|3/0|
+| Leslie 1 64 |34.481/18.157|103.633/37.144|0/0|
+| Leslie 1 128 |60.720/16.264|177.092/76.052|0/0|
+| Leslie 12 64 |164.393/92.297|171.443/178.403|0/0|
+| Leslie 12 128 |315.815/171.032|428.182/268.876|0/0|
+| TalkBox 1 64 |264.940/116.012|507.929/142.861|0/0|
+| TalkBox 1 128 |421.382/129.531|539.686/161.578|0/0|
+| TalkBox 12 64 |3313.278/1522.966|7137.599/2612.294|500/23|
+| TalkBox 12 128 |5999.882/1556.957|7469.448/2089.418|500/42|
+
+The 12-TalkBox LPC frame cost is still a real bottleneck; do not
+infer a complete fix from the reduction. Need actual Windows
+comparison and realistic per-effect workloads before altering LPC
+arithmetic. No new build, no production DSP or state changes here.
+Original gain/fidelity, JUCE callback lock, ASIO and full audit open.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
