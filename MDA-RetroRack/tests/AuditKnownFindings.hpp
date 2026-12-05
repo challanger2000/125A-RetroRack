@@ -35,7 +35,7 @@ static void auditRender(Host& h,double rate,int n,std::uint64_t cursor,bool play
     for(int i=0;i<n;++i)require(std::isfinite(a[i])&&std::isfinite(b[i]),"audit render incomplete/nonfinite");
 }
 static void auditStoppedController(const char* module,AuditCounts& counts){
-    for(double rate:{44100.,48000.,96000.})for(bool deactivate:{false,true})for(bool playing:{false,true}){
+    for(double rate:{44100.,48000.,88200.,96000.})for(bool deactivate:{false,true})for(bool playing:{false,true}){
         Host h(module);auto old=project(.5f,.5f),desired=project(.75f,.5f);
         require(h.recall(old),"audit stopped baseline");h.start(rate);
         std::array<float,128> l{},r{},a{},b{};l.fill(.25f);r.fill(-.5f);
@@ -56,9 +56,9 @@ static void auditStoppedController(const char* module,AuditCounts& counts){
 static void auditLimiter(const char* module,AuditCounts& counts){
     constexpr std::array<float,5> defaults{.60f,.60f,.50f,.15f,.40f};
     const auto config=auditConfig(5,defaults);
-    for(double rate:{44100.,48000.,96000.})for(unsigned lane=0;lane<defaults.size();++lane){
+    for(double rate:{44100.,48000.,88200.,96000.})for(unsigned lane=0;lane<defaults.size();++lane){
         Stream saved;
-        auto render=[&](bool touch,bool reopen=false){
+        auto render=[&](bool touch,bool reopen=false,bool reactivate=false){
             Host h(module);require(h.recall(reopen?saved:config),"audit Limiter recall");h.start(rate);
             if(touch){Queue q;q.id=auditLane(h,lane);Changes changes;changes.queues={&q};
                 q.points={{0,defaults[lane]>.5f?.25:.75}};require(h.run(&changes,0,0)==std::array<float,256>{},"audit limiter silent edit");
@@ -66,10 +66,16 @@ static void auditLimiter(const char* module,AuditCounts& counts){
             auto state=h.state();
             if(touch)saved=state;
             else require(state.data==(reopen?saved.data:config.data),"audit Limiter configuration changed");
+            if(reactivate){
+                require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"Limiter history deactivate");
+                h.active=false;h.start(rate);
+                require(h.state().data==state.data,"Limiter history retained on activation");
+            }
             auto pcm=h.run(nullptr,.7f,.63f);h.close();for(float x:pcm)require(std::isfinite(x),"audit Limiter invalid PCM");return pcm;
         };
         const auto cold=render(false),live=render(true),same=render(true),recalled=render(false,true);
         require(live==same,"audit Limiter repeat control");
+        require(live==render(true,false,true),"Limiter reactivation preserves setter PCM");
         const float threshold=float(std::pow(10.,2.*defaults[0]-2.));const float output=float(std::pow(10.,2.*defaults[1]-1.));
         const float detector=.5f*(.7f+.63f);
         const float gCold=1.f-float(std::pow(10.,-.01-2.*defaults[3]))*(detector-threshold);
@@ -86,9 +92,9 @@ static void auditLimiter(const char* module,AuditCounts& counts){
 }
 static void auditThruZero(const char* module,AuditCounts& counts){
     constexpr std::array<float,5> defaults{.3f,.43f,.47f,.3f,1.f};const auto config=auditConfig(14,defaults);
-    for(double rate:{44100.,48000.,96000.}){
+    for(double rate:{44100.,48000.,88200.,96000.}){
         Stream saved;
-        auto render=[&](bool touch,bool reopen=false){
+        auto render=[&](bool touch,bool reopen=false,bool reactivate=false){
             Host h(module);require(h.recall(reopen?saved:config),"audit ThruZero recall");h.start(rate);
             std::array<float,256> l{},r{},a{},b{};
             if(touch){Queue q;q.id=auditLane(h,3);Changes changes;changes.queues={&q};q.points={{0,.75}};
@@ -101,6 +107,12 @@ static void auditThruZero(const char* module,AuditCounts& counts){
             auto state=h.state();
             if(touch)saved=state;
             else require(state.data==(reopen?saved.data:config.data),"audit ThruZero saved configuration");
+            if(reactivate){
+                require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"ThruZero history deactivate");
+                h.active=false;h.start(rate);
+                require(h.state().data==state.data,"ThruZero history retained on activation");
+                auditRender(h,rate,1,0,false,kRealtime,l.data(),r.data(),a.data(),b.data());
+            }
             std::vector<float> result;result.reserve(8192);
             for(unsigned block=0;block<16;++block){for(unsigned i=0;i<256;++i){const float t=float(block*256+i+1);l[i]=.3f*std::sin(t*.043f);r[i]=.24f*std::cos(t*.071f);}
                 auditRender(h,rate,256,block*256,false,kRealtime,l.data(),r.data(),a.data(),b.data());
@@ -109,13 +121,14 @@ static void auditThruZero(const char* module,AuditCounts& counts){
         };
         const auto cold=render(false),live=render(true),same=render(true),recalled=render(false,true);
         require(live==same,"audit ThruZero repeat control");
+        require(live==render(true,false,true),"ThruZero reactivation preserves setter PCM");
         double peak=0;for(unsigned i=0;i<cold.size();++i)peak=std::max(peak,std::abs(double(cold[i])-live[i]));
         std::printf("AUDIT_THRUZERO rate=%.0f peak_error=%g\n",rate,peak);
         counts.record("A-MDA-06","feedback-reset",rate,peak>1e-4&&recalled!=live,peak>1e-4&&recalled==live&&saved.data!=config.data);
     }
 }
 static void auditTone(const char* module,AuditCounts& counts){
-    for(double rate:{44100.,48000.,96000.})for(unsigned mode:{6u,7u,8u}){
+    for(double rate:{44100.,48000.,88200.,96000.})for(unsigned mode:{6u,7u,8u}){
         const std::array<float,8> p{(float(mode)+.25f)/8.9f,.4f,.5f,.1f,.8f,0.f,0.f,1.f};
         const auto config=auditConfig(28,p);
         auto render=[&](int block,int32 processMode){
@@ -141,5 +154,5 @@ static int auditKnownFindings(const char* module){
     run("A-MDA-03",auditStoppedController);run("A-MDA-05",auditLimiter);run("A-MDA-06",auditThruZero);run("A-MDA-07",auditTone);
     std::printf("AUDIT_NATIVE_RESULT reproduced=%u no_defect=%u inconclusive=%u harness_errors=%u\n",counts.reproduced,counts.corrected,counts.inconclusive,harnessErrors);
     // Never mark known reproduced faults as a green product test.
-    return counts.reproduced||counts.inconclusive||harnessErrors||counts.corrected!=33?1:0;
+    return counts.reproduced||counts.inconclusive||harnessErrors||counts.corrected!=44?1:0;
 }
