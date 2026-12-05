@@ -59,6 +59,7 @@ struct Counts {unsigned cases{},engaged{},transparent{},negativeControls{},failu
 static Counts counts;
 static const char* modulePath{};
 static bool bassFixture=false;
+static bool rate882Only=false;
 static Stream configuration(Fx type,const std::array<float,13>& p){
     Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1.f);encodeFloat(s,0.f);
     encode32(s,1);encode32(s,1);s.data.push_back(static_cast<std::uint8_t>(type));s.data.push_back(0);
@@ -68,7 +69,8 @@ static Stream configuration(Fx type,const std::array<float,13>& p){
 template<class Original> void measure(Fx type,const char* name){
     constexpr unsigned frames=32768;
     unsigned discriminating=0;
-    for(float rate:{44100.f,48000.f,96000.f})for(int scene=0;scene<2;++scene){
+    for(float rate:{44100.f,48000.f,88200.f,96000.f})for(int scene=0;scene<2;++scene){
+        if((rate==88200.f)!=rate882Only)continue;
         try {
             original_batch7::reference_seed=original_batch8::reference_seed=original_batch9::reference_seed=original_tone::reference_seed=1;
             auto ref=std::make_unique<Original>(rate);
@@ -146,13 +148,13 @@ template<class Original> void measure(Fx type,const char* name){
     else ++counts.effects;
 }
 static int runBass(const char* module){
-    modulePath=module;counts={};bassFixture=true;
+    modulePath=module;counts={};bassFixture=true;rate882Only=false;
     measure<original_batch3::SubSynth>(Fx::SubSynth,"SubSynth");
     std::printf("SUBSYNTH_BASS_RESULT cases=%u engaged=%u controls=%u failures=%u\n",counts.cases,counts.engaged,counts.negativeControls,counts.failures);
     return counts.cases==6&&counts.engaged==6&&counts.negativeControls==6&&!counts.failures&&!counts.unresolved?0:1;
 }
-static int run(const char* module){
-    modulePath=module;counts={};bassFixture=false;
+static int run(const char* module,bool only882=false){
+    modulePath=module;counts={};bassFixture=only882;rate882Only=only882;
     measure<original_reference::Overdrive>(Fx::Overdrive, "Overdrive");
     measure<original_reference::RingMod>(Fx::RingMod, "RingMod");
     measure<original_reference::Envelope>(Fx::Envelope, "Envelope");
@@ -188,6 +190,6 @@ static int run(const char* module){
     measure<original_batch9::BeatBox>(Fx::BeatBox, "BeatBox");
     measure<original_batch9::SpecMeter>(Fx::SpecMeter, "SpecMeter");
     std::printf("PUBLIC_ORIGINAL_RESULT cases=%u engaged=%u transparent=%u dry_negative_controls=%u effects=%u unresolved=%u failures=%u fidelity=DIAGNOSTIC_ONLY\n",counts.cases,counts.engaged,counts.transparent,counts.negativeControls,counts.effects,counts.unresolved,counts.failures);
-    return counts.cases==204&&counts.effects==33&&!counts.failures&&!counts.unresolved?0:1;
+    return counts.cases==(only882?68u:204u)&&counts.effects==33&&!counts.failures&&!counts.unresolved?0:1;
 }
 }

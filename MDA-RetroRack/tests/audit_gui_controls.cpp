@@ -229,9 +229,10 @@ static void controlMapping(){
     check(types==35&&lanes==211&&edits==422,"complete visible effect control mapping");
     std::printf("GUI_MAPPING_RESULT types=%u lanes=%u edits=%u unchanged_other_lane_checks=%u\n",types,lanes,edits,edits*(parameterCount-1));
 }
-static void meterPublication(){
+static void meterPublication(bool only882=false){
     unsigned cases=0,words=0,negative=0;
-    for(double rate:{44100.,48000.,96000.}){
+    for(double rate:{44100.,48000.,88200.,96000.}){
+        if((rate==88200.)!=only882)continue;
         auto p=std::make_unique<Processor>();
         check(p->add(Fx::SpecMeter,p->parameterEpoch()),"meter add");
         check(p->meter(0)==std::array<float,26>{},"initial meter silence");
@@ -346,12 +347,15 @@ static void resourceCoverage(){
 
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="meter-882"){
+        try{meterPublication(true);return 0;}catch(const std::exception& e){std::fprintf(stderr,"METER_882_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==2&&std::string_view(argv[1])=="resource"){
         try{resourceCoverage();return 0;}catch(const std::exception& e){std::fprintf(stderr,"RESOURCE_COVERAGE_FAIL %s\n",e.what());return 1;}
     }
     if(argc==2&&std::string_view(argv[1])=="coverage"){
         unsigned failed=0;
-        for(auto test:{controlMapping,meterPublication})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
+        for(auto test:{controlMapping,+[]{meterPublication();}})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
         return failed?1:0;
     }
     Counts counts;unsigned harnessErrors=0;

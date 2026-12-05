@@ -6,10 +6,13 @@
 #include <cstdlib>
 #include <vector>
 #include <limits>
+#include <string_view>
 
 using namespace mda_rack;
 
-int main(){
+int main(int argc,char** argv){
+    const bool only882=argc==2&&std::string_view(argv[1])=="88200";
+    unsigned completedTotal=0;
     constexpr int blocks[]={1,31,64,127,512,1024};
     std::uint32_t state=0x4d444152;
     auto random=[&] {
@@ -17,7 +20,8 @@ int main(){
         return static_cast<float>(state>>8)*(1.f/16777216.f);
     };
     int failures=0;
-    for(float sr : {44100.f,48000.f,96000.f})for(const auto& effect:effects){
+    for(float sr : {44100.f,48000.f,88200.f,96000.f})for(const auto& effect:effects){
+        if((sr==88200.f)!=only882)continue;
         unsigned failuresForEffect=0, completed=0;
         float peak=0;
         for(unsigned mode=0;mode<7;++mode){
@@ -55,11 +59,11 @@ int main(){
                     std::printf("FAULT %.0f %.*s mode %u at block %u\n",sr,int(effect.name.size()),effect.name.data(),mode,iteration);
                     ++failuresForEffect;++failures;break;
                 }
-                if(iteration==41)++completed;
+                if(iteration==41){++completed;++completedTotal;}
             }
         }
         std::printf("DONE %.0f %.*s %u/7 ok, %u fault, peak %.9g\n",sr,int(effect.name.size()),effect.name.data(),completed,failuresForEffect,peak);
     }
-    std::printf("TOTAL failures=%d of 735\n",failures);
-    return failures?1:0;
+    std::printf("TOTAL failures=%d completed=%u expected=%u\n",failures,completedTotal,only882?245u:735u);
+    return failures||completedTotal!=(only882?245u:735u)?1:0;
 }

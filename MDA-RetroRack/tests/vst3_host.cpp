@@ -1087,6 +1087,42 @@ static void callbackTimingTest(const char* module){
 #include "AuditHostText.hpp"
 #include "AuditOriginalEngagement.hpp"
 
+static int auditLoop882(const char* module){
+    namespace oracle=looplex_host_oracle;
+    constexpr unsigned rate=88200;
+    auto config=looplexProject();Stream saved;
+    {
+        Host h(module);require(h.recall(config),"88.2 loop configuration");h.start(rate);
+        Queue q;q.id=h.lane;q.points={{0,1.}};
+        Changes change;change.queues.push_back(&q);
+        for(unsigned block=0;block<oracle::blocks;++block){
+            auto pcm=h.run(block==0?&change:nullptr,oracle::left(block),oracle::right(block));
+            for(unsigned i=0;i<oracle::blockFrames;++i)
+                require(pcm[2*i]==oracle::left(block)&&pcm[2*i+1]==oracle::right(block),"88.2 loop monitoring");
+        }
+        q.points={{0,0.}};const auto first=h.run(&change,0,0);
+        saved=h.state();require(oracle::valid(saved.data,config.data,rate),"88.2 recorded state oracle");
+        require(!oracle::valid(saved.data,config.data,96000),"wrong rate negative control");
+        require(oracle::playback(saved.data,first,0),"88.2 first playback block");
+        auto wrong=first;wrong[0]+=.01f;
+        require(!oracle::playback(saved.data,wrong,0),"wrong PCM negative control");
+        h.close();
+    }
+    {
+        Host h(module);require(h.recall(saved),"88.2 cold restore");
+        h.start(rate);require(h.state().data==saved.data,"88.2 exact state");
+        for(unsigned block=0;block<2*oracle::blocks;++block)
+            require(oracle::playback(saved.data,h.run(nullptr,0,0),block),"88.2 exact loop replay");
+        auto corrupt=saved;corrupt.data.back()^=1;
+        require(!h.recall(corrupt)&&h.state().data==saved.data,"88.2 CRC rollback");
+        require(oracle::playback(saved.data,h.run(nullptr,0,0),0),"88.2 rollback audio");
+        h.close();
+    }
+    std::printf("LOOP_882_RESULT recorded_frames=%u replayed_frames=%u negative_controls=3\n",oracle::frames,2*oracle::frames);
+    return 0;
+}
+
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
@@ -1094,6 +1130,8 @@ int main(int argc,char** argv) {
         if(argc==3&&std::string_view(argv[2])=="audit-host-text")return auditHostText(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-original-engagement")return audit_original::run(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-subsynth-bass")return audit_original::runBass(argv[1]);
+        if(argc==3&&std::string_view(argv[2])=="audit-882")return audit_original::run(argv[1],true);
+        if(argc==3&&std::string_view(argv[2])=="audit-loop-882")return auditLoop882(argv[1]);
 #if defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="native-editor"){nativeEditorTest(argv[1]);return 0;}
 #endif

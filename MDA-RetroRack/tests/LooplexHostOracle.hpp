@@ -23,13 +23,13 @@ inline std::int16_t sample(std::span<const std::uint8_t> bytes,std::size_t index
     const auto* p=bytes.data()+12+86+20+2*index;
     return std::bit_cast<std::int16_t>(std::uint16_t(std::uint16_t(p[0])|(std::uint16_t(p[1])<<8)));
 }
-inline bool valid(std::span<const std::uint8_t> bytes,std::span<const std::uint8_t> config) noexcept {
+inline bool valid(std::span<const std::uint8_t> bytes,std::span<const std::uint8_t> config,unsigned expectedRate=rate) noexcept {
     constexpr std::size_t start=12+86;
     if(config.size()!=86||bytes.size()!=start+20+4*frames+4)return false;
     const auto* p=bytes.data();
     if(le32(p)!=0x3252444du||le32(p+4)!=86||le32(p+8)!=1||
        !std::equal(config.begin(),config.end(),bytes.begin()+12)||
-       le32(p+start)!=0||le32(p+start+4)!=12+4*frames||le32(p+start+8)!=rate||
+       le32(p+start)!=0||le32(p+start+4)!=12+4*frames||le32(p+start+8)!=expectedRate||
        le32(p+start+12)!=10||le32(p+start+16)!=frames||
        crc(bytes.first(bytes.size()-4))!=le32(p+bytes.size()-4))return false;
     for(unsigned i=0;i<frames;++i){

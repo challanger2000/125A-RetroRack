@@ -25,9 +25,9 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_gui_audit mda_vst3_host mda_audit_all_kernels mda_audit_beatbox_finite --parallel 2
+          cmake --build vst --config Release --target MdaRetroRack_VST3 mda_gui_audit mda_vst3_host mda_audit_all_kernels --parallel 2
           exit $LASTEXITCODE
-      - name: Consolidated resource, bass and strengthened oracle audit
+      - name: Remaining 88.2 kHz DSP, loop and spectrum coverage
         shell: pwsh
         run: |
           $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
@@ -36,12 +36,12 @@ jobs:
           Write-Host "AUDIT_MODULE_SHA256=$sha"
           $hostExe = Get-Item -LiteralPath 'vst/Release/mda_vst3_host.exe'
           $failed = 0
-          & $gui.FullName resource
+          & $hostExe.FullName $module.FullName audit-882
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
-          & $hostExe.FullName $module.FullName audit-subsynth-bass
+          & $hostExe.FullName $module.FullName audit-loop-882
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
-          & ./vst/Release/mda_audit_all_kernels.exe
+          & ./vst/Release/mda_audit_all_kernels.exe 88200
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
-          & ./vst/Release/mda_audit_beatbox_finite.exe
+          & $gui.FullName meter-882
           if ($LASTEXITCODE -ne 0) { $failed = 1 }
           exit $failed
