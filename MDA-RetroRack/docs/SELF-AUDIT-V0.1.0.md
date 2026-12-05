@@ -185,3 +185,8 @@ Audit target `ab70b763ee004d2a0bb74088fb0eeacfc848fb92`; supersedes only the sco
 | Release | Newest exact module validator, Tester, branding package, JUCE distribution terms, DAW/ASIO and independent reviewer absent | NOT RUN / NOT VERIFIED; NO-GO |
 
 Source coverage remains PARTIAL. The 41-file inventory is not a reading receipt. No new release or audible-output approval. Diagnostic source and CMake are a preparation step only; no new native run requested while current run is active.
+
+### Subsequent native evidence
+
+Native run 47476617290 at ab70b763ee004d2a0bb74088fb0eeacfc848fb92 completed successfully, job 145537472389, module 1ac8526321404f4a7ccfb9929732d1b5226e1577e8ccb0c860e62b75e51f1690. 70/70 portable, 19/19 public modes, 105/105 realtime/offline equality with 9989280 compared words, 40/40 module bypass lifecycle cases, 10 native GUI cycles/1179 concurrent callbacks. 82/43000 deadline misses (12 active TalkBox only at 96k/64 or 128). Actual native ASIO remains NOT RUN. The intervening commit 5d740e3 adds only an audit diagnostic, its CMake target and documentation; no product code change. Scoped native workflow extended to execute that diagnostic alongside the existing reference checks, avoiding another full JUCE compile. No assertion of original sonic equivalence, complete audit or release readiness.
+
