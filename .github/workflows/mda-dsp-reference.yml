@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-dsp-reference.yml]
+    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp]
 permissions:
   contents: read
 jobs:
