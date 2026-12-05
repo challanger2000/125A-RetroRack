@@ -2153,6 +2153,39 @@ one combined Windows run. Dense automation setter costs, remaining
 JUCE callback lock, output gain/fidelity and full audit remain open.
 EMU unchanged.
 
+### MDA-05 — checked-write compile correction and original cascade gain
+
+Windows 2fff538 run 47460762381 job 145485454291 failed in portable
+compilation, missing explicit <initializer_list> in the new
+self-contained RackCheckedBuffers.hpp. No portable/native execution
+or timing result from that run. Add the required include and
+explicit <type_traits> to regression. No DSP arithmetic change.
+Actual local exact corrected header and test hashes verified:
+b6eacdfe0a0a897f68f5ba967275090835ea52df,
+40536bbbba83eb868816856c739097331cfc0841.
+Reconstructed exact original base class excerpts checked against
+pinned Batch7/Batch8 contents (extent, base31 uint32 checksum):
+Combo 6044/263418630, Leslie 3673/890224242, TalkBox
+3892/2483810154. Local GCC Release NDEBUG strict FP with Werror and
+ASan/UBSan/float-cast-overflow each passed 43200 bit-identical
+reference blocks (14400/effect), final buffer comparisons, invalid
+write/frame/index/order checks. Negative disabling checked store
+fails at line 71, exit 134. Base headers contain only the exact
+relevant classes locally; full RackKernel/Windows VST3 still unrun
+for this candidate. Retry consolidated native build after actual
+compile and test evidence. Need comparative timings before PASS.
+
+Original gain diagnosis: separately compiled original Delay and
+Leslie reproduce the extreme unautomated 12-stage peaks from prior
+actual VST3, all 18 rate/block combinations near matching. Largest
+original peaks 197.348145 FS Delay, 836.715515 FS Leslie; detailed
+stage counts and verified source identity in
+docs/ORIGINAL-CASCADE-GAIN.md. Actual local Release and sanitizer
+probe outputs identical. Peak-only comparison, not full fidelity.
+No added limiter or gain normalization; headroom policy remains
+open, no safe-listening claim. Native timing, JUCE callback lock,
+MDA-06 and full audit remain open. EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

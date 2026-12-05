@@ -6,6 +6,7 @@
 #include <limits>
 #include <source_location>
 #include <algorithm>
+#include <type_traits>
 namespace checked=rack_checked_buffer_dsp;
 static void check(bool b,std::source_location l=std::source_location::current()){
     if(!b){std::fprintf(stderr,"%u: failed\n",l.line());std::abort();}

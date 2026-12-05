@@ -169,3 +169,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — measured hot path checked writes
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent a40072df242b0bc19433bda1a7863b57d3f6cb67 verified. Actual Windows timing raw log inspected, all 64 profiles checked. Reopened actual Combo/Leslie/TalkBox process and buffer mutation sites, existing checked Stereo approach, RackKernel finite/process and Processor fault/bypass. Candidate derived mechanically from pinned original sources; new test and candidate not yet compiled/executed. Native timing and full audit NOT VERIFIED.
+
+## Continuation 2026-12-05 — checked buffer compile and gain diagnosis
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 2fff53834e4d9e9a9f17fa89346ec9fa10892717 verified. Actual failed Windows compile log inspected, explicit standard headers added. Local reconstructed exact class excerpts checked against original contents, header and test exact hashes verified; Release/sanitizer/negative executed. Separate original cascade peak diagnostic Release and sanitizer executed. Full native compile and timing not yet verified; full audit NOT VERIFIED.

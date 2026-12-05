@@ -6,6 +6,7 @@
 #include "../research/portable-pilot/Batch7DSP.hpp"
 #include "../research/portable-pilot/Batch8DSP.hpp"
 #include <cmath>
+#include <initializer_list>
 
 namespace rack_checked_buffer_dsp {
 using VstInt32=int;
