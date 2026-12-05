@@ -153,3 +153,7 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-04 — production atomic bank candidate
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 37de471cae40fa3e8eed3b5d677bd3a2cbd2c47d verified; Windows 47410720248 raw log checked. Reopened actual Processor/Parameter/Graph, Editor parameter write paths, pinned JUCE Param, setComponentState, processAudio and SDK base EditController::setParamNormalized. Actual portable bank/prepublication/curve/stage regressions and sanitizer/negative tests executed; local tested helper hashes verified. Production compile/native/complete audit NOT VERIFIED pending actual evidence.
+
+## Continuation 2026-12-05 — VocInput pitch history
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, earlier unchanged reading record retained. Product parent e28979abe1a07b0e95e43d08be392b60c5f82987 verified; Windows 47413775990 actual job log inspected. Reopened original Batch8 VocInput, RackKernel history, actual Processor state and parameter paths, ProjectPcmRecords, ProjectLoopState, CaptureMailbox and public host. Local helper and test compiled/run Release and sanitizers against verified original VocInput excerpt, distinguishing negative executed. Native integration and full audit NOT VERIFIED.

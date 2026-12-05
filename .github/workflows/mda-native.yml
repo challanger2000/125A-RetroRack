@@ -55,7 +55,7 @@ jobs:
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           $failed = 0
-          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication')) {
+          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication', 'vocinput-recall')) {
             Write-Host "PUBLIC_HOST_MODE=$mode"
             if ($mode -eq 'state') {
               & $hostExe.FullName $module.FullName

@@ -1986,6 +1986,54 @@ unused lanes; joint graph/parameter publication and true native
 concurrency/performance require additional tests. Existing JUCE
 callback lock remains. No final/full audit or DAW claim. EMU unchanged.
 
+### MDA-04 — VocInput configuration pitch history candidate
+
+Actual Windows parent e28979abe1a07b0e95e43d08be392b60c5f82987:
+run 47413775990 job 145323981576, 62/62 portable regressions and
+12/12 native public modes PASS. Module SHA256
+172392fcb22fc4481d64f76eee64805e59e1cb3e5a8d9370271731ff3a8c28ab.
+60 postpublication controller edits, 15360 stereo frames and invalid
+controller rollback passed. These results qualify the parent, not
+the following uncompiled native candidate.
+
+Original VocInput keeps its last fixed-pitch oscillator step when
+entering tracked mode; saving only current five controls loses that
+configuration history. Preserve normalized last fixed pitch (or -1
+for untouched/no fixed history), not live oscillator phase, detector
+or tracked frequency. Reuse original fixed-pitch calculation at
+target rate. Pending fixed-mode control changes are accounted for.
+No change to the original DSP arithmetic during ordinary playback.
+
+A versioned MDR4 configuration (same row size, VocInput's previously
+unused serialized lane 5 stores the seed, never a host parameter)
+is emitted only for racks containing VocInput. Existing MDR1/2/3
+remain readable, and racks without VocInput retain existing bytes.
+MDR2/3 envelopes may contain MDR4 config; existing PCM record sizes
+and encoding unchanged, no extra PCM copy. Added seed validation,
+staged restore and quiescent rate rebuild. The actual DSP owner
+publishes the applied controls and history into atomic mirror only
+on control changes. Save captures seed and parameter bank using
+existing mailbox including parameter-only requests; idle copy
+requires unchanged audio epoch. This retains the existing 250 ms
+stopped-active fallback behavior when VocInput needs a snapshot.
+Legacy projects cannot recover history they never stored.
+
+Actual local GCC Release strict FP and ASan/UBSan/float-cast-overflow
+passed 135 historical configuration sequences (all 9 rate pairs,
+5 pitch values, 3 modes), 69120 bit-exact stereo cold-start frames,
+invalid seed rejection and untouched defaults. Negative forcing
+zero pitch in restore failed line 35 exit 134. Local original
+VocInput-only excerpt extent 2424 chars and rolling base31 hash
+4246603735 matched pinned Batch8DSP.hpp blob
+d98502ccbf53e9dfb4f2ba41ddffae9f694d6d70. This is not a full
+RackKernel or JUCE build. Exact tested helper and test blobs
+76a9a20c2902c3b1e7a4bb3e6a13987fe40919d4 and
+b6386c4c486c951ffdbfd6eb55fbfa5cb2305eb2.
+Native public test added for historical fixed pitch, cold recall,
+rate change and invalid seed rollback (6 scenes, 6144 expected
+stereo frames). Actual integration, nested MDR4+PCM tests, realtime
+and full audit NOT VERIFIED. No final or DAW claim. EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

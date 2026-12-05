@@ -82,7 +82,15 @@ struct Processor::Instance {
     const unsigned parameterCount;
     const float preparedRate;
     std::atomic<bool> fault{};
+    voc_seed::Mirror vocMirror;
     std::array<std::atomic<float>,26> bands{};
+    voc_seed::Controls vocControls() const noexcept {
+        voc_seed::Controls p{};
+        std::copy_n(dsp.p.begin(),p.size(),p.begin());return p;
+    }
+    void publishVocSeed() noexcept {
+        if(info.type==Fx::VocInput)vocMirror.publish(vocControls(),dsp.configurationSeed());
+    }
     float appliedBypass{};
     juce::SmoothedValue<float> wet;
 
@@ -196,6 +204,12 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
             if(v!=instance->dsp.p[k])instance->dsp.set(k,v);
         }
         instance->dsp.finishRecall();
+        if(row.type==Fx::VocInput){
+            float seed{};
+            if(!displayed->nodes[i]->vocMirror.saved(instance->vocControls(),seed)||
+               !instance->dsp.restoreConfigurationSeed(seed))return false;
+            instance->publishVocSeed();
+        }
         // Lifecycle is quiescent. Stage the migrated PCM before publication;
         // never discard the previous graph on a failed conversion.
         if(auto* loop=instance->dsp.looplex()){
@@ -230,7 +244,14 @@ bool Processor::captureSaveValues() noexcept {
     if(!hostParameterGroup.stable([&]{
         return parameterBank.snapshot(state,32)&&state.epoch==epoch.load(std::memory_order_acquire);
     }))return false;
-    saveValues=state.values;return true;
+    std::array<float,banks> seeds{};seeds.fill(-1.f);
+    for(const auto& owner:saveOwners)if(owner&&owner->info.type==Fx::VocInput){
+        const auto bank=owner->info.bank;
+        voc_seed::Controls desired{};
+        std::copy_n(state.values.begin()+parameterIndex(bank,0),desired.size(),desired.begin());
+        if(!owner->vocMirror.saved(desired,seeds[bank]))return false;
+    }
+    saveSeeds=seeds;saveValues=state.values;return true;
 }
 
 void Processor::serviceProjectCapture() noexcept {
@@ -320,10 +341,12 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
             auto r=std::span(buffer->getWritePointer(1)+at,std::size_t(count));
             if(stage<p.current->count){
                 auto& node=*p.current->nodes[stage];
+                bool changed=false;
                 for(unsigned k=0;k<node.parameterCount;++k){
                     const auto next=values[parameterIndex(node.info.bank,k)];
-                    if(next!=node.dsp.p[k])node.dsp.set(k,next);
+                    if(next!=node.dsp.p[k]){node.dsp.set(k,next);changed=true;}
                 }
+                if(changed)node.publishVocSeed();
                 node.appliedBypass=values[parameterIndex(node.info.bank,controls)];
                 node.wet.setTargetValue(1.f-node.appliedBypass);
                 p.renderEffect(node,l,r);
@@ -372,11 +395,13 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
 
     for(std::size_t position=0;position<current->count;++position) {
         auto& instance=*current->nodes[position];
+        bool changed=false;
         for(unsigned k=0;k<instance.dsp.count();++k) {
             const auto old=instance.dsp.p[k];
             const auto next=read(parameterIndex(instance.info.bank,k),old);
-            if(next!=old)instance.dsp.set(k,next);
+            if(next!=old){instance.dsp.set(k,next);changed=true;}
         }
+        if(changed)instance.publishVocSeed();
         instance.appliedBypass=read(parameterIndex(instance.info.bank,controls),instance.appliedBypass);
         instance.wet.setTargetValue(1.f-instance.appliedBypass);
     }
@@ -556,19 +581,20 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     } cleanup{*this};
     std::array<project_loops::Entry,banks> rows{};
     std::size_t loopCount=0;
+    bool hasVoc=false;
     bool idleCopy=false;
     uint64_t idleEpoch=0;
     for(std::size_t i=0;i<displayed->count;++i){
         auto& node=*displayed->nodes[i];
         auto* loop=node.dsp.looplex();
         auto* box=node.beatBoxCapture.get();
-        if(loop||box){
-            saveOwners[loopCount]=displayed->nodes[i];
-            rows[loopCount++]={node.info.bank,loop,box};
-        }
+        const bool voc=node.info.type==Fx::VocInput;
+        if(loop||box||voc)saveOwners[node.info.bank]=displayed->nodes[i];
+        hasVoc|=voc;
+        if(loop||box)rows[loopCount++]={node.info.bank,loop,box};
     }
-    if(loopCount){
-        if(!saveCapture.begin(std::span(rows).first(loopCount)))return false;
+    if(loopCount||hasVoc){
+        if(!saveCapture.begin(std::span(rows).first(loopCount),hasVoc))return false;
         // An inactive VST3 lifecycle has no DSP rendering owner. Active hosts
         // must service at a real callback boundary; no audio lock or waiting.
         if(!prepared.load(std::memory_order_acquire))serviceProjectCapture();
@@ -597,7 +623,8 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
     // Build the exact legacy configuration without any unchecked stream writes.
     std::array<std::uint8_t,project_pcm::configHeader+banks*project_pcm::configRow+4> config{};
     using recorded_pcm::put32;
-    put32(config.data(),wireId);put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
+    static_assert(static_cast<unsigned>(Fx::VocInput)==voc_seed::effectType);
+    put32(config.data(),hasVoc?voc_seed::configMagic:wireId);put32(config.data()+4,static_cast<std::uint32_t>(width.load()));
     put32(config.data()+8,std::bit_cast<std::uint32_t>(saveValues[masterIndex]));
     put32(config.data()+12,std::bit_cast<std::uint32_t>(saveValues[bypassIndex]));
     put32(config.data()+16,static_cast<std::uint32_t>(displayed->reserved.to_ulong()));
@@ -606,8 +633,11 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
         const auto& node=*displayed->nodes[i];const auto& row=node.info;
         auto* dest=config.data()+project_pcm::configHeader+i*project_pcm::configRow;
         dest[0]=static_cast<std::uint8_t>(row.type);dest[1]=static_cast<std::uint8_t>(row.bank);
-        for(unsigned k=0;k<controlsPerBank;++k)
-            put32(dest+2+4*k,std::bit_cast<std::uint32_t>(k<node.parameterCount||k==controls?saveValues[parameterIndex(row.bank,k)]:0.f));
+        for(unsigned k=0;k<controlsPerBank;++k){
+            const auto value=row.type==Fx::VocInput&&k==voc_seed::seedLane?saveSeeds[row.bank]:
+                k<node.parameterCount||k==controls?saveValues[parameterIndex(row.bank,k)]:0.f;
+            put32(dest+2+4*k,std::bit_cast<std::uint32_t>(value));
+        }
     }
     const auto length=project_pcm::configHeader+displayed->count*project_pcm::configRow;
     put32(config.data()+length,crc32(std::span(config).first(length)));
@@ -620,7 +650,10 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
                 :saveCapture.encode(bytes,maximumProjectBytes,encoded);
             if(!ok)return false;
             state=juce::MemoryBlock(encoded.data(),encoded.size());
-        }else state=juce::MemoryBlock(bytes.data(),bytes.size());
+        }else{
+            if(idleCopy&&!audioEpoch.unchanged(idleEpoch))return false;
+            state=juce::MemoryBlock(bytes.data(),bytes.size());
+        }
         return true;
     }catch(const std::bad_alloc&){return false;}
 }
@@ -641,7 +674,9 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
     if(!project_pcm::inspect({static_cast<const std::uint8_t*>(data),static_cast<std::size_t>(size)},maximumProjectBytes,project))return false;
     data=project.configuration.data();size=static_cast<int>(project.configuration.size());
     juce::MemoryInputStream in(data,static_cast<std::size_t>(size),false);
-    if(in.readInt()!=wireId)return false;
+    const auto configVersion=static_cast<std::uint32_t>(in.readInt());
+    const bool seeded=configVersion==voc_seed::configMagic;
+    if(configVersion!=wireId&&!seeded)return false;
     const auto savedWidth=in.readInt();
     const float mix=in.readFloat(),bypass=in.readFloat();
     const auto reserved=static_cast<std::uint32_t>(in.readInt());
@@ -672,8 +707,10 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                 if(type==Fx::Looplex&&!project_loops::preparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
                 if(type==Fx::BeatBox&&!project_loops::beatBoxPreparationRate(project,bank,sampleRate,prepared.load(std::memory_order_acquire),stagingRate))return false;
                 auto node=std::make_shared<Instance>(type,bank,stagingRate);
+                float vocSeed=-1.f;
                 for(unsigned k=0;k<controlsPerBank;++k) {
                     const auto v=in.readFloat();
+                    if(seeded&&type==Fx::VocInput&&k==voc_seed::seedLane){vocSeed=v;continue;}
                     if(!normalized(v)||(k==controls&&v!=0.f&&v!=1.f)
                          ||(k>=node->dsp.count()&&k<controls&&v!=0.f))return false;
                     values[parameterIndex(bank,k)]=v;
@@ -681,6 +718,10 @@ bool Processor::restore(const void* data,int size,bool keepWindow,project_recall
                     if(k==controls){node->appliedBypass=v;node->wet.setCurrentAndTargetValue(1.f-v);}
                 }
                 node->dsp.finishRecall();
+                if(type==Fx::VocInput){
+                    if(seeded&&!node->dsp.restoreConfigurationSeed(vocSeed))return false;
+                    node->publishVocSeed();
+                }
                 if(auto* loop=node->dsp.looplex())
                     if(!project_loops::restoreStaged(project,bank,*loop))return false;
                 if(auto* box=node->dsp.beatBox())

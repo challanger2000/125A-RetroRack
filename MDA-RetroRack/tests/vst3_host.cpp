@@ -536,6 +536,63 @@ int main(int argc,char** argv) {
 #if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}
 #endif
+        if(argc==3&&std::string_view(argv[2])=="vocinput-recall"){
+            auto vocProject=[](bool seeded,float mode,float pitch,float seed){
+                Stream s;encode32(s,seeded?0x3452444du:magic);encode32(s,920);
+                encodeFloat(s,1);encodeFloat(s,0);encode32(s,1);encode32(s,1);
+                s.data.push_back(26);s.data.push_back(0);
+                const std::array<float,5> params{mode,pitch,.2f,.5f,.35f};
+                for(unsigned k=0;k<14;++k)encodeFloat(s,k<5?params[k]:k==5&&seeded?seed:0.f);
+                encode32(s,crc32(s.data));return s;
+            };
+            auto checkCold=[](Host& h,float rate,float seed){
+                const float step=seed<0?0.f:110.f*float(std::pow(1.0594631f,std::floor(48.f*seed-24.f)))*(1.f/rate);
+                std::uint32_t rng=1;float phase=0;
+                for(unsigned block=0;block<4;++block){
+                    const auto pcm=h.run(nullptr,0,0);
+                    for(unsigned i=0;i<128;++i){
+                        rng=rng*214013u+2531011u;
+                        const float expected=.00001f*float(int((rng>>16)&32767u)-16384)+phase;
+                        require(pcm[2*i]==0&&std::abs(pcm[2*i+1]-expected)<2e-6f,"VocInput historical pitch cold PCM");
+                        phase+=step;if(phase>.5f)phase-=1.f;
+                    }
+                }
+            };
+            unsigned scenes=0;
+            for(float rate:{44100.f,48000.f,96000.f})for(float pitch:{.25f,.75f}){
+                const auto expected=vocProject(true,.5f,.5f,pitch);
+                Stream saved;
+                {
+                    Host h(argv[1]);require(h.recall(vocProject(false,.25f,pitch,0)),"VocInput legacy fixed");
+                    h.start(rate);h.run(nullptr,0,0);
+                    Queue mode,tune;bool foundMode=false,foundPitch=false;
+                    for(const auto& info:h.metadata){
+                        const auto title=std::u16string_view(info.title);
+                        if(title==u"Slot 1 P1"){mode.id=info.id;foundMode=true;}
+                        if(title==u"Slot 1 P2"){tune.id=info.id;foundPitch=true;}
+                    }
+                    require(foundMode&&foundPitch,"VocInput parameter identity");
+                    mode.points={{0,.5}};tune.points={{0,.5}};
+                    Changes edits;edits.queues={&mode,&tune};h.run(&edits,0,0);
+                    saved=h.state();require(saved.data==expected.data,"VocInput applied history saved");
+                    h.close();
+                }
+                {
+                    Host h(argv[1]);require(h.recall(saved)&&h.state().data==saved.data,"VocInput cold recall");
+                    h.start(rate);checkCold(h,rate,pitch);
+                    require(h.state().data==saved.data,"VocInput cold configuration retained");
+                    auto invalid=vocProject(true,.5f,.5f,std::numeric_limits<float>::quiet_NaN());
+                    require(!h.recall(invalid)&&h.state().data==saved.data,"VocInput invalid seed rollback");
+                    require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"VocInput deactivate");
+                    h.active=false;const auto other=rate==96000.f?44100.f:96000.f;
+                    h.start(other);checkCold(h,other,pitch);
+                    require(h.state().data==saved.data,"VocInput rate change seed retained");h.close();
+                }
+                ++scenes;
+            }
+            std::printf("Public VocInput: %u historical pitch scenes, cold and rate recall, 6144 stereo frames and invalid seed rollback PASS\n",scenes);
+            return 0;
+        }
         if(argc==3&&std::string_view(argv[2])=="beatbox-recall"){beatBoxRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="looplex-recall"){looplexRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="recall-order"){

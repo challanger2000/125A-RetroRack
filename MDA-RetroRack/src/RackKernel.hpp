@@ -1,3 +1,4 @@
+#include "VocInputSeed.hpp"
 #pragma once
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
@@ -117,6 +118,16 @@ public:
         p[index]=val;edited=true;if(auto* v=std::get_if<VocInput>(&dsp);v&&v->track==0)coldPitch=p[1];return true;
     }
     float configurationSeed() const noexcept {return coldPitch;}
+    // Only for fresh, unpublished instances after applying their controls.
+    bool restoreConfigurationSeed(float seed) noexcept {
+        if(fx!=Fx::VocInput)return false;
+        voc_seed::Controls controls{};
+        std::copy_n(p.begin(),controls.size(),controls.begin());
+        if(!voc_seed::restorePitch(std::get<VocInput>(dsp),controls,seed))return false;
+        coldPitch=seed;
+        edited=edited||seed>=0.f;
+        return true;
+    }
     // Configuration-only seed: last fixed-pitch setter, not tracked live DSP history.
     bool applySeed(float seed) noexcept {
         if(fx!=Fx::VocInput)return seed==-1.f;

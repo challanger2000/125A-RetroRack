@@ -1,6 +1,7 @@
 #pragma once
 #include "RecordedPcmWire.hpp"
 #include "BeatBoxKitWire.hpp"
+#include "VocInputSeed.hpp"
 #include <array>
 #include <limits>
 
@@ -32,7 +33,11 @@ inline std::uint32_t crc32(Bytes bytes) noexcept {
     return ~c;
 }
 inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* boxBanks=nullptr) noexcept {
-    if(config.size()<configHeader+4||get32(config.data())!=legacyMagic)return false;
+    if(config.size()<configHeader+4)return false;
+    const auto version=get32(config.data());
+    if(version!=legacyMagic&&version!=voc_seed::configMagic)return false;
+    const bool seeded=version==voc_seed::configMagic;
+    bool hasVoc=false;
     const auto count=get32(config.data()+20),reserved=get32(config.data()+16);
     if(count>banks||config.size()!=configHeader+count*configRow+4)return false;
     if(crc32(config.first(config.size()-4))!=get32(config.data()+config.size()-4))return false;
@@ -43,7 +48,16 @@ inline bool legacyLayout(Bytes config,std::uint32_t& loopBanks,std::uint32_t* bo
         const auto bit=std::uint32_t(1)<<row[1];
         if((seen&bit)||!(reserved&bit))return false;
         seen|=bit;if(row[0]==looplexType)loops|=bit;if(row[0]==beatboxType)boxes|=bit;
+        if(row[0]==voc_seed::effectType){
+            hasVoc=true;
+            if(seeded){
+                voc_seed::Controls controls{};
+                for(unsigned k=0;k<controls.size();++k)controls[k]=std::bit_cast<float>(get32(row+2+4*k));
+                if(!voc_seed::valid(controls,std::bit_cast<float>(get32(row+2+4*voc_seed::seedLane))))return false;
+            }
+        }
     }
+    if(seeded&&!hasVoc)return false;
     loopBanks=loops;if(boxBanks)*boxBanks=boxes;return true;
 }
 struct Record { unsigned bank; mda_loop::RecordedPcm pcm; };
@@ -146,7 +160,7 @@ inline bool inspect(Bytes bytes,std::size_t budget,View& out) noexcept {
     if(bytes.size()<4||bytes.size()>std::min(budget,hostLimit))return false;
     View next;
     std::uint32_t loops=0,boxes=0,seen=0;
-    if(get32(bytes.data())==legacyMagic){
+    if(get32(bytes.data())==legacyMagic||get32(bytes.data())==voc_seed::configMagic){
         if(!legacyLayout(bytes,loops))return false;
         next.configuration=bytes;next.legacy=true;out=next;return true;
     }

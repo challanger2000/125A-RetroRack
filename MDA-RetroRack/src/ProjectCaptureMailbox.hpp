@@ -21,8 +21,8 @@ public:
         const auto p=phase.load(std::memory_order_acquire);
         return p==requested||p==executing;
     }
-    bool begin(std::span<const Entry> entries) noexcept {
-        if(!idle()||entries.empty()||entries.size()>rows.size())return false;
+    bool begin(std::span<const Entry> entries,bool allowEmpty=false) noexcept {
+        if(!idle()||(!allowEmpty&&entries.empty())||entries.size()>rows.size())return false;
         std::copy(entries.begin(),entries.end(),rows.begin());count=entries.size();
         phase.store(requested,std::memory_order_release);return true;
     }
