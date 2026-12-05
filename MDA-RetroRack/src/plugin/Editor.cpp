@@ -193,6 +193,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
     juce::Component list;
     juce::TextButton add{"Add Effect"},load{"Load Rack"},save{"Save Rack"};
     juce::ToggleButton bypass{"Bypass"};
+    juce::TextButton output{"OUT --"};
     juce::Label status;
     std::unique_ptr<Control> master;
     std::vector<std::unique_ptr<Row>> rows;
@@ -254,6 +255,12 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             list.setSize(w,y+40);
         }
         master->sync();
+        const auto warnings=processor.outputWarnings();
+        const float peak=processor.outputSamplePeak();
+        const auto db=peak>0.f?juce::String(20.0*std::log10(double(peak)),1):juce::String("-inf");
+        const auto label=(warnings&OutputPeak::invalid)?juce::String("OUT INVALID"):juce::String("OUT ")+db+" dBFS"+((warnings&OutputPeak::overload)?"  OVER":"");
+        output.setButtonText(label);
+        output.setColour(juce::TextButton::buttonColourId,warnings?red:panel);
         bypass.setToggleState(processor.parameter(bypassIndex).getValue()>=.5f,juce::dontSendNotification);
         for(auto& row:rows)row->sync();
     }
@@ -265,6 +272,10 @@ public:
         for(auto* button : {&load,&save})content.addAndMakeVisible(button);
         content.addAndMakeVisible(bypass);
         content.addAndMakeVisible(status);
+        content.addAndMakeVisible(output);
+        output.setBounds(556,27,195,34);
+        output.setTooltip("Last callback sample peak. OVER is latched until clicked. No output limiting.");
+        output.onClick=[this]{processor.acknowledgeOutputWarnings();};
         content.addAndMakeVisible(viewport);
         status.setBounds(16,570,880,24);
         viewport.setBounds(15,86,890,483);

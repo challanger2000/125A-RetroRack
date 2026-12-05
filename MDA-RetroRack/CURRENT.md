@@ -2343,6 +2343,26 @@ before release. Added native HWND lifecycle/resize with concurrent
 audio, and integrated the previously prepared all-effects test into the
 next consolidated run. New tests NOT RUN at commit. No release package.
 
+### Native whole-rack result and output observation candidate
+
+Run 47468142295 at d10f802cd894097537e7ed915eeebf8d69b7a8bf,
+job 145509921037, module faf3645522126548d49563b6efa86559b356bd6049c490fe9b850501404a0535:
+68/68 portable groups, 16/16 host modes, 105/105 all-effects recall/bypass
+cases and 7491960 compared words; native HWND 10 cycles with 1252 full
+stereo callbacks. Six silent cases (RePsycho untriggered and TestTone
+silence mode) are not active DSP evidence. Updated fixture uses a
+triggerable threshold and a sine mode with independently calculated
+amplitude, all 105 cases now require nonzero active PCM. Native timing
+55/43000 deadline misses, all 12 live TalkBox at 96k/64 or 128.
+Single active TalkBox and four-effect chain zero misses. Single-effect
+BeatBox peaked 1.2483284 FS; severe cascade peaks still reproduced.
+Added read-only output sample peak (post-master/host bypass) and latched
+overload/invalid warning in the editor; manual acknowledgement only,
+no DSP, parameter ID, state, gain or limiting change. Warning is NOT
+hearing protection or a guaranteed true-peak ceiling; actual output
+safety policy remains open. Candidate test and native run not executed
+at commit. No EMU changes.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

@@ -604,7 +604,7 @@ static void allEffectsTest(const char* module){
         {"DubDelay",{.5f,.7f,.4f,0.f,.5f,.33f,.5f}},
         {"MultiBand",{1.f,.103f,.878f,.54f,0.f,.60f,.45f,.50f,.50f,.22f,.602f,.55f,.40f}},
         {"Ambience",{.7f,.7f,.9f,.5f}},
-        {"RePsycho",{1.f,1.f,.5f,.6f,.45f,1.f,.4f}},
+        {"RePsycho",{1.f,1.f,.5f,0.f,.45f,1.f,.4f}},
         {"Detune",{.2f,.9f,.5f,.5f}},
         {"Tracker",{0.f,1.f,1.f,.97f,.5f,.8f,.5f,.5f}},
         {"Vocoder",{.33f,.5f,.4f,.4f,.16f,.55f,.6667f,.33f}},
@@ -614,7 +614,7 @@ static void allEffectsTest(const char* module){
         {"Dither",{.5f,.88f,.5f,.5f,0.f}},
         {"VocInput",{.25f,.5f,.2f,.5f,.35f}},
         {"TalkBox",{.5f,.7f,0.f,1.f}},
-        {"TestTone",{.47f,.4f,.5f,.57f,.5f,.3f,0.f,1.f}},
+        {"TestTone",{0.f,.4f,.5f,.57f,.5f,.3f,0.f,1.f}},
         {"Degrade",{.8f,.5f,.65f,.9f,.58f,.5f}},
         {"BeatBox",{.30f,.45f,.50f,.46f,.15f,.50f,.50f,.70f,.50f,0.f,0.f,0.f}},
         {"SpecMeter",{}},
@@ -679,6 +679,13 @@ static void allEffectsTest(const char* module){
             require(dry.size()==first.size(),"all-effect bypass length");
             double peak=0;std::size_t nonzero=0;
             for(float v:first){peak=std::max(peak,std::abs(double(v)));nonzero+=v!=0;}
+            require(nonzero>0,"all-effect active fixture was silent");
+            if(type==28){
+                // Sine at 24/60 level steps: 10^(0.05*24-3) FS.
+                require(std::abs(peak-std::pow(10.,-1.8))<1e-5,"TestTone sine peak");
+                for(std::size_t i=0;i<first.size();i+=2)require(first[i]==first[i+1],"TestTone stereo sine");
+            }
+            if(type==18)require(peak>.001,"RePsycho triggered signal missing");
             h.close();++cases;totalWords+=first.size()*3;
             std::printf("ALL_EFFECT name=%s rate=%.0f words=%zu peak_fs=%.8g nonzero=%zu recall=PASS bypass=PASS\n",row.name,rate,first.size(),peak,nonzero);
         }catch(const std::exception& e){++failures;std::fprintf(stderr,"ALL_EFFECT_FAIL name=%s rate=%.0f reason=%s\n",row.name,rate,e.what());}

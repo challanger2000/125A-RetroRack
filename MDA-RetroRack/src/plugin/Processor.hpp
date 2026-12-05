@@ -5,6 +5,7 @@
 #include "../HostParameterGroup.hpp"
 #include "../ParameterBank.hpp"
 #include "../AutomationStages.hpp"
+#include "../OutputPeak.hpp"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 #include <mutex>
@@ -62,6 +63,8 @@ class Processor final : public juce::AudioProcessor {
     std::array<std::array<float,8192>,2> scratch{};
     std::array<std::array<float,8192>,2> dry{};
     juce::SmoothedValue<float> master;
+    OutputPeak outputPeak;
+    void measureOutput(const juce::AudioBuffer<float>&) noexcept;
     float sampleRate=44100.f;
     float activeMaster=1.f;
     bool activeBypass=false;
@@ -139,6 +142,9 @@ public:
         const auto ticket=beginProjectRecall();
         return bytes.getSize()<=static_cast<std::size_t>(maximumProjectBytes)&&restore(bytes.getData(),int(bytes.getSize()),true,ticket);
     }
+    float outputSamplePeak() const noexcept {return outputPeak.samplePeak();}
+    unsigned outputWarnings() const noexcept {return outputPeak.warnings();}
+    void acknowledgeOutputWarnings() noexcept {outputPeak.acknowledge();}
     bool failed(unsigned bank);
     std::array<float,26> meter(unsigned bank);
 };

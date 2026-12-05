@@ -274,6 +274,13 @@ void Processor::render(juce::AudioBuffer<float>& buffer,bool forcedBypass) noexc
     // A rare bounded read conflict retains already-applied DSP controls,
     // rather than sampling a mixed parameter bank or dropping audio.
     renderSegment(buffer,forcedBypass,0,static_cast<std::size_t>(buffer.getNumSamples()),coherent?&state.values:nullptr);
+    measureOutput(buffer);
+}
+
+void Processor::measureOutput(const juce::AudioBuffer<float>& buffer) noexcept {
+    if(buffer.getNumChannels()!=2||buffer.getNumSamples()<=0)return;
+    const auto n=static_cast<std::size_t>(buffer.getNumSamples());
+    outputPeak.observe({buffer.getReadPointer(0),n},{buffer.getReadPointer(1),n});
 }
 
 Processor::HostBlock::HostBlock(Processor& processor,int n) noexcept
@@ -324,7 +331,7 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
         stages[stageCount++]={{{masterIndex,1},{0,0}}};
     }
     std::bitset<parameterCount> notify;
-    return automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
+    const bool success=automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
         std::span(stages).first(stageCount),[this]{return current();},
         [this,buffer,renderAudio](int first,int count,bool bypassed){
             if(!buffer)return true;
@@ -373,6 +380,8 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
             // Independent edits after this linearization point win normally.
             return queued.none()||p.parameterBank.group(tag,values,queued,8,&notify)==ParameterBank::Result::committed;
         });
+    if(success&&buffer)p.measureOutput(*buffer);
+    return success;
 }
 
 void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass,std::size_t firstFrame,std::size_t frames,
