@@ -2296,6 +2296,22 @@ Current candidate has not yet been executed. Native VST3 timing,
 non-silent TalkBox workloads, gain/headroom, ASIO and full audit open.
 No EMU changes.
 
+### MDA-05 — scoped DSP gate passed; consolidated native qualification
+
+Windows run 47465013111 at 368f1523eab68c3e97ef9b979c12cbe6aafe50a6:
+Combo, Leslie matched scalar and TalkBox each 14400 exact reference
+blocks and final buffers; faults pass; 6000 complete LPC frames
+5760000 output words bit-identical; separate untouched Leslie original
+comparison passes numerical gate (5068800 words, 6515 bit differences,
+max 9.68575e-7, relative RMS 1.39518e-8, worst scene 3.8967e-8).
+This is sufficient to stop the scoped numerical investigation; no further
+micro-optimization unless whole-plugin measurements identify a practical
+problem. The strict unmodified original bit-comparison is not PASS.
+Now run the full Windows VST3 and portable suite, including both
+non-silent TalkBox workloads. No change to gain policy, no release seal,
+no EMU changes. Native ASIO, editor, full original comparison and
+headroom policy still open. Historical probe excluded from default build.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

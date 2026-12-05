@@ -17,7 +17,7 @@ function(mda_strict_arithmetic target)
 endfunction()
 
 if(BUILD_TESTING)
-    add_executable(probe_leslie_scalar_math research/portable-pilot/probe_leslie_scalar_math.cpp)
+    add_executable(probe_leslie_scalar_math EXCLUDE_FROM_ALL research/portable-pilot/probe_leslie_scalar_math.cpp)
     mda_strict_arithmetic(probe_leslie_scalar_math)
     file(GLOB suite CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp")
     foreach(source IN LISTS suite)
