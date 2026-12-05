@@ -735,6 +735,49 @@ static void masterRecallTest(const char* module){
     std::printf("MASTER_RECALL transitions=%u frames=%u live_smoothing=PASS\n",transitions,frames);
 }
 
+static void activationGuardTest(const char* module){
+    unsigned rejected=0,flushes=0,valid=0;
+    for(double rate:{44100.,48000.,96000.}){
+        Host h(module);require(h.recall(project(.75f,.5f)),"activation fixture");
+        ProcessSetup setup{kRealtime,kSample32,512,rate};
+        require(h.audio->setupProcessing(setup)==kResultOk,"activation setup");
+        for(int variant=0;variant<2;++variant){
+            auto bad=setup;
+            if(variant==0)bad.maxSamplesPerBlock=-1;else bad.processMode=-1;
+            require(h.audio->setupProcessing(bad)!=kResultOk,"invalid setup accepted");++rejected;
+        }
+        auto inactive=[&]{
+            std::array<float,128> l{},r{},a{},b{};
+            l.fill(.25f);r.fill(-.5f);a.fill(123.f);b.fill(-321.f);
+            float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};
+            AudioBusBuffers from{},to{};
+            from.numChannels=to.numChannels=2;from.channelBuffers32=in;to.channelBuffers32=out;
+            Queue q;q.id=h.lane;q.points={{0,.5}};Changes changes;changes.queues={&q};
+            for(bool queued:{false,true}){
+                const auto before=h.state();
+                ProcessData data{};data.processMode=kRealtime;data.symbolicSampleSize=kSample32;
+                data.numSamples=128;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;
+                data.inputParameterChanges=queued?&changes:nullptr;
+                require(h.audio->process(data)!=kResultOk,"inactive audio accepted");
+                require(h.state().data==before.data,"inactive process changed state");
+                for(unsigned i=0;i<128;++i)require(a[i]==123.f&&b[i]==-321.f,"inactive process changed output");
+                ++rejected;
+            }
+            ProcessData flush{};flush.inputParameterChanges=&changes;
+            require(h.audio->process(flush)==kResultOk,"inactive parameter flush rejected");
+            require(h.state().data==project(.5f,.5f).data,"inactive flush endpoint");
+            ++flushes;
+            require(h.recall(project(.75f,.5f)),"restore activation fixture");
+        };
+        inactive();
+        h.start(rate);expect(h.run(),std::sqrt(10.f));++valid;
+        require(h.audio->setProcessing(false)==kResultOk&&h.component->setActive(false)==kResultOk,"activation guard stop");h.active=false;
+        inactive();
+        h.start(rate);expect(h.run(),std::sqrt(10.f));++valid;h.close();
+    }
+    std::printf("ACTIVATION_GUARD rejected=%u inactive_flushes=%u valid_audio=%u PASS\n",rejected,flushes,valid);
+}
+
 static void moduleBypassLifecycleTest(const char* module){
     auto bypassed=[](bool skip){
         auto s=project(.75f,.5f);
@@ -1004,6 +1047,7 @@ int main(int argc,char** argv) {
 #endif
         if(argc==3&&std::string_view(argv[2])=="output-trim"){outputTrimTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="activation-guard"){activationGuardTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="module-bypass-lifecycle"){moduleBypassLifecycleTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}

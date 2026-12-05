@@ -90,6 +90,7 @@ public:
     ~Processor() override;
     const juce::String getName() const override { return "125A MDA RetroRack"; }
     void prepareToPlay(double,int) override;
+    bool readyForAudio() const noexcept {return prepared.load(std::memory_order_acquire);}
     void releaseResources() override { prepared.store(false); }
     bool isBusesLayoutSupported(const BusesLayout&) const override;
     void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer&) override { render(b,false); }

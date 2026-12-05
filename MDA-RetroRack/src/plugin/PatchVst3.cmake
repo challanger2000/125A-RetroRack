@@ -186,9 +186,41 @@ function(mda_patch_vst3)
         {
             if      (processSetup.symbolicSampleSize == Vst::kSample32) processAudio<float>  (data);]=])
 
+    # A void JUCE prepareToPlay cannot communicate a failed graph rebuild.
+    # The VST3 adapter must not advertise activation after preparation fails.
+    replace_exact([=[        const auto willBeActive = (state != 0);]=]
+[=[        auto willBeActive = (state != 0);]=])
+    replace_exact([=[            preparePlugin (sampleRate, bufferSize, CallPrepareToPlay::yes);]=]
+[=[            try
+            {
+                preparePlugin (sampleRate, bufferSize, CallPrepareToPlay::yes);
+            }
+            catch (const std::bad_alloc&)
+            {
+                getPluginInstance().releaseResources();
+                willBeActive = false;
+                return kResultFalse;
+            }
+            if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance);
+                mda != nullptr && ! mda->readyForAudio())
+            {
+                willBeActive = false;
+                return kResultFalse;
+            }]=])
+
+    # Reject nonempty audio while inactive/unprepared, before buffer mapping
+    # or automation publication. Zero-sample parameter flush remains valid.
+    replace_exact([=[        if ((processSetup.symbolicSampleSize == Vst::kSample64) != pluginInstance->isUsingDoublePrecision())]=]
+[=[        if (auto* mda = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance);
+            mda != nullptr && (data.numSamples < 0 || (data.numSamples > 0 && ! mda->readyForAudio())))
+            return kResultFalse;
+        if ((processSetup.symbolicSampleSize == Vst::kSample64) != pluginInstance->isUsingDoublePrecision())]=])
+
     # Reject unsupported rates before JUCE updates setup, precision or processor state.
     replace_exact([=[        ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=]
-[=[        if (! std::isfinite (newSetup.sampleRate) || newSetup.sampleRate < 44100.0 || newSetup.sampleRate > 96000.0)
+[=[        if (! std::isfinite (newSetup.sampleRate) || newSetup.sampleRate < 44100.0 || newSetup.sampleRate > 96000.0
+            || newSetup.maxSamplesPerBlock < 0
+            || (newSetup.processMode != Vst::kRealtime && newSetup.processMode != Vst::kPrefetch && newSetup.processMode != Vst::kOffline))
             return kResultFalse;
 
         ScopedInSetupProcessingSetter inSetupProcessingSetter (juceVST3EditController.get());]=])
