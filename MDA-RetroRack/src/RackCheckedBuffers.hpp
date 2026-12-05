@@ -47,6 +47,8 @@ struct Leslie : batch7_dsp::Leslie, CheckedWrites {
 };
 struct TalkBox : batch8_dsp::TalkBox, CheckedWrites {
     using batch8_dsp::TalkBox::TalkBox;
+    // Each lag retains its original addition order; only traversal changes.
+    void lpc(float* buf,float* car,VstInt32 n,VstInt32 o) { float z[ORD_MAX]{}, r[ORD_MAX]{}, k[ORD_MAX]{}, G, x; VstInt32 i, j; const int common=n-o; for(i=0;i<common;++i){const float v=buf[i];for(j=0;j<=o;++j)r[j]+=v*buf[i+j];}for(i=common;i<n;++i){const float v=buf[i];for(j=0;j<n-i;++j)r[j]+=v*buf[i+j];} r[0] *= 1.001f; float min = 0.00001f; if (r[0] < min) { for (i = 0; i < n; i++) buf[i] = 0.0f; return; } lpc_durbin(r, o, k, &G); for (i = 0; i <= o; i++) { if (k[i] > 0.995f) k[i] = 0.995f; else if (k[i] < -0.995f) k[i] = -.995f; } for (i = 0; i < n; i++) { x = G * car[i]; for (j = o; j > 0; j--) { x -= k[j] * z[j - 1]; z[j] = z[j - 1] + k[j] * x; } buf[i] = z[0] = x; } }
     bool finite() const noexcept {
         if(fault||N<1||N>1600||O<0||O>=50||O>=N||pos<0||pos>=N||K<0||K>1)return false;
         for(float v:{emphasis,FX,d0,d1,d2,d3,d4,u0,u1,u2,u3,u4})

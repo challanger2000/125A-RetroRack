@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp]
+    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build core --config Release --target test_checked_buffer_effects --parallel 2
+          cmake --build core --config Release --target test_checked_buffer_effects test_talkbox_lpc --parallel 2
           exit $LASTEXITCODE
       - name: Independently execute every reference and fault suite
         shell: pwsh
@@ -33,3 +33,21 @@ jobs:
             if ($code -ne 0) { $failed = 1 }
           }
           exit $failed
+      - name: Complete LPC frame reference test
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          & ./core/Release/test_talkbox_lpc.exe
+          exit $LASTEXITCODE
+      - name: Diagnose Leslie compiler intrinsic selection
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          cmake -S MDA-RetroRack -B nointrinsics -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON "-DCMAKE_CXX_FLAGS_RELEASE=/O2 /Ob2 /DNDEBUG /Oi-"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build nointrinsics --config Release --target test_checked_buffer_effects --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./nointrinsics/Release/test_checked_buffer_effects.exe leslie
+          $code = $LASTEXITCODE
+          Write-Host "LESLIE_NO_INTRINSICS_EXIT=$code"
+          exit $code
