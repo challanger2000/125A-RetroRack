@@ -240,7 +240,10 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             trim->setTitle("Output Trim");
             trim->setTooltip("Output attenuation: 100% unity, 0% mute; not a limiter.");
             trim->textFromValueFunction=[](double percent){return percent==0.?juce::String("Mute"):juce::String(output_trim::decibels(float(percent*.01)),1)+" dB";};
-            trim->valueFromTextFunction=[](const juce::String& s){if(s.trim().equalsIgnoreCase("Mute"))return 0.;return std::clamp(100.+s.getDoubleValue()*1.25,0.,100.);};
+            trim->valueFromTextFunction=[this](const juce::String& s){
+                const auto parsed=output_trim::parseDecibels(s.toStdString());
+                return parsed?double(*parsed)*100.:trim->getValue();
+            };
             trim->setTextValueSuffix({});
             content.addAndMakeVisible(*trim);
             trim->setBounds(673,24,80,54);
