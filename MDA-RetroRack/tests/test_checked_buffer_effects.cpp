@@ -1,0 +1,83 @@
+#include "../src/RackCheckedBuffers.hpp"
+#include <array>
+#include <bit>
+#include <cstdio>
+#include <cstdlib>
+#include <limits>
+#include <source_location>
+#include <algorithm>
+namespace checked=rack_checked_buffer_dsp;
+static void check(bool b,std::source_location l=std::source_location::current()){
+    if(!b){std::fprintf(stderr,"%u: failed\n",l.line());std::abort();}
+}
+static bool exact(float a,float b){return std::bit_cast<std::uint32_t>(a)==std::bit_cast<std::uint32_t>(b);}
+template<class D> void run(D& d,const float* l,const float* r,float* a,float* b,int n){
+    const float* in[]{l,r};float* out[]{a,b};d.processReplacing(in,out,n);
+}
+template<class A,class B> unsigned compare(const char* name,int params,int automatedLane,float center){
+    unsigned blocks=0;
+    for(float rate:{44100.f,48000.f,96000.f})for(int n:{1,63,128,512})for(int scene=0;scene<3;++scene){
+        A ref(rate);B tested(rate);
+        std::array<float,512> l{},r{},a{},b{},x{},y{};
+        // Selected safe parameter configurations include both Combo
+        // channel modes and all three Leslie motor modes. Avoid falsely
+        // treating an original invalid address as a required result.
+        if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
+            ref.setParameter(0,float(scene)/6.9f+.01f);tested.setParameter(0,float(scene)/6.9f+.01f);
+            ref.setParameter(4,scene==1?.8f:.4f);tested.setParameter(4,scene==1?.8f:.4f);
+        }
+        if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+            ref.setParameter(0,scene==0?0.f:scene==1?.33f:.66f);tested.setParameter(0,scene==0?0.f:scene==1?.33f:.66f);
+        }
+        if constexpr(std::is_same_v<A,batch8_dsp::TalkBox>){
+            ref.setParameter(3,scene==0?.1f:scene==1?.5f:1.f);tested.setParameter(3,scene==0?.1f:scene==1?.5f:1.f);
+        }
+        check(automatedLane<params);
+        for(int block=0;block<400;++block){
+            const auto v=center+.02f*std::sin(float(block)*.07f);
+            ref.setParameter(automatedLane,v);tested.setParameter(automatedLane,v);
+            for(int i=0;i<n;++i){
+                const float j=float(block*n+i);
+                l[i]=block%53<40?.1f*std::sin(j*.0123f):0.f;
+                r[i]=block%53<40?.08f*std::cos(j*.0432f):0.f;
+            }
+            run(ref,l.data(),r.data(),a.data(),b.data(),n);
+            run(tested,l.data(),r.data(),x.data(),y.data(),n);
+            if(!tested.finite()){std::fprintf(stderr,"%s rate=%g n=%d scene=%d block=%d fault\n",name,rate,n,scene,block);std::abort();}
+            for(int i=0;i<n;++i)
+                check(std::isfinite(a[i])&&std::isfinite(b[i])&&exact(a[i],x[i])&&exact(b[i],y[i]));
+            ++blocks;
+        }
+        if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
+            for(int i=0;i<1024;++i)check(exact(ref.buffer[i],tested.buffer[i])&&exact(ref.buffe2[i],tested.buffe2[i]));
+        }else if constexpr(std::is_same_v<A,batch7_dsp::Leslie>){
+            for(int i=0;i<256;++i)check(exact(ref.hbuf[i],tested.hbuf[i]));
+        }else{
+            for(int i=0;i<1600;++i)check(exact(ref.car0[i],tested.car0[i])&&exact(ref.car1[i],tested.car1[i])&&exact(ref.buf0[i],tested.buf0[i])&&exact(ref.buf1[i],tested.buf1[i]));
+        }
+    }
+    std::printf("%s: %u exact reference blocks and final buffer comparison PASS\n",name,blocks);
+    return blocks;
+}
+int main(){
+    const auto blocks=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f)+
+        compare<batch7_dsp::Leslie,checked::Leslie>("Leslie",9,5,.7f)+
+        compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);
+    const auto nan=std::numeric_limits<float>::quiet_NaN(),inf=std::numeric_limits<float>::infinity();
+    // Directly exercise invalid write and post-LPC frame fault, not only
+    // the outer output finite oracle. A failing write retains its word.
+    checked::CheckedWrites writes;float word=.25f;
+    check(!writes.store(word,nan)&&word==.25f&&writes.fault);
+    checked::CheckedWrites frame;const float invalidFrame[]{0.f,inf,0.f};
+    check(!frame.checkFrame(invalidFrame,3)&&frame.fault);
+    float l[]{nan},r[]{.1f},a[]{7.f},b[]{-7.f};
+    checked::Combo combo(48000.f);run(combo,l,r,a,b,1);check(!combo.finite()&&combo.fault&&combo.buffer[0]==0.f);
+    checked::Leslie leslie(48000.f);run(leslie,l,r,a,b,1);check(!leslie.finite()&&leslie.fault&&leslie.hbuf[200]==0.f);
+    checked::TalkBox talk(48000.f);talk.K=1;r[0]=nan;run(talk,l,r,a,b,1);check(!talk.finite()&&talk.fault&&talk.car0[0]==0.f);
+    // Preflight invalid delay address before float-to-int conversion or read.
+    checked::Leslie address(96000.f);address.hdep=10000.f;l[0]=r[0]=.1f;
+    run(address,l,r,a,b,1);check(address.fault&&!address.finite());
+    checked::Combo cursor(48000.f);cursor.del1=-1;run(cursor,l,r,a,b,1);check(cursor.fault);
+    checked::TalkBox order(48000.f);order.O=50;run(order,l,r,a,b,1);check(order.fault);
+    std::printf("%u reference blocks; nonfinite writes, LPC frame and bounds checks PASS\n",blocks);
+}

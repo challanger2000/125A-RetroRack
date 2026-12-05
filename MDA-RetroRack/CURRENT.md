@@ -2107,6 +2107,52 @@ One consolidated public Windows build includes pending seeded
 mixed PCM regression, new timing helper and native timing mode.
 Native measurements and full audit NOT VERIFIED. EMU unchanged.
 
+### MDA-05 — remove repeated full-buffer scans in measured hot paths
+
+Actual Windows a40072df242b0bc19433bda1a7863b57d3f6cb67, run
+47458228593 job 145476991603: 65/65 portable groups, 14/14 public
+mode invocations, including timing diagnostic (NOT realtime PASS).
+Module SHA256 b93e87751a7d7542f47c3b213140150486a302bf4edc8ca1033b57b64a47a0e3.
+Mixed project 24 round trips/216 rejections passed. 32000 measured
+callbacks, 3022 wall-clock deadline misses. At 96k/64 frames (666.667 us)
+12 Delay without automation 0/500 misses, p99 28.6 us, with ramps
+0/500 p99 127.1 us. 12 Combo with ramps 500/500 misses p99 5487.6 us;
+12 Leslie 500/500 p99 886.6 us; 12 TalkBox 500/500 p99 19065.2 us.
+At 128 frames same three dense cases 500/500 each; remaining misses
+21 TalkBox unautomated 64, one Delay automated 128. No ASIO claim.
+Large finite cumulative outputs (Leslie12 up to 836.7155 FS, Delay12
+197.3481 FS) remain a separate gain/fidelity/safety issue. No limiter
+or gain law changed here. TalkBox12 default silent output not
+sufficient to qualify its audio fidelity.
+
+Candidate replaces production Combo, Leslie and TalkBox array scans
+with finite checked writes, maintaining original initialized-buffer
+invariant. Original Batch7/Batch8 references unchanged. New derived
+routines copy pinned original processReplacing text and insert guards
+at four Combo write sites, Leslie write and address conversion/read,
+TalkBox carrier/windowed input writes and complete LPC frame validation
+only at LPC calls. Scalar state checks retained before/after processing.
+TalkBox LPC arithmetic remains inherited original; a nonfinite LPC
+frame latches fault before further rendering; no transactional DSP
+prefix rollback claimed. Processor already discards scratch and
+latches failed effect, no new allocation/lock. No change to original
+valid-sample arithmetic, parameters, project state or latency.
+Leslie read bounds and pre-cast finite check protect derived address;
+previous reference behavior for invalid address is not a fidelity goal.
+
+Added portable exact PCM and final-buffer oracle against unchanged
+references, 3 rates, 4 block sizes (including single sample), 3
+configurations, 400 blocks each per effect (43200 total expected),
+plus nonfinite write and frame tests, invalid address/cursor/order.
+This candidate and test are NOT locally compiled/executed (current
+container cannot resolve GitHub for full source checkout); native
+Windows check will compile and run exact product+reference sources.
+No local PASS or performance improvement claimed until results.
+Existing callback timing mode rerun for comparative evidence; trigger
+one combined Windows run. Dense automation setter costs, remaining
+JUCE callback lock, output gain/fidelity and full audit remain open.
+EMU unchanged.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product

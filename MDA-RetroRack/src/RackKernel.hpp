@@ -15,6 +15,7 @@
 #include "../research/portable-pilot/Batch7DSP.hpp"
 #include "../research/portable-pilot/RackDitherDSP.hpp"
 #include "../research/portable-pilot/Batch8DSP.hpp"
+#include "RackCheckedBuffers.hpp"
 #include "../research/portable-pilot/TestToneDSP.hpp"
 #include "../research/portable-pilot/RackDegradeDSP.hpp"
 #include "BeatBoxDSP.hpp"
@@ -47,12 +48,12 @@ class RackKernel {
     using DetunePtr=std::unique_ptr<rack_detune_checked_dsp::Detune>;
     using Tracker=batch6_dsp::Tracker;
     using Vocoder=batch6_dsp::Vocoder;
-    using Combo=batch7_dsp::Combo;
-    using Leslie=batch7_dsp::Leslie;
+    using Combo=rack_checked_buffer_dsp::Combo;
+    using Leslie=rack_checked_buffer_dsp::Leslie;
     using Shepard=batch7_dsp::Shepard;
     using Dither=rack_dither_dsp::Dither;
     using VocInput=batch8_dsp::VocInput;
-    using TalkBoxPtr=std::unique_ptr<batch8_dsp::TalkBox>;
+    using TalkBoxPtr=std::unique_ptr<rack_checked_buffer_dsp::TalkBox>;
     using TestTone=tone_dsp::TestTone;
     using Degrade=rack_degrade_dsp::Degrade;
     using BeatBoxPtr=std::unique_ptr<BeatBoxDSP>;
@@ -98,7 +99,7 @@ public:
         else if(fx==Fx::Shepard){dsp.emplace<Shepard>(rate);p={.2f,.7f,.5f};}
         else if(fx==Fx::Dither){dsp.emplace<Dither>(rate);p={.5f,.88f,.5f,.5f,0.f};}
         else if(fx==Fx::VocInput){dsp.emplace<VocInput>(rate);p={.25f,.5f,.2f,.5f,.35f};}
-        else if(fx==Fx::TalkBox){dsp.emplace<TalkBoxPtr>(std::make_unique<batch8_dsp::TalkBox>(rate));p={.5f,0.f,0.f,1.f};}
+        else if(fx==Fx::TalkBox){dsp.emplace<TalkBoxPtr>(std::make_unique<rack_checked_buffer_dsp::TalkBox>(rate));p={.5f,0.f,0.f,1.f};}
         else if(fx==Fx::TestTone){dsp.emplace<TestTone>(rate);p={.47f,.71f,.5f,.57f,.5f,.3f,0.f,1.f};}
         else if(fx==Fx::Degrade){dsp.emplace<Degrade>(rate);p={.8f,.5f,.65f,.9f,.58f,.5f};}
         else if(fx==Fx::BeatBox){dsp.emplace<BeatBoxPtr>(std::make_unique<BeatBoxDSP>(rate));p={.30f,.45f,.50f,.46f,.15f,.50f,.50f,.70f,.50f,0.f,0.f,0.f};}
@@ -178,12 +179,12 @@ public:
             else if constexpr(std::is_same_v<T,ThruZero>)return d.finite();
             else if constexpr(std::is_same_v<T,Tracker>){for(float v:{d.phi,d.dphi,d.buf1,d.buf2,d.dn,d.bold,d.env,d.saw,d.dsaw,d.res1,d.res2,d.buf3,d.buf4})if(!std::isfinite(v))return false;return true;}
             else if constexpr(std::is_same_v<T,Vocoder>){if(!std::isfinite(d.kout)||(d.nbnd!=8&&d.nbnd!=16))return false;for(const auto& band:d.f)for(float v:band)if(!std::isfinite(v))return false;return true;}
-            else if constexpr(std::is_same_v<T,Combo>){for(float v:{d.ff1,d.ff2,d.ff3,d.ff4,d.ff5,d.ff6,d.ff7,d.ff8,d.ff9,d.ff10,d.hh0,d.hh1})if(!std::isfinite(v))return false;if(d.bufpos<0||d.bufpos>=1000)return false;for(float v:d.buffer)if(!std::isfinite(v))return false;for(float v:d.buffe2)if(!std::isfinite(v))return false;return true;}
-            else if constexpr(std::is_same_v<T,Leslie>){for(float v:{d.fbuf1,d.fbuf2,d.hspd,d.lspd,d.hphi,d.lphi,d.chp,d.dchp,d.clp,d.dclp,d.shp,d.dshp,d.slp,d.dslp})if(!std::isfinite(v))return false;if(d.hpos<0||d.hpos>200)return false;for(float v:d.hbuf)if(!std::isfinite(v))return false;return true;}
+            else if constexpr(std::is_same_v<T,Combo>)return d.finite();
+            else if constexpr(std::is_same_v<T,Leslie>)return d.finite();
             else if constexpr(std::is_same_v<T,Shepard>)return std::isfinite(d.pos)&&std::isfinite(d.rate)&&d.pos>=0&&d.pos<=511&&d.rate>0&&d.rate<=2;
             else if constexpr(std::is_same_v<T,Dither>)return std::isfinite(d.sh1)&&std::isfinite(d.sh2)&&std::isfinite(d.sh3)&&std::isfinite(d.sh4);
             else if constexpr(std::is_same_v<T,VocInput>){for(float v:{d.pstep,d.sawbuf,d.lenv,d.henv,d.lbuf0,d.lbuf1,d.lbuf2,d.lbuf3})if(!std::isfinite(v))return false;return true;}
-            else if constexpr(std::is_same_v<T,TalkBoxPtr>){if(d->N<1||d->N>1600||d->O<0||d->O>=50||d->pos<0||d->pos>=d->N||d->K<0||d->K>1)return false;for(float v:{d->emphasis,d->FX,d->d0,d->d1,d->d2,d->d3,d->d4,d->u0,d->u1,d->u2,d->u3,d->u4})if(!std::isfinite(v))return false;for(auto buf:{d->car0,d->car1,d->buf0,d->buf1})for(size_t i=0;i<1600;++i)if(!std::isfinite(buf[i]))return false;return true;}
+            else if constexpr(std::is_same_v<T,TalkBoxPtr>)return d->finite();
             else if constexpr(std::is_same_v<T,Degrade>){for(const auto* c:{&d.left,&d.right}){if(c->conversionFault||c->tn<1||c->tcount<1||c->tcount>c->tn)return false;for(float v:{c->buf0,c->buf1,c->buf2,c->buf3,c->buf4,c->buf5,c->buf6,c->buf7,c->buf8,c->buf9})if(!std::isfinite(v))return false;}return true;}
             else if constexpr(std::is_same_v<T,SpecMeterDSP>||std::is_same_v<T,DynamicsDSP>||std::is_same_v<T,RezFilterDSP>)return d.finite();
             else if constexpr(std::is_same_v<T,BeatBoxPtr>||std::is_same_v<T,LooplexPtr>)return d->finite();
