@@ -534,6 +534,114 @@ static void beatBoxRecallTest(const char* module){
 // Actual VST3 API timing; no host buffer preparation, allocation or
 // statistic sorting inside the measured interval. Unpaced measurements
 // are diagnostic, NOT an ASIO/realtime or complete sound-fidelity pass.
+// Public VST3 all-effect integration, not an independent original DSP oracle.
+// The parameter fixture uses the rack's explicit defaults only; no DSP kernel
+// is used for expected audio. Repeat the same saved configuration and stimulus
+// in the actual binary, and check dry bypass independently.
+static void allEffectsTest(const char* module){
+    struct Row {const char* name;std::array<float,13> p;};
+    const std::array<Row,35> rows{{
+        {"Overdrive",{0.f,0.f,.5f}},
+        {"RingMod",{.0625f,0.f,0.f}},
+        {"Envelope",{.25f,.0f,.5f,.5f}},
+        {"Transient",{.5f,.5f,.5f,.49f,.35f,.35f}},
+        {"Image",{0.f,.5f,.5f,.5f,.5f,.5f}},
+        {"Limiter",{.6f,.6f,.15f,.5f,.5f}},
+        {"DeEsser",{.5f,.6f,.5f}},
+        {"RoundPan",{.5f,.8f}},
+        {"Bandisto",{1.f,.4f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.4f}},
+        {"Loudness",{.7f,.5f,.35f}},
+        {"SubSynth",{0.f,.3f,.6f,1.f,.6f,.65f}},
+        {"Stereo",{.78f,.43f,.5f,0.f,.5f}},
+        {"Splitter",{.1f,.5f,.25f,.5f,.5f,.5f,.5f}},
+        {"Delay",{.5f,.27f,.7f,.5f,.33f,.5f}},
+        {"Thru-Zero",{.3f,.43f,.47f,.3f,1.f}},
+        {"DubDelay",{.5f,.7f,.4f,0.f,.5f,.33f,.5f}},
+        {"MultiBand",{1.f,.103f,.878f,.54f,0.f,.60f,.45f,.50f,.50f,.22f,.602f,.55f,.40f}},
+        {"Ambience",{.7f,.7f,.9f,.5f}},
+        {"RePsycho",{1.f,1.f,.5f,.6f,.45f,1.f,.4f}},
+        {"Detune",{.2f,.9f,.5f,.5f}},
+        {"Tracker",{0.f,1.f,1.f,.97f,.5f,.8f,.5f,.5f}},
+        {"Vocoder",{.33f,.5f,.4f,.4f,.16f,.55f,.6667f,.33f}},
+        {"Combo",{0.f,.5f,.5f,.5f,.4f,0.f,.5f}},
+        {"Leslie",{.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f}},
+        {"Shepard",{.2f,.7f,.5f}},
+        {"Dither",{.5f,.88f,.5f,.5f,0.f}},
+        {"VocInput",{.25f,.5f,.2f,.5f,.35f}},
+        {"TalkBox",{.5f,.7f,0.f,1.f}},
+        {"TestTone",{.47f,.4f,.5f,.57f,.5f,.3f,0.f,1.f}},
+        {"Degrade",{.8f,.5f,.65f,.9f,.58f,.5f}},
+        {"BeatBox",{.30f,.45f,.50f,.46f,.15f,.50f,.50f,.70f,.50f,0.f,0.f,0.f}},
+        {"SpecMeter",{}},
+        {"Looplex",{0.f,0.f,0.f,1.f,.50f,1.f,1.f}},
+        {"Dynamics",{.60f,.40f,.10f,.18f,.55f,1.f,0.f,.10f,.50f,1.f}},
+        {"RezFilter",{.33f,.70f,.50f,.85f,0.f,.50f,.70f,.40f,0.f,.75f}}
+    }};
+    constexpr std::array<int,6> sizes{1,31,64,127,256,512};
+    constexpr unsigned repetitions=12;
+    unsigned cases=0;std::size_t totalWords=0;unsigned failures=0;
+    for(double rate:{44100.,48000.,96000.})for(unsigned type=0;type<rows.size();++type){
+        const auto& row=rows[type];
+        try{
+            auto config=[&](bool bypass){
+                Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1);encodeFloat(s,bypass?1.f:0.f);
+                encode32(s,1);encode32(s,1);s.data.push_back(std::uint8_t(type));s.data.push_back(0);
+                for(float value:row.p)encodeFloat(s,value);encodeFloat(s,0);encode32(s,crc32(s.data));
+                s.maxRead=7;return s;
+            };
+            Host h(module);h.start(rate);
+            require(h.recall(config(false)),"all-effect configuration recall");
+            const auto stable=h.state();
+            auto render=[&](bool bypass){
+                std::vector<float> result;result.reserve(2*repetitions*991);
+                std::array<float,512> l{},r{},a{},b{};
+                float* inputs[]{l.data(),r.data()};float* outputs[]{a.data(),b.data()};
+                AudioBusBuffers from{},to{};from.numChannels=to.numChannels=2;
+                from.channelBuffers32=inputs;to.channelBuffers32=outputs;
+                std::uint64_t cursor=0;
+                for(unsigned pass=0;pass<repetitions;++pass)for(int n:sizes){
+                    for(int i=0;i<n;++i){
+                        double t=double(cursor+unsigned(i))/rate;
+                        l[i]=pass%4==3?0.f:float(.12*std::sin(6.283185307179586*437*t)+.03*std::cos(6.283185307179586*233*t));
+                        r[i]=pass%4==3?0.f:float(.08*std::sin(6.283185307179586*683*t)-.02*std::cos(6.283185307179586*179*t));
+                        a[i]=b[i]=std::numeric_limits<float>::quiet_NaN();
+                    }
+                    ProcessContext context{};context.sampleRate=rate;context.state=ProcessContext::kPlaying;context.projectTimeSamples=Steinberg::int64(cursor);
+                    ProcessData data{};data.numSamples=n;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;data.processContext=&context;
+                    require(h.audio->process(data)==kResultOk,"all-effect process");
+                    for(int i=0;i<n;++i){
+                        require(std::isfinite(a[i])&&std::isfinite(b[i]),"all-effect incomplete or invalid output");
+                        if(bypass)require(a[i]==l[i]&&b[i]==r[i],"all-effect dry bypass PCM");
+                        result.push_back(a[i]);result.push_back(b[i]);
+                    }
+                    cursor+=unsigned(n);
+                }
+                return result;
+            };
+            const auto first=render(false);
+            require(h.recall(stable),"all-effect saved state recall");
+            const auto second=render(false);
+            require(first.size()==second.size(),"all-effect capture size");
+            // A cold configuration recall must reset unrecorded DSP state.
+            // Compare numeric zero signs equivalently; report the actual first
+            // mismatch instead of tolerating unexplained drift.
+            for(std::size_t i=0;i<first.size();++i)if(first[i]!=second[i]){
+                std::fprintf(stderr,"ALL_EFFECT_RECALL_MISMATCH name=%s rate=%.0f word=%zu first=%a second=%a\n",row.name,rate,i,double(first[i]),double(second[i]));
+                require(false,"all-effect repeat render mismatch");
+            }
+            require(h.recall(config(true)),"all-effect bypass recall");
+            const auto dry=render(true);
+            require(dry.size()==first.size(),"all-effect bypass length");
+            double peak=0;std::size_t nonzero=0;
+            for(float v:first){peak=std::max(peak,std::abs(double(v)));nonzero+=v!=0;}
+            h.close();++cases;totalWords+=first.size()*3;
+            std::printf("ALL_EFFECT name=%s rate=%.0f words=%zu peak_fs=%.8g nonzero=%zu recall=PASS bypass=PASS\n",row.name,rate,first.size(),peak,nonzero);
+        }catch(const std::exception& e){++failures;std::fprintf(stderr,"ALL_EFFECT_FAIL name=%s rate=%.0f reason=%s\n",row.name,rate,e.what());}
+    }
+    std::printf("ALL_EFFECT_RESULT passed=%u failed=%u compared_words=%zu\n",cases,failures,totalWords);
+    require(cases==105&&failures==0,"all-effect integration gate");
+}
+
 static void callbackTimingTest(const char* module){
     using Clock=std::chrono::steady_clock;
     namespace timing=mda_rack::callback_timing;
@@ -632,6 +740,7 @@ static void callbackTimingTest(const char* module){
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
+        if(argc==3&&std::string_view(argv[2])=="all-effects"){allEffectsTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="callback-timing"){callbackTimingTest(argv[1]);return 0;}
 #if !defined(_WIN32)
         if(argc==3&&std::string_view(argv[2])=="editor"){editorTest(argv[1]);return 0;}

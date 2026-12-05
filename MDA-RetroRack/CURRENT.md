@@ -2312,6 +2312,19 @@ non-silent TalkBox workloads. No change to gain policy, no release seal,
 no EMU changes. Native ASIO, editor, full original comparison and
 headroom policy still open. Historical probe excluded from default build.
 
+### Whole-rack public host regression candidate
+
+Added all-effects host mode: 35 named FX at 3 rates, 72 irregular
+callbacks per sequence with asymmetric audio and periodic silence, actual
+public state round-trip and repeat render, independent dry bypass PCM,
+finite output and measured per-effect sample peak. This is a fixed
+configuration integration fixture, not original DSP fidelity or a safety
+limit. Silence is reported, not automatically claimed functional.
+Not executed on this commit. Existing Windows run 47465319330 is still
+building its prior pinned source; no new native run requested here to
+avoid cancelling it. Original effect equations unchanged. No output
+limiter added.
+
 ## Historical research checkpoints
 
 Early research: all 35 effects had research implementations, while product
