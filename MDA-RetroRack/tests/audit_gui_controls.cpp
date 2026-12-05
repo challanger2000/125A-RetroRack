@@ -280,8 +280,75 @@ static void meterPublication(){
     std::printf("METER_PUBLICATION_RESULT cases=%u transparent_words=%u negative_controls=%u\n",cases,words,negative);
 }
 
+// Force real budget denial without allocating dummy gigabytes. The
+// processor and storage budget are linked from the same shared-code target.
+static void resourceCoverage(){
+    using namespace mda_snapshot;
+    check(processStorageBudget.used()==0,"isolated storage budget");
+    unsigned denials=0,controls=0;
+    juce::MemoryBlock recorded;
+    {
+        auto p=std::make_unique<Processor>();
+        p->prepareToPlay(48000.,128);check(p->readyForAudio(),"looper prepare");
+        check(p->add(Fx::Looplex,p->parameterEpoch()),"looper add");
+        juce::AudioBuffer<float> b(2,128);juce::MidiBuffer midi;
+        const auto lane=parameterIndex(0,2);
+        check(p->editParameter(lane,p->parameterEpoch(),1.f),"record start");
+        for(unsigned block=0;block<8;++block){
+            for(int i=0;i<128;++i){b.setSample(0,i,.125f);b.setSample(1,i,-.25f);}
+            p->processBlock(b,midi);
+            for(int i=0;i<128;++i)check(b.getSample(0,i)==.125f&&b.getSample(1,i)==-.25f,"record monitor");
+        }
+        check(p->editParameter(lane,p->parameterEpoch(),0.f),"record stop");
+        b.clear();p->processBlock(b,midi);
+        p->releaseResources();
+        check(p->saveProjectState(recorded)&&recorded.getSize()>4096,"recorded state");
+        const auto used=processStorageBudget.used();check(used>0,"actual allocated storage");
+        {
+            StorageReservation occupied(processStorageBudget,processStorageBudget.maximum()-used);
+            p->prepareToPlay(96000.,128);
+            check(!p->readyForAudio(),"rate migration denied");
+            juce::MemoryBlock after;
+            check(p->saveProjectState(after)&&after==recorded,"denied migration retains recorded state");
+            check(processStorageBudget.used()==processStorageBudget.maximum(),"denied migration budget unchanged");
+            ++denials;
+        }
+        p->prepareToPlay(48000.,128);check(p->readyForAudio(),"same-rate retry");
+        b.clear();p->processBlock(b,midi);
+        for(int i=0;i<128;++i)
+            check(std::abs(b.getSample(0,i)-.125f)<.0001f&&std::abs(b.getSample(1,i)+.25f)<.0001f,"recorded playback after denial");
+        p->releaseResources();++controls;
+    }
+    check(processStorageBudget.used()==0,"recorded owner destroyed");
+    {
+        Fixture f(Fx::Overdrive,parameterIndex(0,2),.75f);
+        const auto before=f.state();const auto epoch=f.p->parameterEpoch();
+        {
+            StorageReservation occupied(processStorageBudget,processStorageBudget.maximum());
+            check(!f.p->add(Fx::Looplex,epoch),"actual add denied");++denials;
+            check(f.state()==before&&f.p->view().count==1&&f.p->parameterEpoch()==epoch,"denied add rollback");
+            check(!f.p->restoreProjectState(recorded.getData(),int(recorded.getSize())),"actual recorded recall denied");++denials;
+            check(f.state()==before&&f.p->view().count==1&&f.p->parameterEpoch()==epoch,"denied recall rollback");
+        }
+        f.p->prepareToPlay(48000.,128);check(f.p->readyForAudio(),"rollback ordinary prepare");
+        juce::AudioBuffer<float> b(2,128);juce::MidiBuffer midi;
+        for(int i=0;i<128;++i){b.setSample(0,i,.125f);b.setSample(1,i,-.25f);}
+        f.p->processBlock(b,midi);
+        for(int i=0;i<128;++i)check(std::abs(b.getSample(0,i)-.125f*std::sqrt(10.f))<2e-6f&&std::abs(b.getSample(1,i)+.25f*std::sqrt(10.f))<2e-6f,"denied add/recall keeps stereo PCM");
+        f.p->releaseResources();++controls;
+        check(f.p->restoreProjectState(recorded.getData(),int(recorded.getSize())),"recorded retry succeeds");
+        juce::MemoryBlock after;
+        check(f.p->saveProjectState(after)&&after==recorded,"successful recorded retry exact state");++controls;
+    }
+    check(processStorageBudget.used()==0,"all owners released");
+    std::printf("RESOURCE_COVERAGE_RESULT denials=%u controls=%u final_used=%zu\n",denials,controls,processStorageBudget.used());
+}
+
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="resource"){
+        try{resourceCoverage();return 0;}catch(const std::exception& e){std::fprintf(stderr,"RESOURCE_COVERAGE_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==2&&std::string_view(argv[1])=="coverage"){
         unsigned failed=0;
         for(auto test:{controlMapping,meterPublication})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}

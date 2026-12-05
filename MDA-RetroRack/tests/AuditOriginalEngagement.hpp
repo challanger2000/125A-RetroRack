@@ -58,6 +58,7 @@ inline constexpr std::array<Row,35> rows{{
 struct Counts {unsigned cases{},engaged{},transparent{},negativeControls{},failures{},unresolved{},effects{};};
 static Counts counts;
 static const char* modulePath{};
+static bool bassFixture=false;
 static Stream configuration(Fx type,const std::array<float,13>& p){
     Stream s;encode32(s,magic);encode32(s,920);encodeFloat(s,1.f);encodeFloat(s,0.f);
     encode32(s,1);encode32(s,1);s.data.push_back(static_cast<std::uint8_t>(type));s.data.push_back(0);
@@ -95,6 +96,7 @@ template<class Original> void measure(Fx type,const char* name){
                     l[i]=float(.12*std::sin(6.283185307179586*437*t)+.06*std::cos(6.283185307179586*137*t));
                     r[i]=float(.09*std::sin(6.283185307179586*683*t)-.04*std::cos(6.283185307179586*179*t));
                     if(scene&&(i%4096)==1){l[i]=.6f;r[i]=.4f;}
+                    if(bassFixture&&type==Fx::SubSynth){l[i]=r[i]=float(.4*std::sin(6.283185307179586*55.*t));}
                 }
             }
             rl=l;rr=r;
@@ -143,8 +145,14 @@ template<class Original> void measure(Fx type,const char* name){
     else if(!discriminating){++counts.unresolved;std::printf("PUBLIC_ORIGINAL_UNRESOLVED name=%s no discriminating fixture\n",name);}
     else ++counts.effects;
 }
+static int runBass(const char* module){
+    modulePath=module;counts={};bassFixture=true;
+    measure<original_batch3::SubSynth>(Fx::SubSynth,"SubSynth");
+    std::printf("SUBSYNTH_BASS_RESULT cases=%u engaged=%u controls=%u failures=%u\n",counts.cases,counts.engaged,counts.negativeControls,counts.failures);
+    return counts.cases==6&&counts.engaged==6&&counts.negativeControls==6&&!counts.failures&&!counts.unresolved?0:1;
+}
 static int run(const char* module){
-    modulePath=module;counts={};
+    modulePath=module;counts={};bassFixture=false;
     measure<original_reference::Overdrive>(Fx::Overdrive, "Overdrive");
     measure<original_reference::RingMod>(Fx::RingMod, "RingMod");
     measure<original_reference::Envelope>(Fx::Envelope, "Envelope");
