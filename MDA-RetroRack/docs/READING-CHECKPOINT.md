@@ -256,3 +256,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — bundled SA05/SA06 host tests
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete; prior audit-contract reading retained. Product parent e8a0d4c7657bcde1ad19c05be2cc5814014a404c verified. Relevant workflow, Codex DSP host suite, actual Host/Queue interfaces, AutomationBlock.hpp/AutomationCurve.hpp and Processor stage rendering reviewed. Native tests prepared and included in one workflow; NOT RUN at commit. No DSP changes, no package, no audit completion assertion.
+
+
+## Continuation 2026-12-06 — SA06 rate automation extension
+
+Same Engineering pin, full START-HERE read retained from this turn; product parent 542216cb0f410eeba81804513cdd07c265eea41d verified. Actual old and corrected local tests and immutable source hashes recorded in self-audit; further native verification not yet run. W9 is the earlier SA05/SA06 candidate, not latest extension. Owner fidelity decision applied to demonstrable defect only; no new CI requested.

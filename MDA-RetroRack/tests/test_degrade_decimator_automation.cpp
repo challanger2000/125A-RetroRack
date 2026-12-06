@@ -40,10 +40,14 @@ int main(){
         check(d.left.tcount==6&&d.left.buf0!=0.f);
         d.setParameter(2,next);
         check(d.left.tn==period&&d.right.tn==period);
-        if(d.left.tcount!=1||d.right.tcount!=1||d.left.buf0!=0.f||d.right.buf0!=0.f)++failures;
-        int expected=1;
+        // Changing the target period preserves elapsed samples. Only a mode
+        // switch discards the incompatible partial accumulation.
+        const bool changedMode=(setting>.5f)!=(next>.5f);
+        if(d.left.tcount!=6||d.right.tcount!=6||
+           (changedMode&&(d.left.buf0!=0.f||d.right.buf0!=0.f)))++failures;
+        int expected=6;
         for(int i=0;i<period*2;++i){
-            d.processReplacing(in,out,1);if(expected==period)expected=0;++expected;
+            d.processReplacing(in,out,1);if(expected>=period)expected=0;++expected;
             check(d.left.tcount==expected&&d.right.tcount==expected);
             check(!d.left.conversionFault&&!d.right.conversionFault&&std::isfinite(a)&&std::isfinite(b));
         }
