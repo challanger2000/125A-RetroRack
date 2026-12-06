@@ -23,14 +23,14 @@ function(mda_patch_vst3)
             FUnknownPtr<IBStream> stateRefHolder (state);
             if (state->seek (0, IBStream::kIBSeekSet, nullptr) != kResultTrue)
                 return kResultFalse;
-            using mda_rack::project_stream::Status;
+            using mda_rack::project_stream::StreamStatus;
             using mda_rack::project_stream::Transfer;
             std::vector<std::uint8_t> bytes;
             const auto read = [state] (std::uint8_t* dest, std::int32_t capacity) -> Transfer
             {
                 Steinberg::int32 count = 0;
                 const auto result = state->read (dest, capacity, &count);
-                return { result == kResultTrue ? Status::ok : result == kResultFalse ? Status::eof : Status::error, count };
+                return { result == kResultTrue ? StreamStatus::ok : result == kResultFalse ? StreamStatus::eof : StreamStatus::error, count };
             };
             if (! mda_rack::project_stream::readAll (read, mda_rack::plugin::maximumProjectBytes, bytes))
                 return kResultFalse;
@@ -45,13 +45,13 @@ function(mda_patch_vst3)
             MemoryBlock project;
             if (! mda->saveProjectState (project))
                 return kResultFalse;
-            using mda_rack::project_stream::Status;
+            using mda_rack::project_stream::StreamStatus;
             using mda_rack::project_stream::Transfer;
             const auto write = [state] (const std::uint8_t* src, std::int32_t size) -> Transfer
             {
                 Steinberg::int32 written = 0;
                 const auto result = state->write (const_cast<std::uint8_t*> (src), size, &written);
-                return { result == kResultTrue ? Status::ok : Status::error, written };
+                return { result == kResultTrue ? StreamStatus::ok : StreamStatus::error, written };
             };
             const std::span<const std::uint8_t> bytes (static_cast<const std::uint8_t*> (project.getData()), project.getSize());
             return mda_rack::project_stream::writeAll (write, bytes, mda_rack::plugin::maximumProjectBytes) ? kResultTrue : kResultFalse;

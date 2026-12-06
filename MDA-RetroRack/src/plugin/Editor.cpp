@@ -232,8 +232,14 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             juce::MemoryBlock bytes;
             bool ok;
             if(saving) {
+                // The chooser's overwrite confirmation applies ONLY to
+                // the selected path. Never rewrite its extension afterwards.
+                if(!path.hasFileExtension("mdarack")){
+                    safe->status.setText("Choose a filename ending in .mdarack.",juce::dontSendNotification);
+                    return;
+                }
                 ok=safe->processor.saveProjectState(bytes)
-                    &&path.withFileExtension("mdarack").replaceWithData(bytes.getData(),bytes.getSize());
+                    &&path.replaceWithData(bytes.getData(),bytes.getSize());
             } else {
                 const auto ticket=safe->processor.beginPresetRecall(expected);
                 const auto size=path.getSize();

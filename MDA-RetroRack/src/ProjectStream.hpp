@@ -10,14 +10,15 @@
 namespace mda_rack::project_stream {
 // Non-audio-thread transport only. The caller supplies the actual project
 // byte budget; this does not establish a total process memory budget.
-enum class Status { ok, eof, error };
-struct Transfer { Status status; std::int32_t count; };
+enum class StreamStatus { ok, eof, error };
+struct Transfer { StreamStatus status; std::int32_t count; };
 inline constexpr std::size_t chunkBytes=32768;
 inline constexpr std::size_t signedLimit=std::numeric_limits<std::int32_t>::max();
 
 // The read callback returns the SDK status and actual byte count translated
-// to Transfer. Successful zero-byte reads and explicit EOF with zero bytes
-// terminate. A short successful read is not EOF. Only publish on success.
+// to Transfer. SDK FileStream can return kResultFalse with valid final
+// partial bytes. Consume those bytes, then confirm zero-byte termination.
+// A short successful read is not EOF. Only publish on success.
 template<class Read>
 bool readAll(Read read,std::size_t budget,std::vector<std::uint8_t>& out) {
     if(budget==0||budget>signedLimit)return false;
@@ -30,7 +31,7 @@ bool readAll(Read read,std::size_t budget,std::vector<std::uint8_t>& out) {
             const auto requested=static_cast<std::int32_t>(remaining?std::min(chunkBytes,remaining):1u);
             const auto r=read(scratch.data(),requested);
             if(r.count<0||r.count>requested||
-               (r.status!=Status::ok&&(r.status!=Status::eof||r.count!=0)))return false;
+               (r.status!=StreamStatus::ok&&r.status!=StreamStatus::eof))return false;
             if(r.count==0){
                 if(next.empty())return false;
                 out.swap(next);return true;
@@ -57,7 +58,7 @@ bool writeAll(Write write,std::span<const std::uint8_t> bytes,std::size_t budget
     while(offset<bytes.size()){
         const auto requested=static_cast<std::int32_t>(std::min(chunkBytes,bytes.size()-offset));
         const auto r=write(bytes.data()+offset,requested);
-        if(r.status!=Status::ok||r.count!=requested)return false;
+        if(r.status!=StreamStatus::ok||r.count!=requested)return false;
         offset+=static_cast<std::size_t>(r.count);
     }
     return true;

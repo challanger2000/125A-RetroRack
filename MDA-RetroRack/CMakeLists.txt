@@ -53,6 +53,15 @@ if(MDA_BUILD_PLUGIN)
         if(NOT status EQUAL 0 OR NOT head STREQUAL commit)
             message(FATAL_ERROR "Expected checkout ${commit} at ${directory}, got ${head}")
         endif()
+        # The wrapper generator reads the actual dependency working tree.
+        # A matching HEAD alone does not establish source identity.
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${directory}"
+                                status --porcelain --untracked-files=normal --ignore-submodules=none
+                        RESULT_VARIABLE dirty_status OUTPUT_VARIABLE dirty
+                        OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT dirty_status EQUAL 0 OR NOT dirty STREQUAL "")
+            message(FATAL_ERROR "Dependency checkout must be clean: ${directory}\n${dirty}")
+        endif()
     endfunction()
     mda_require_pin("${MDA_JUCE_SOURCE}" dabd5ad13cd869cba41046947fffc8e5ce5cd662)
     add_subdirectory("${MDA_JUCE_SOURCE}" juce EXCLUDE_FROM_ALL)
