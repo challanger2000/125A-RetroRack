@@ -522,9 +522,9 @@ static int16_t loopWord(unsigned channel,unsigned frame) {
 constexpr unsigned snareFrames=640,loopFrames=509;
 constexpr float masterMix=.75f,trimNormal=.85f;
 
-static Stream authoredMixedProject(unsigned rate) {
+static Stream authoredMixedProject(unsigned rate,float mix=masterMix) {
     Stream config;
-    for (auto v : {0x7552444du,920u,std::bit_cast<uint32_t>(masterMix),0u,(1u<<3)|(1u<<7)|(1u<<9),3u}) encode32(config,v);
+    for (auto v : {0x7552444du,920u,std::bit_cast<uint32_t>(mix),0u,(1u<<3)|(1u<<7)|(1u<<9),3u}) encode32(config,v);
     const auto row=[&](uint8_t type,uint8_t bank,std::array<float,14> controls) {
         config.data.push_back(type); config.data.push_back(bank);
         for (auto value : controls) encodeFloat(config,value);
@@ -587,7 +587,73 @@ static void checkMixedAssets(const char* module) {
     }
 }
 
+// Separate control thread saves coherent parameter endpoints while the
+// actual audio callback renders a mixed recorded rack. Both independently
+// authored possible images include the complete captured PCM and CRCs.
+static void checkConcurrentMixedAssets(const char* module){
+    unsigned saves=0,replayed=0;
+    for(unsigned rate:{44100u,48000u,88200u,96000u}){
+        const auto high=authoredMixedProject(rate,.75f),low=authoredMixedProject(rate,.5f);
+        std::array<Stream,8> snapshots;
+        unsigned callbacks=0;
+        {
+            Host h(module);require(h.recall(high),"concurrent recorded fixture recall");h.start(rate);
+            std::atomic<bool> good=true;std::atomic<unsigned> calls=0;
+            std::jthread worker([&](std::stop_token stop){
+                try{
+                    Queue q;q.id=h.master;Changes changes;changes.queues.push_back(&q);
+                    unsigned block=0;
+                    while(!stop.stop_requested()){
+                        q.points={{0,block++%2?.5:.75}};
+                        const auto pcm=h.run(&changes,0.f,0.f);
+                        for(float word:pcm)require(std::isfinite(word),"concurrent mixed output");
+                        ++calls;std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    }
+                }catch(...){good=false;}
+            });
+            const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+            while(calls.load()<2&&good.load()&&std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+            require(calls.load()>=2&&good.load(),"mixed automation worker start");
+            for(auto& saved:snapshots){
+                const unsigned before=calls.load();
+                require(h.component->getState(&saved)==kResultOk,"recorded project concurrent save failed");
+                require(saved.data==high.data||saved.data==low.data,"recorded save mixed endpoints or changed PCM");
+                // Ensure the worker progresses across every save interval.
+                const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+                while(calls.load()==before&&good.load()&&std::chrono::steady_clock::now()<until)std::this_thread::yield();
+                require(calls.load()>before&&good.load(),"worker stopped during save");
+                ++saves;
+            }
+            worker.request_stop();worker.join();require(good.load(),"mixed automation worker error");
+            callbacks=calls.load();h.close();
+        }
+        // Every returned state must independently restore the same recording
+        // and its own committed mix endpoint, not merely match a header.
+        for(auto& saved:snapshots){
+            const double mix=saved.data==high.data?.75:.5;
+            Host fresh(module);require(fresh.recall(saved),"cold concurrent recorded state");
+            require(fresh.state().data==saved.data,"cold concurrent recorded bytes");
+            fresh.start(rate);
+            for(unsigned block=0;block<5;++block){
+                const auto pcm=fresh.run(nullptr,0.f,0.f);
+                for(unsigned i=0;i<128;++i)for(unsigned ch=0;ch<2;++ch){
+                    const unsigned timeline=block*128+i;
+                    const double clip=timeline+1<snareFrames?(1.+.0001)*snare(ch,timeline+1):0.;
+                    const double loop=double(loopWord(ch,timeline%loopFrames))/32768.;
+                    const double want=(clip+loop)*mix*std::pow(10.,4.*(double(trimNormal)-1.));
+                    require(std::isfinite(pcm[2*i+ch])&&std::abs(double(pcm[2*i+ch])-want)<2.e-7,"cold concurrent recorded PCM");
+                }
+                replayed+=128;
+            }
+            fresh.close();
+        }
+        std::printf("CODEX_CONCURRENT_RECORDED rate=%u saves=%zu callbacks=%u exact_bytes=1 cold_pcm=1\n",rate,snapshots.size(),callbacks);
+    }
+    require(saves==32&&replayed==20480,"recorded concurrency coverage");
+}
+
 inline int run(const char* module){
+    checkConcurrentMixedAssets(module);
     require(checkConcurrentSave(module),"concurrent save declined");
     checkMixedAssets(module);
     for(double rate:{44100.,48000.,88200.,96000.}){

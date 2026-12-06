@@ -1,0 +1,26 @@
+# 125A MDA RetroRack V0.1.0 — Benutzerhinweise / User information
+
+Development candidate. Not a released build.
+
+## System requirements / Systemanforderungen
+
+- Windows x64, VST3-compatible DAW; stereo input/output, 32-bit floating-point audio processing.
+- Supported project sample-rate range: 44.1–96 kHz. Explicitly tested standard rates: 44.1, 48, 88.2 and 96 kHz. 176.4 and 192 kHz are not supported. Select a supported project rate before inserting the plugin. No internal resampling is promised.
+- Supported block-size profiles in the independent tester: 1–8192 samples, at the four tested rates. Actual usable realtime capacity depends on the computer, driver and rack.
+- The Microsoft Visual C++ v14 x64 runtime may be required: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/
+
+**Deutsch:** Unterstützter Abtastratenbereich 44,1–96 kHz; geprüft bei 44,1, 48, 88,2 und 96 kHz. Projekte mit 176,4 oder 192 kHz sowie Abtastraten unter 44,1 kHz werden nicht unterstützt. Diese Einschränkung ist beabsichtigt, kein Grund für eine automatische Änderung der historischen DSP-Algorithmen.
+
+## Rack operation
+
+Add, reorder, bypass and remove any of the 35 MDA effects. The rack preserves separate automation banks; 32 reserved banks are available, and removing an effect does not automatically recycle its automation identity. Use Master Mix to blend the rack with the unprocessed signal; Output Trim adjusts the overall output. The trim and overload indicator are not a limiter: combinations of original effects may produce high finite gain. Reduce gain before monitoring.
+
+Save Rack writes the selected .mdarack path only. Enter that extension explicitly if the chooser does not append it. Select the intended existing file explicitly before confirming replacement. DAW project state and rack presets preserve settings; Looplex and BeatBox recorded PCM are included in supported project-state paths. Do not rely on an unqualified development build for production projects.
+
+## Capacity
+
+All 35 effects are retained. Extremely demanding serial chains, in particular twelve active TalkBox stages at 96 kHz with 64-sample buffers, can exceed the processing deadline. Increase the buffer or reduce simultaneous load. The published test figures are not a guarantee of ASIO performance.
+
+## Qualification
+
+The independent Tester may report three expected warnings about rejected 192 kHz setup. The product does not claim support for that rate. Other warnings or processing errors must be investigated. Current test evidence and remaining release gates are recorded in [the correction ledger](CODEX-CORRECTION-LEDGER.md). Native DAW/ASIO and musical acceptance, licensing and release packaging are not yet approved.

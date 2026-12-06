@@ -26,6 +26,9 @@ jobs:
           ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
           path: JUCE
           persist-credentials: false
+      - name: Verify clean dependency pin guard
+        shell: pwsh
+        run: python MDA-RetroRack/tests/check_dependency_pin.py
       - name: Configure and compile portable regressions on Windows
         shell: pwsh
         run: |
@@ -116,6 +119,7 @@ jobs:
           if ($qaManifest.module_sha256 -cne $sha) { throw 'QA/build identity mismatch' }
           Copy-Item -LiteralPath independent-evidence/INDEPENDENT-QA.json -Destination stage
           Copy-Item -LiteralPath MDA-RetroRack/docs/THIRD-PARTY-NOTICES.md -Destination stage
+          Copy-Item -LiteralPath MDA-RetroRack/docs/USER-GUIDE.md -Destination stage
           Copy-Item -LiteralPath MDA-RetroRack/research/portable-pilot/LICENSE-mda.txt -Destination stage
           @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; module_sha256 = $sha; purpose = 'PRIVATE_DAW_TEST_ONLY'; release_approved = $false } |
             ConvertTo-Json | Set-Content -LiteralPath stage/BUILD.json -Encoding utf8

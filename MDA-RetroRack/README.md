@@ -5,6 +5,14 @@ with the 125A rack workflow. Add, reorder, bypass and remove effects in a
 scrollable rack. Hosts see separate MDA component and parameter IDs.
 The current build and release status lives in [CURRENT.md](CURRENT.md).
 
+## Supported audio configuration
+
+Windows x64 VST3, stereo, 32-bit float. Supported project-rate range:
+44.1–96 kHz; tested at 44.1, 48, 88.2 and 96 kHz. **176.4/192 kHz
+are not supported.** See [user information](docs/USER-GUIDE.md).
+The three independent Tester warnings about 192 kHz are documented
+product-scope limitations, not processing failures. No other warning is waived.
+
 ## Build
 
 Use the exact JUCE checkout `dabd5ad13cd869cba41046947fffc8e5ce5cd662`. The

@@ -26,3 +26,7 @@ Actual unpaced native timing reanalysis from all 86 logged profiles:
 Prepare a private DAW-test package on the same product code (no DSP changes); maintain exact independent report and module identity. Permit sealing only when all current product gates pass and either independent PASS or precisely the three expected rate warnings and no failure. Any other warning/failure remains blocking. CI retains strict WARNING failure after private sealing; no release approval or public plaintext distribution. This new private-test path is not yet executed at commit. Mandatory release QA still applies.
 
 Remaining: actual Studio Pro startup/shutdown and multi-instance operation, normal musical source material with sensible headroom, real ASIO timing, physical GUI controls and default reset, file operations, automation, save/close/reopen, offline export and listening. Complete independent audit and license/branding packaging checks before release. Do not use the test package for production projects or audition overload fixtures. The 32 retained automation bank limit remains documented; no silent reassignment.
+
+## Owner scope decision — 2026-12-06
+
+Keep the supported 44.1–96 kHz range, explicitly document the limitation in the user guide and product description. No 176.4/192 kHz expansion and no DSP edits solely to obtain a green CI result. The owner normally uses 44.1 kHz. Preserve the independent raw WARNING result and the exact existing private-test exception; no other warning is waived. No new release approval.
