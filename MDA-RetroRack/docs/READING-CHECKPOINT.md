@@ -306,3 +306,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — W13 and SA11
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete, prior audit-contract receipt retained. Product parent d656c473685d6c1ef9a1b7699702038055607e2e verified. W13 actual log evidence inspected last turn. Current source/docs inventory obtained (not proof of full reading). SpecMeterDSP.hpp, ExtraDSP.hpp, Batch3DSP.hpp and related Splitter dispatch/reference context inspected; exact local full Splitter extraction release and sanitizer comparisons run. New adapter and test committed; native integration pending. No new CI, no package.
+
+
+## Continuation 2026-12-06 — SA12
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent f44e1baafd03ff3ab29bfea494914d5b2b4adb26 verified. Splitter complete inherited class, actual adapter, catalog, dispatch and native DSP reference helper inspected; local actual inherited extraction and SA11 exact adapter hash verified. Executed 648 red/green setter comparisons and sanitizer test, reran SA11. Native tests prepared and consolidated build requested. No package.

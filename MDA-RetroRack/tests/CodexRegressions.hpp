@@ -2,6 +2,7 @@
 #include <numbers>
 #include "ComboStereoOracle.hpp"
 #include "../research/portable-pilot/Batch6DSP.hpp"
+#include "../research/portable-pilot/Batch3DSP.hpp"
 #include <algorithm>
 // Derived from immutable independent Codex counterexamples, corrected expected outcomes.
 namespace codex_transport {
@@ -565,6 +566,40 @@ void auditTrackerVocoder(const char* module,unsigned rate){
     }
 }
 
+
+void auditSplitter(const char* module,unsigned rate){
+    constexpr unsigned frames=8192;
+    auto verify=[&](const std::array<float,7>& p,const Stereo& signal,const char* label){
+        Stream config;
+        for(auto v:{magic,920u,0x3f800000u,0u,1u,1u})encode32(config,v);
+        config.data.push_back(12);config.data.push_back(0);
+        for(unsigned i=0;i<14;++i)encodeFloat(config,i<p.size()?p[i]:0.f);
+        encode32(config,crc32(config.data));
+        batch3_dsp::Splitter ref{float(rate)};
+        for(unsigned k=0;k<p.size();++k)ref.setParameter(int(k),p[k]);
+        ref.resume(); // authoritative full coefficient/mode mapping
+        Stereo expected{std::vector<float>(frames),std::vector<float>(frames)};
+        const float* in[]{signal[0].data(),signal[1].data()};
+        float* out[]{expected[0].data(),expected[1].data()};
+        ref.processReplacing(in,out,int(frames));
+        auto run=[&](unsigned block,int32 mode){Host host(module);auto result=render(host,Effect::Ambience,0.f,rate,{block},mode,signal,&config);host.close();return result;};
+        auto actual=run(64,kRealtime),offline=run(512,kOffline);
+        require(actual==offline&&actual==run(2048,kRealtime),"SA11/12 Splitter partition");
+        require(compare(expected,actual).peak<=1.e-6+1.e-6*peak(expected),"SA11/12 original full mapping and retained history");
+        std::printf("SA11_12_NATIVE rate=%u case=%s freq_mode=%.2f level_mode=%.2f peak_error=%.9g PASS\n",rate,label,p[2],p[4],compare(expected,actual).peak);
+    };
+    for(float frequency:{.25f,.75f})for(unsigned edge:{64u,512u}){
+        Stereo signal{std::vector<float>(frames),std::vector<float>(frames)};
+        signal[1][edge-1]=.5f;
+        verify({.1f,frequency,.25f,.5f,.5f,.5f,.5f},signal,"right_tail");
+    }
+    for(float frequencyMode:{.15f,.5f,.85f})for(float levelMode:{.15f,.5f,.85f}){
+        Stereo signal{std::vector<float>(frames),std::vector<float>(frames)};
+        for(unsigned i=0;i<frames;++i){signal[0][i]=float(int(i%17)-8)/16.f;signal[1][i]=float(int(i%23)-11)/32.f;}
+        verify({.1f,.5f,frequencyMode,.5f,levelMode,.5f,.5f},signal,"mode_mapping");
+    }
+}
+
 void auditTailAndDecimator(const char* module,unsigned rate){
     // Genuine rate and mode changes, not merely unrelated gain/cutoff edits.
     for(auto pair:{std::array<float,2>{.25f,.35f},std::array<float,2>{.65f,.75f},std::array<float,2>{.25f,.75f}}){
@@ -602,6 +637,7 @@ inline int run(int argc, char** argv)
             auditTailAndDecimator(argv[1],rate);
             auditCombo(argv[1],rate);
             auditTrackerVocoder(argv[1],rate);
+            auditSplitter(argv[1],rate);
             for (float setting : {.1f,.9f}) {
                 const auto small=run(argv[1],Effect::Degrade,setting,rate,{512},kRealtime);
                 const auto large=run(argv[1],Effect::Degrade,setting,rate,{2048},kOffline);
