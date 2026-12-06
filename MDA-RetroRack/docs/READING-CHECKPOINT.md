@@ -211,3 +211,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-06 — W7 evidence and release boundary
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 685ea5c2a793bea452e109f934c4d24471d25a8c verified. Actual W7 job logs, current status, correction ledger, third-party notices and practical decision reopened. Pinned JUCE CMake version/licence index and conditional translation units inspected; official JUCE 8 EULA sections 1.2, 1.2.1, 1.5–1.10, 1.13–1.15 consulted. Documentation/evidence only; no full audit assertion or CI trigger.
+
+
+## Continuation 2026-12-06 — package verifier
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained; RELEASE-QA reopened. Product parent 8ad686b9d9c6ba977bb276ddd32c77a61d381b48 verified. Reviewed native seal workflow, notice staging, independent manifest and guide. Local archive-only synthetic fixtures actually executed (one positive, twelve negative). No product binary or package verified, no CI trigger.

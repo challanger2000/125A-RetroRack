@@ -41,3 +41,15 @@ Run 47668470892 on 685ea5c2: 73/73 portable, 29/29 host modes, 5/5 GUI,
 callbacks. Tester retains three 192 kHz warnings only. Private package not sealed.
 No duplicate full build for documentation. Owner entitlement and package branding,
 physical chooser and actual DAW/ASIO acceptance still open.
+
+
+## Package byte-verification preparation
+
+Before a new authorized private build is encrypted, invoke:
+
+```powershell
+python MDA-RetroRack/tests/verify_private_package.py --self-test
+python MDA-RetroRack/tests/verify_private_package.py stage build.zip $sha $env:GITHUB_SHA $env:GITHUB_RUN_ID
+```
+
+Both must exit zero; integrate into the seal step at the next authorized build, not a separate speculative rebuild. W7 has no retained artifact. A new exact-build QA run is unavoidable for a real package. No compiler, Python or development environment should be required on the owner's music PC. Owner licence and private recipient authorization remain separate from package integrity.
