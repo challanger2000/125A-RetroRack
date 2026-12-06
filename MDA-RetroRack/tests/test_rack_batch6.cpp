@@ -12,7 +12,7 @@ int main(){
  size_t blocks=0,recalls=0,rollback=0,resets=0;
  for(float sr:{44100.f,48000.f,96000.f})for(size_t n:{63,128,512})for(int scene=0;scene<6;++scene)for(bool swapped:{false,true}){
   auto rack=std::make_unique<Rack>(),copy=std::make_unique<Rack>();check(rack->prepare(sr)&&copy->prepare(sr));auto t=rack->add(Fx::Tracker),v=rack->add(Fx::Vocoder);check(t&&v);
-  batch6_dsp::Tracker tr(sr);batch6_dsp::Vocoder vo(sr);
+  rack_tracker_dsp::Tracker tr(sr);batch6_dsp::Vocoder vo(sr);
   auto st=[&](size_t k,float p){check(rack->set(t,k,p));tr.setParameter(int(k),p);};auto sv=[&](size_t k,float p){check(rack->set(v,k,p));vo.setParameter(int(k),p);};
   if(scene){st(0,float(scene-1)*.25f);st(7,.5f);sv(7,scene%2?.2f:.8f);sv(0,scene%2?.8f:.2f);}
   check(rack->move(v,swapped?0:1));auto state=rack->snapshot();check(copy->restore(state));auto ct=copy->at(swapped?1:0),cv=copy->at(swapped?0:1);

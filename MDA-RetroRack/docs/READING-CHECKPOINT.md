@@ -276,3 +276,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — Combo setter / SA08
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior audit-contract reading retained. Product parent cf488bc1364bb63f1d8b5babccf86e63c72d27b7 verified. Actual inherited Combo class and corrected checked routine exact extraction verified; complete constructor/setter and independent PCM oracle now tested locally. New impulse partition red/green and sanitizer tests executed. Native host integration prepared and one consolidated CI triggered; results pending. No package or FULL AUDIT completion assertion.
+
+
+## Continuation 2026-12-06 — W11 / SA09 / RezFilter source checkpoint
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete; prior audit-contract reading retained. Product parent d3a86f9545f12ca8928c20b757485daadacc1906 verified. W11 actual logs inspected last turn. Tracker original full class, rack dispatch and mixed batch6 test inspected; exact local extracted class negative/positive tests and sanitizer run. RezFilter prior source restored and actual executables rerun. Native SA09/RezFilter new tests pending, no CI triggered, no package.
