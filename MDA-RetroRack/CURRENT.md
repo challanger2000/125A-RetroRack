@@ -2,22 +2,23 @@
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package. Latest measured Windows
-candidate: `7b8a82f0cd50254c3dfe364b7a3de4d6d832c571`, run
-[47674852145](https://github.com/challanger2000/125A-RetroRack/actions/runs/47674852145),
-module SHA256 `eb3a051971d660215af0d1803ef86fe45bde291187ae9a1072ee14f121334ecc`.
+candidate: `acaf85845f097b1bde53f68a38a8248cc092c896`, run
+[47699292530](https://github.com/challanger2000/125A-RetroRack/actions/runs/47699292530),
+module SHA256 `360ab05a52f6f94228d5bd3b1869af620790292fc046598ddf8f500bc143b766`.
 
-- PASS: 74 portable regression groups, 30 public VST3 modes, 5 GUI modes,
+- PASS: 77 portable regression groups, 30 public VST3 modes, 5 GUI modes,
   47 Validator tests, 16 actual SDK stream positive and 32 negative cases.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
+- SA05 Ambience / SA06 Degrade native W10 PASS. SA07 Combo stereo cursor candidate passes isolated extracted-routine tests; native qualification pending.
 - Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
 - Independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
-  43,000-callback diagnostic 21 misses. Not an ASIO measurement.
+  43,000-callback diagnostic 42 misses. Not an ASIO measurement.
 - Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
 - NO-GO for public release: no verified JUCE entitlement, authorized branding
   in package, clean-machine package qualification, physical file chooser,

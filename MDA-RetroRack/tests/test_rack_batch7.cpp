@@ -1,4 +1,5 @@
 #include "../src/RackPilot.hpp"
+#include "ComboStereoOracle.hpp"
 #include <bit>
 #include <cstdlib>
 #include <iostream>
@@ -15,7 +16,7 @@ int main(){
   std::array<int,4> order{0,1,2,3};do{
    auto rack=std::make_unique<Rack>(),copy=std::make_unique<Rack>();check(rack->prepare(sr)&&copy->prepare(sr));std::array<Id,4> id{};for(size_t k=0;k<4;++k){id[k]=rack->add(fx[k]);check(id[k]);}
    for(size_t k=0;k<4;++k)check(rack->move(id[order[k]],k));
-   batch7_dsp::Combo co(sr);rack_checked_buffer_dsp::Leslie le(sr);batch7_dsp::Shepard sh(sr);batch7_dsp::Dither di(sr);
+   ComboStereoOracle co(sr);rack_checked_buffer_dsp::Leslie le(sr);batch7_dsp::Shepard sh(sr);batch7_dsp::Dither di(sr);
    auto set=[&](size_t k,int p,float v){check(rack->set(id[k],p,v));switch(k){case 0:co.setParameter(p,v);break;case 1:le.setParameter(p,v);break;case 2:sh.setParameter(p,v);break;case 3:di.setParameter(p,v);break;}};
    if(scene){set(0,0,float(scene-1)/6);set(0,4,scene%2?.8f:.2f);set(0,1,scene%2?.35f:.8f);set(1,0,float(scene%3)*.4f);set(1,4,1.f);set(1,8,1.f);set(2,0,float(scene%3)*.5f);set(2,1,scene%2?.5f:.85f);set(3,0,float(scene-1)/6);set(3,1,float(scene%4)/3);}
    auto state=rack->snapshot();check(copy->restore(state));std::array<Id,4> cid{};for(size_t k=0;k<4;++k)cid[order[k]]=copy->at(k);

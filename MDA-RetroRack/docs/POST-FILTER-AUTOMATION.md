@@ -20,7 +20,7 @@ At a live coefficient change, multiply the early states by
 `(g_new/g_old)^3, (g_new/g_old)^2, (g_new/g_old)`. Preserve the last stage
 and the original fixed-setting arithmetic. The equal-unit form has four
 successive unit-gain single-pole stages. No output clamp or limiter is added.
-The known Combo stereo-comb read cursor from the original is unchanged.
+The historical Combo stereo-comb cursor was unchanged in the earlier pole correction. SA07 now addresses that separate defect: see SELF-AUDIT-V0.1.0.md. The correction restores the intended delayed components and changes the defective historical stereo response; no change to mono or coefficient mapping.
 The measured discontinuity correction does not qualify every Combo gain
 setting or the post-filter behavior of other effects.
 

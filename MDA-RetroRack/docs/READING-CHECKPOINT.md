@@ -266,3 +266,8 @@ Same Engineering pin, full START-HERE read retained from this turn; product pare
 ## Continuation 2026-12-06 — W9 evidence, repair stale Ambience oracle
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior full audit-contract reading retained. Product parent 3cc822108710b134e7200bf1613e85020cfdc7fb verified. W9 raw logs, both failed tests complete, current Ambience/Degrade adapters and public host test relevant sections inspected. Exact local candidate and original negative comparison executed; independent scalar reference regression passes, full mixed rack check pending. Latest Degrade standalone tests rerun. No product source change; native host extension prepared. FULL audit incomplete.
+
+
+## Continuation 2026-12-06 — W10 and SA07
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior full audit-contract receipt retained. Product parent acaf85845f097b1bde53f68a38a8248cc092c896 verified. W10 raw evidence recorded (previous turn's actual log inspection). Batch7DSP.hpp Combo section, RackCheckedBuffers.hpp Combo section and relevant older comparison tests inspected. Executed exact extracted process-body red/green experiment against isolated member fixture, not full production build. Added full production regression and adapted older reference paths; not yet executed in full context. No CI requested, no package.

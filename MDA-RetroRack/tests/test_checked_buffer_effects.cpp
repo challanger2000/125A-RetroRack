@@ -1,5 +1,6 @@
 #include "../src/RackCheckedBuffers.hpp"
 #include "LeslieScalarOracle.hpp"
+#include "ComboStereoOracle.hpp"
 #include <array>
 #include <bit>
 #include <cstdio>
@@ -25,7 +26,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
         // Selected safe parameter configurations include both Combo
         // channel modes and all three Leslie motor modes. Avoid falsely
         // treating an original invalid address as a required result.
-        if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
+        if constexpr(std::is_same_v<A,ComboStereoOracle>){
             ref.setParameter(0,float(scene)/6.9f+.01f);tested.setParameter(0,float(scene)/6.9f+.01f);
             ref.setParameter(4,scene==1?.8f:.4f);tested.setParameter(4,scene==1?.8f:.4f);
         }
@@ -111,7 +112,7 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
             }
             ++blocks;
         }
-        if constexpr(std::is_same_v<A,batch7_dsp::Combo>){
+        if constexpr(std::is_same_v<A,ComboStereoOracle>){
             for(int i=0;i<1024;++i)check(exact(ref.buffer[i],tested.buffer[i])&&exact(ref.buffe2[i],tested.buffe2[i]));
         }else if constexpr(std::is_base_of_v<batch7_dsp::Leslie,A>){
             for(int i=0;i<256;++i)check(exact(ref.hbuf[i],tested.hbuf[i]));
@@ -128,7 +129,7 @@ int main(int argc,char** argv){
     const std::string_view mode=argc==2?argv[1]:"all";
     if(mode!="all"&&mode!="combo"&&mode!="leslie"&&mode!="leslie-original"&&mode!="talkbox"&&mode!="faults")return 2;
     unsigned blocks=0;
-    if(mode=="all"||mode=="combo")blocks+=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f);
+    if(mode=="all"||mode=="combo")blocks+=compare<ComboStereoOracle,checked::Combo>("Combo",7,3,.5f);
     if(mode=="all"||mode=="leslie")blocks+=compare<checked::Leslie,checked::Leslie>("Leslie continuous clock with automation",9,5,.7f);
     if(mode=="leslie-original")blocks+=compare<batch7_dsp::Leslie,checked::Leslie>("Leslie unmodified direct exact diagnostic",9,5,.7f);
     if(mode=="all"||mode=="talkbox")blocks+=compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);

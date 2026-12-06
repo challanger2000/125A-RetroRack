@@ -1,4 +1,4 @@
-#include "../research/portable-pilot/Batch7DSP.hpp"
+#include "../src/RackCheckedBuffers.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -7,7 +7,7 @@
 
 int main(){
     for(float rate : {44100.f,48000.f,96000.f}){
-        batch7_dsp::Combo effect(rate);
+        rack_checked_buffer_dsp::Combo effect(rate);
         effect.setParameter(0,2.f/6.f);
         effect.setParameter(1,.25f);
         effect.setParameter(4,1.f);
