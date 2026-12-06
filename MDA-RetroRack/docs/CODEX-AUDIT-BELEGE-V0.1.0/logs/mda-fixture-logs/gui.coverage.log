@@ -1,0 +1,5 @@
+GUI_MAPPING_RESULT types=35 lanes=211 edits=422 unchanged_other_lane_checks=189900
+METER_PUBLICATION rate=44100 left_high=0.492080718 right_high=0.000148813589
+METER_PUBLICATION rate=48000 left_high=0.492080718 right_high=0.000136943432
+METER_PUBLICATION rate=96000 left_high=0.450508833 right_high=6.30159993e-05
+METER_PUBLICATION_RESULT cases=3 transparent_words=196608 negative_controls=9

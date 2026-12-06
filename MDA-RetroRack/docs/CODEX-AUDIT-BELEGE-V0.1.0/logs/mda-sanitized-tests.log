@@ -1,0 +1,16 @@
+Internal ctest changing into directory: /workspace/scratch/mda-sanitized
+Test project /workspace/scratch/mda-sanitized
+    Start  3: test_automation_block
+1/5 Test  #3: test_automation_block ............   Passed    0.12 sec
+    Start 10: test_beatbox_host_oracle
+2/5 Test #10: test_beatbox_host_oracle .........   Passed    0.14 sec
+    Start 47: test_project_stream
+3/5 Test #47: test_project_stream ..............   Passed    4.68 sec
+    Start 63: test_recorded_pcm_wire
+4/5 Test #63: test_recorded_pcm_wire ...........   Passed    1.72 sec
+    Start 65: test_setter_history_wire
+5/5 Test #65: test_setter_history_wire .........   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   6.70 sec

@@ -1,0 +1,36 @@
+DONE 88200 Overdrive 7/7 ok, 0 fault, peak 5.65430307
+DONE 88200 RingMod 7/7 ok, 0 fault, peak 1.69519997
+DONE 88200 Envelope 7/7 ok, 0 fault, peak 415.158081
+DONE 88200 Transient 7/7 ok, 0 fault, peak 6.22002363
+DONE 88200 Image 7/7 ok, 0 fault, peak 33.6949615
+DONE 88200 Limiter 7/7 ok, 0 fault, peak 4.92895555
+DONE 88200 DeEsser 7/7 ok, 0 fault, peak 2.40213752
+DONE 88200 Round Pan 7/7 ok, 0 fault, peak 0.422894865
+DONE 88200 Bandisto 7/7 ok, 0 fault, peak 4.93506813
+DONE 88200 Loudness 7/7 ok, 0 fault, peak 600.970459
+DONE 88200 SubSynth 7/7 ok, 0 fault, peak 1.44769073
+DONE 88200 Stereo 7/7 ok, 0 fault, peak 0.765650272
+DONE 88200 Splitter 7/7 ok, 0 fault, peak 10.8722124
+DONE 88200 Delay 7/7 ok, 0 fault, peak 0.999945998
+DONE 88200 Thru-Zero 7/7 ok, 0 fault, peak 3.00502133
+DONE 88200 DubDelay 7/7 ok, 0 fault, peak 0.934158504
+DONE 88200 MultiBand 7/7 ok, 0 fault, peak 8.91284657
+DONE 88200 Ambience 7/7 ok, 0 fault, peak 5.27599382
+DONE 88200 RePsycho! 7/7 ok, 0 fault, peak 0.812624454
+DONE 88200 Detune 7/7 ok, 0 fault, peak 7.70808458
+DONE 88200 Tracker 7/7 ok, 0 fault, peak 3.49966908
+DONE 88200 Vocoder 7/7 ok, 0 fault, peak 1
+DONE 88200 Combo 7/7 ok, 0 fault, peak 29.5120773
+DONE 88200 Leslie 7/7 ok, 0 fault, peak 13.768075
+DONE 88200 Shepard 7/7 ok, 0 fault, peak 3.55629349
+DONE 88200 Dither 7/7 ok, 0 fault, peak 0.515625
+DONE 88200 VocInput 7/7 ok, 0 fault, peak 0.661953568
+DONE 88200 TalkBox 7/7 ok, 0 fault, peak 8.16357708
+DONE 88200 TestTone 7/7 ok, 0 fault, peak 1
+DONE 88200 Degrade 7/7 ok, 0 fault, peak 1.31484056
+DONE 88200 BeatBox 7/7 ok, 0 fault, peak 1.23130167
+DONE 88200 SpecMeter 7/7 ok, 0 fault, peak 0.499979794
+DONE 88200 Looplex 7/7 ok, 0 fault, peak 0.999909043
+DONE 88200 Dynamics 7/7 ok, 0 fault, peak 49.9693565
+DONE 88200 RezFilter 7/7 ok, 0 fault, peak 4.2331543
+TOTAL failures=0 completed=245 expected=245

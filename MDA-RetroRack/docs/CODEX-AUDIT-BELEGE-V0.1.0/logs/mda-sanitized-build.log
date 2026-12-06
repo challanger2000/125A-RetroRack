@@ -1,0 +1,15 @@
+[100%] Building CXX object CMakeFiles/test_project_stream.dir/tests/test_project_stream.cpp.o
+[100%] Linking CXX executable test_project_stream
+[100%] Built target test_project_stream
+[100%] Building CXX object CMakeFiles/test_setter_history_wire.dir/tests/test_setter_history_wire.cpp.o
+[100%] Linking CXX executable test_setter_history_wire
+[100%] Built target test_setter_history_wire
+[  0%] Building CXX object CMakeFiles/test_beatbox_host_oracle.dir/tests/test_beatbox_host_oracle.cpp.o
+[100%] Linking CXX executable test_beatbox_host_oracle
+[100%] Built target test_beatbox_host_oracle
+[ 50%] Building CXX object CMakeFiles/test_automation_block.dir/tests/test_automation_block.cpp.o
+[100%] Linking CXX executable test_automation_block
+[100%] Built target test_automation_block
+[ 50%] Building CXX object CMakeFiles/test_recorded_pcm_wire.dir/tests/test_recorded_pcm_wire.cpp.o
+[100%] Linking CXX executable test_recorded_pcm_wire
+[100%] Built target test_recorded_pcm_wire

@@ -1,0 +1,9 @@
+rate=44100 hq=0 unequal=160 peak=0.150000006 frame768=-0.150000006/0
+rate=44100 hq=1 unequal=160 peak=0.200000003 frame768=-0.200000003/0
+rate=48000 hq=0 unequal=160 peak=0.150000006 frame768=-0.150000006/0
+rate=48000 hq=1 unequal=160 peak=0.200000003 frame768=-0.200000003/0
+rate=88200 hq=0 unequal=160 peak=0.150000006 frame768=-0.150000006/0
+rate=88200 hq=1 unequal=160 peak=0.200000003 frame768=-0.200000003/0
+rate=96000 hq=0 unequal=160 peak=0.150000006 frame768=-0.150000006/0
+rate=96000 hq=1 unequal=160 peak=0.200000003 frame768=-0.200000003/0
+RePsycho 8 divergent scenes, same-partition and no-retrigger controls exact

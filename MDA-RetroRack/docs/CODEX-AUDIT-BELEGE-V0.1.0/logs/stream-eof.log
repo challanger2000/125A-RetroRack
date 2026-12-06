@@ -1,0 +1,5 @@
+direct read[1]: requested=32768 actual=28 kResultFalse=1
+direct accepted=0 exact=0 retained_preexisting=1
+bounded read[1]: requested=32768 actual=28 kResultFalse=0
+bounded read[2]: requested=32768 actual=0 kResultFalse=0
+bounded accepted=1 exact=1 retained_preexisting=0

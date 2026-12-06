@@ -1,0 +1,40 @@
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Could NOT find LIBJACK (missing: LIBJACK_LIBRARIES LIBJACK_INCLUDE_DIR) 
+-- Performing Test SMTG_USE_STDATOMIC_H
+-- Performing Test SMTG_USE_STDATOMIC_H - Failed
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for adelay
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for again-sample-accurate
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for channel-context
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for legacy-midicc-out
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for mda-vst3
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for multiple-program-changes
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for prefetchable
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for program-change
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for remap-paramid
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for sync-delay
+-- [SMTG] Linux architecture name is x86_64-linux.
+-- [SMTG] Setup running moduleinfotool for utf16-name
+-- Configuring done (1.3s)
+-- Generating done (0.5s)
+-- Build files have been written to: /workspace/scratch/mda-sdk-original

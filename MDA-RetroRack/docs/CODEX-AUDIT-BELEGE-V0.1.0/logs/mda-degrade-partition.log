@@ -1,0 +1,9 @@
+rate=44100 normalized=0.10 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473342 fast512=0.106473342
+rate=44100 normalized=0.90 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473342 fast512=0.106473342
+rate=48000 normalized=0.10 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473379 fast512=0.106473379
+rate=48000 normalized=0.90 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473379 fast512=0.106473379
+rate=88200 normalized=0.10 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473371 fast512=0.106473371
+rate=88200 normalized=0.90 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473371 fast512=0.106473371
+rate=96000 normalized=0.10 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473342 fast512=0.106473342
+rate=96000 normalized=0.90 period=1339 first_nonzero=1338 peak512=0 peak2048=0.106473342 fast512=0.106473342
+Degrade 8 complete audio-loss scenes with 512-sample blocks; audibly ranged positive and repeat controls PASS

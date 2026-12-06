@@ -1,0 +1,22 @@
+HOST_TEXT id=219410245 input=. result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410245 input=12..3 result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410245 input=junk result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410245 input=45%% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410245 input=12abc result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410245 input=101% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=. result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=12..3 result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=junk result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=45%% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=12abc result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410241 input=101% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=. result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=12..3 result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=junk result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=45%% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=12abc result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=399849632 input=101% result=0 parsed=0.75 state_unchanged=1
+HOST_TEXT id=219410242 input=junk result=0 parsed=1 state_unchanged=1
+HOST_TEXT id=219410242 input=2 result=0 parsed=1 state_unchanged=1
+HOST_TEXT id=219410242 input=12..3 result=0 parsed=1 state_unchanged=1
+HOST_TEXT_RESULT reproduced=0 no_defect=21 controls=4 harness_errors=0

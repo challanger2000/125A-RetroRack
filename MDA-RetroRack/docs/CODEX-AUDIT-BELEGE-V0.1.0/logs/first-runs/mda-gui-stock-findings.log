@@ -1,0 +1,25 @@
+GUI_RESET_GESTURE prior=0.5 starts=1 ends=1 changes=1
+GUI_AUDIT id=A-MDA-01 scene=different-grid before=0.5 actual=0.666700006 expected=0.666700006 result=NO_DEFECT_IN_SCENE
+GUI_RESET_GESTURE prior=0.666800022 starts=1 ends=1 changes=1
+GUI_AUDIT id=A-MDA-01 scene=same-grid before=0.666800022 actual=0.666700006 expected=0.666700006 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=junk before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=12abc before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=. before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=12..3 before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=45%% before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=junk before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=12abc before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=. before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=12..3 before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-02 scene=45%% before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-04 scene=newer-success before=0.75 actual=0.75 expected=0.75 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT id=A-MDA-04 scene=newer-failure before=0.5 actual=0.5 expected=0.5 result=NO_DEFECT_IN_SCENE
+GUI_LABEL scene=delay-mix actual=FX Mix expected=FX Mix
+GUI_AUDIT id=A-MDA-08 scene=delay-mix before=0.400000006 actual=1 expected=1 result=NO_DEFECT_IN_SCENE
+GUI_LABEL scene=thruzero-feedback actual=Feedback expected=Feedback
+GUI_AUDIT id=A-MDA-08 scene=thruzero-feedback before=0.400000006 actual=1 expected=1 result=NO_DEFECT_IN_SCENE
+GUI_LABEL scene=thruzero-depthmod actual=DepthMod expected=DepthMod
+GUI_AUDIT id=A-MDA-08 scene=thruzero-depthmod before=0.400000006 actual=1 expected=1 result=NO_DEFECT_IN_SCENE
+GUI_LABEL scene=multiband-ms actual=Process expected=Process
+GUI_AUDIT id=A-MDA-08 scene=multiband-ms before=0.400000006 actual=1 expected=1 result=NO_DEFECT_IN_SCENE
+GUI_AUDIT_RESULT reproduced=0 no_defect=18 controls=10 harness_errors=0

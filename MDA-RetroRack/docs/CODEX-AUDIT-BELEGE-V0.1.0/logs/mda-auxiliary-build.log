@@ -1,0 +1,6 @@
+[ 50%] Building CXX object CMakeFiles/mda_audit_all_kernels.dir/tests/audit_all_kernels_poison.cpp.o
+[100%] Linking CXX executable mda_audit_all_kernels
+[100%] Built target mda_audit_all_kernels
+[ 50%] Building CXX object CMakeFiles/mda_audit_beatbox_finite.dir/tests/audit_beatbox_finite.cpp.o
+[100%] Linking CXX executable mda_audit_beatbox_finite
+[100%] Built target mda_audit_beatbox_finite

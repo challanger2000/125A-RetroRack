@@ -1,0 +1,1 @@
+CALLBACK_OWNERSHIP cases=6 competing_callback_rejected_before_queue_or_buffer PASS

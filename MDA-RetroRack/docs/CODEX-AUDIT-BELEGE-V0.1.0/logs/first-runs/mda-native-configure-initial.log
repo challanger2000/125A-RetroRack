@@ -1,0 +1,141 @@
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Git: /usr/local/bin/git (found version "2.56.1")
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
+-- Checking for module 'alsa'
+--   Found alsa, version 1.2.14
+-- Checking for modules 'freetype2;fontconfig'
+--   Found freetype2, version 26.2.20
+--   Found fontconfig, version 2.15.0
+-- Checking for module 'gl'
+--   Found gl, version 1.2
+-- Checking for module 'libcurl'
+--   Found libcurl, version 8.14.1
+-- Checking for modules 'webkit2gtk-4.0;gtk+-x11-3.0'
+--   Package 'webkit2gtk-4.0', required by 'virtual:world', not found
+--   Package 'gtk+-x11-3.0', required by 'virtual:world', not found
+-- Configuring juceaide
+-- Building juceaide
+CMake Error at /workspace/scratch/mda-deps/JUCE/extras/Build/juceaide/CMakeLists.txt:158 (message):
+  Failed to build juceaide
+
+  [ 6%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/Main.cpp.o
+
+  [ 13%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/juce_build_tools/juce_build_tools.cpp.o
+
+
+  [ 20%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics.cpp.o
+
+
+  [ 26%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_2.cpp.o
+
+
+  [ 33%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_3.cpp.o
+
+
+  [ 40%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_4.cpp.o
+
+
+  [ 46%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_gui_basics/juce_gui_basics_5.cpp.o
+
+
+  [ 53%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics.cpp.o
+
+
+  [ 60%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+
+
+  [ 66%] Building C object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+
+
+  [ 73%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_events/juce_events.cpp.o
+
+
+  [ 80%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_core/juce_core.cpp.o
+
+
+  [ 86%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_core/juce_core_CompilationTime.cpp.o
+
+
+  [ 93%] Building CXX object
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/__/__/__/modules/juce_data_structures/juce_data_structures.cpp.o
+
+
+  [100%] Linking CXX executable juceaide_artefacts/Custom/juceaide
+
+  /usr/bin/ld:
+  /workspace/scratch/mda-deps/apt/prefix/usr/lib/x86_64-linux-gnu/libfontconfig.a(fcxml.o):
+  in function `FcConfigMessage':
+
+  (.text+0x2f2): undefined reference to `XML_GetCurrentLineNumber'
+
+  /usr/bin/ld: (.text+0x371): undefined reference to
+  `XML_GetCurrentLineNumber'
+
+  /usr/bin/ld:
+  /workspace/scratch/mda-deps/apt/prefix/usr/lib/x86_64-linux-gnu/libfontconfig.a(fcxml.o):
+  in function `FcConfigParseAndLoadFromMemoryInternal':
+
+  (.text+0x1509): undefined reference to `XML_ParserCreate'
+
+  /usr/bin/ld: (.text+0x1582): undefined reference to `XML_SetUserData'
+
+  /usr/bin/ld: (.text+0x1598): undefined reference to
+  `XML_SetDoctypeDeclHandler'
+
+  /usr/bin/ld: (.text+0x15ae): undefined reference to `XML_SetElementHandler'
+
+  /usr/bin/ld: (.text+0x15bd): undefined reference to
+  `XML_SetCharacterDataHandler'
+
+  /usr/bin/ld: (.text+0x1610): undefined reference to `XML_ParseBuffer'
+
+  /usr/bin/ld: (.text+0x1625): undefined reference to `XML_GetBuffer'
+
+  /usr/bin/ld: (.text+0x1681): undefined reference to `XML_ParseBuffer'
+
+  /usr/bin/ld: (.text+0x16a2): undefined reference to `XML_GetBuffer'
+
+  /usr/bin/ld: (.text+0x1737): undefined reference to `XML_ParserFree'
+
+  /usr/bin/ld: (.text+0x1824): undefined reference to `XML_GetErrorCode'
+
+  /usr/bin/ld: (.text+0x182b): undefined reference to `XML_ErrorString'
+
+  collect2: error: ld returned 1 exit status
+
+  gmake[2]: ***
+  [extras/Build/juceaide/CMakeFiles/juceaide.dir/build.make:311:
+  extras/Build/juceaide/juceaide_artefacts/Custom/juceaide] Error 1
+
+  gmake[1]: *** [CMakeFiles/Makefile2:148:
+  extras/Build/juceaide/CMakeFiles/juceaide.dir/all] Error 2
+
+  gmake: *** [Makefile:136: all] Error 2
+
+
+
+-- Configuring incomplete, errors occurred!

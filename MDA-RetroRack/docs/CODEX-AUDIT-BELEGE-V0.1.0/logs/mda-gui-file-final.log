@@ -1,0 +1,2 @@
+GUI_FILE_DIALOG_CONTROL existing_selected_file=confirmation
+GUI_FILE_DIALOG selected=song.txt selected_exists=0 confirmed_path=song.txt actual_path=song.mdarack existing_preserved=0 matches_rack_state=1

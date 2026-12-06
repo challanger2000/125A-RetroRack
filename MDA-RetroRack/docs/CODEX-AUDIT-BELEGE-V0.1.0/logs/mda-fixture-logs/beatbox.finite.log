@@ -1,0 +1,2 @@
+BEATBOX_FINITE_ORACLE invalid_rejected=1538 finite_rejected=512 real_playback_frames=3584
+BeatBox independent host oracle: 3072 recorded, 3584 replayed stereo frames, 48/96 kHz, repaired CRC and PCM negatives PASS

@@ -1,0 +1,121 @@
+SDK mda Bandisto at 44100: original activation
+SDK mda Dither at 44100: original activation
+SDK mda Dynamics at 44100: original activation
+SDK mda Image at 44100: original activation
+SDK mda Limiter at 44100: original activation
+SDK mda Loudness at 44100: original activation
+SDK mda MultiBand at 44100: original activation
+SDK mda Overdrive at 44100: original activation
+SDK mda RingMod at 44100: original activation
+SDK mda Round Panner at 44100: original activation
+SDK mda Shepard at 44100: original activation
+SDK mda Stereo Simulator at 44100: original activation
+SDK mda Tracker at 44100: original activation
+SDK mda SpecMeter at 44100: original activation
+SDK mda Bandisto at 48000: original activation
+SDK mda Dither at 48000: original activation
+SDK mda Dynamics at 48000: original activation
+SDK mda Image at 48000: original activation
+SDK mda Limiter at 48000: original activation
+SDK mda Loudness at 48000: original activation
+SDK mda MultiBand at 48000: original activation
+SDK mda Overdrive at 48000: original activation
+SDK mda RingMod at 48000: original activation
+SDK mda Round Panner at 48000: original activation
+SDK mda Shepard at 48000: original activation
+SDK mda Stereo Simulator at 48000: original activation
+SDK mda Tracker at 48000: original activation
+SDK mda SpecMeter at 48000: original activation
+SDK mda Bandisto at 88200: original activation
+SDK mda Ambience rate=44100 unequal=14325 max=0.0825404227 rms=0.00176181971 ref_rms=0.0687667106 invalid_ref=0 invalid_product=0
+SDK mda BeatBox rate=44100 unequal=49152 max=1.27084196 rms=0.243697878 ref_rms=0.109023614 invalid_ref=0 invalid_product=0
+SDK mda Combo rate=44100 unequal=37178 max=0.416457593 rms=0.0599887751 ref_rms=0.00874207787 invalid_ref=0 invalid_product=0
+SDK mda DeEsser rate=44100 unequal=0 max=0 rms=0 ref_rms=0.0830657023 invalid_ref=0 invalid_product=0
+SDK mda Degrade rate=44100 unequal=36922 max=0.176051002 rms=0.0650062396 ref_rms=0.0914304716 invalid_ref=0 invalid_product=0
+SDK mda Delay rate=44100 unequal=0 max=0 rms=0 ref_rms=0.11232691 invalid_ref=0 invalid_product=0
+SDK mda Detune rate=44100 unequal=38586 max=0.739914529 rms=0.175452086 ref_rms=0.128002397 invalid_ref=0 invalid_product=0
+SDK mda DubDelay rate=44100 unequal=0 max=0 rms=0 ref_rms=0.104441586 invalid_ref=0 invalid_product=0
+SDK mda Leslie rate=44100 unequal=38148 max=0.364743434 rms=0.0235864857 ref_rms=0.0646302387 invalid_ref=0 invalid_product=0
+SDK mda RePsycho! rate=44100 unequal=36734 max=0.233185261 rms=0.0826706488 ref_rms=0.116899114 invalid_ref=0 invalid_product=0
+SDK mda RezFilter rate=44100 unequal=45780 max=0.00882139802 rms=0.00024521545 ref_rms=0.084260864 invalid_ref=0 invalid_product=0
+SDK mda Splitter rate=44100 unequal=672 max=2.60333588e-10 rms=4.06082115e-12 ref_rms=0.116365014 invalid_ref=0 invalid_product=0
+SDK mda Sub-Bass Synthesizer rate=44100 unequal=640 max=2.72241691e-11 rms=9.7927294e-13 ref_rms=0.182673759 invalid_ref=0 invalid_product=0
+SDK mda TalkBox rate=44100 unequal=20022 max=2.14390457e-06 rms=3.26864347e-07 ref_rms=0.00948770631 invalid_ref=0 invalid_product=0
+SDK mda TestTone rate=44100 unequal=0 max=0 rms=0 ref_rms=0 invalid_ref=0 invalid_product=0
+SDK mda Thru-Zero Flanger rate=44100 unequal=47673 max=0.0977663323 rms=0.0314130392 ref_rms=0.138187579 invalid_ref=0 invalid_product=0
+SDK mda Ambience rate=48000 unequal=13504 max=0.0333413929 rms=0.000514883959 ref_rms=0.0635189767 invalid_ref=0 invalid_product=0
+SDK mda BeatBox rate=48000 unequal=49152 max=0.976995789 rms=0.22375052 ref_rms=0.107990456 invalid_ref=0 invalid_product=0
+SDK mda Combo rate=48000 unequal=37210 max=0.402124003 rms=0.0572459628 ref_rms=0.00847572347 invalid_ref=0 invalid_product=0
+SDK mda DeEsser rate=48000 unequal=0 max=0 rms=0 ref_rms=0.0817256821 invalid_ref=0 invalid_product=0
+SDK mda Degrade rate=48000 unequal=36925 max=0.172965229 rms=0.0650282107 ref_rms=0.090037513 invalid_ref=0 invalid_product=0
+SDK mda Delay rate=48000 unequal=0 max=0 rms=0 ref_rms=0.102715828 invalid_ref=0 invalid_product=0
+SDK mda Detune rate=48000 unequal=38586 max=1.08534375 rms=0.169798072 ref_rms=0.112143762 invalid_ref=0 invalid_product=0
+SDK mda DubDelay rate=48000 unequal=0 max=0 rms=0 ref_rms=0.104326764 invalid_ref=0 invalid_product=0
+SDK mda Leslie rate=48000 unequal=38148 max=0.342863657 rms=0.0209923133 ref_rms=0.0623666288 invalid_ref=0 invalid_product=0
+SDK mda RePsycho! rate=48000 unequal=36734 max=0.233188339 rms=0.0838601554 ref_rms=0.116901357 invalid_ref=0 invalid_product=0
+SDK mda RezFilter rate=48000 unequal=45056 max=0.00771580637 rms=0.000216678223 ref_rms=0.0830007714 invalid_ref=0 invalid_product=0
+SDK mda Splitter rate=48000 unequal=544 max=6.92628524e-11 rms=9.14741543e-13 ref_rms=0.116272786 invalid_ref=0 invalid_product=0
+SDK mda Sub-Bass Synthesizer rate=48000 unequal=1214 max=2.76808194e-11 rms=1.04502601e-12 ref_rms=0.19428764 invalid_ref=0 invalid_product=0
+SDK mda TalkBox rate=48000 unequal=23958 max=3.38628888e-06 rms=4.73839353e-07 ref_rms=0.00931242558 invalid_ref=0 invalid_product=0
+SDK mda TestTone rate=48000 unequal=0 max=0 rms=0 ref_rms=0 invalid_ref=0 invalid_product=0
+SDK mda Thru-Zero Flanger rate=48000 unequal=47673 max=0.101373419 rms=0.0308903681 ref_rms=0.134915981 invalid_ref=0 invalid_product=0
+SDK mda Ambience rate=88200 unequal=9292 max=0.206259072 rms=0.0036406371 ref_rms=0.0840651123 invalid_ref=0 invalid_product=0
+SDK mda BeatBox rate=88200 unequal=49152 max=1.19064999 rms=0.243SDK mda Dither at 88200: original activation
+SDK mda Dynamics at 88200: original activation
+SDK mda Image at 88200: original activation
+SDK mda Limiter at 88200: original activation
+SDK mda Loudness at 88200: original activation
+SDK mda MultiBand at 88200: original activation
+SDK mda Overdrive at 88200: original activation
+SDK mda RingMod at 88200: original activation
+SDK mda Round Panner at 88200: original activation
+SDK mda Shepard at 88200: original activation
+SDK mda Stereo Simulator at 88200: original activation
+SDK mda Tracker at 88200: original activation
+SDK mda SpecMeter at 88200: original activation
+SDK mda Bandisto at 96000: original activation
+SDK mda Dither at 96000: original activation
+SDK mda Dynamics at 96000: original activation
+SDK mda Image at 96000: original activation
+SDK mda Limiter at 96000: original activation
+SDK mda Loudness at 96000: original activation
+SDK mda MultiBand at 96000: original activation
+SDK mda Overdrive at 96000: original activation
+SDK mda RingMod at 96000: original activation
+SDK mda Round Panner at 96000: original activation
+SDK mda Shepard at 96000: original activation
+SDK mda Stereo Simulator at 96000: original activation
+SDK mda Tracker at 96000: original activation
+SDK mda SpecMeter at 96000: original activation
+18618 ref_rms=0.106800568 invalid_ref=0 invalid_product=0
+SDK mda Combo rate=88200 unequal=37466 max=0.455510125 rms=0.0831520948 ref_rms=0.00886151222 invalid_ref=0 invalid_product=0
+SDK mda DeEsser rate=88200 unequal=0 max=0 rms=0 ref_rms=0.0820164806 invalid_ref=0 invalid_product=0
+SDK mda Degrade rate=88200 unequal=36924 max=0.161387883 rms=0.0648944102 ref_rms=0.0906339228 invalid_ref=0 invalid_product=0
+SDK mda Delay rate=88200 unequal=0 max=0 rms=0 ref_rms=0.122832127 invalid_ref=0 invalid_product=0
+SDK mda Detune rate=88200 unequal=38586 max=0.692385599 rms=0.139743442 ref_rms=0.106001626 invalid_ref=0 invalid_product=0
+SDK mda DubDelay rate=88200 unequal=0 max=0 rms=0 ref_rms=0.104440014 invalid_ref=0 invalid_product=0
+SDK mda Leslie rate=88200 unequal=38156 max=0.264700648 rms=0.00742050707 ref_rms=0.0566307562 invalid_ref=0 invalid_product=0
+SDK mda RePsycho! rate=88200 unequal=36734 max=0.232651286 rms=0.0836243382 ref_rms=0.116992778 invalid_ref=0 invalid_product=0
+SDK mda RezFilter rate=88200 unequal=45452 max=0.00815033913 rms=0.000215563185 ref_rms=0.0823418473 invalid_ref=0 invalid_product=0
+SDK mda Splitter rate=88200 unequal=30 max=6.81689497e-11 rms=1.14407556e-12 ref_rms=0.116531909 invalid_ref=0 invalid_product=0
+SDK mda Sub-Bass Synthesizer rate=88200 unequal=1374 max=3.05713545e-11 rms=1.26193024e-12 ref_rms=0.260991619 invalid_ref=0 invalid_product=0
+SDK mda TalkBox rate=88200 unequal=28946 max=4.90806997e-06 rms=6.43869301e-07 ref_rms=0.00608305792 invalid_ref=0 invalid_product=0
+SDK mda TestTone rate=88200 unequal=0 max=0 rms=0 ref_rms=0 invalid_ref=0 invalid_product=0
+SDK mda Thru-Zero Flanger rate=88200 unequal=47673 max=0.0669794232 rms=0.0193557708 ref_rms=0.0635102194 invalid_ref=0 invalid_product=0
+SDK mda Ambience rate=96000 unequal=9410 max=0.200793862 rms=0.00345874519 ref_rms=0.0818592325 invalid_ref=0 invalid_product=0
+SDK mda BeatBox rate=96000 unequal=49152 max=1.14525858 rms=0.25014711 ref_rms=0.109783161 invalid_ref=0 invalid_product=0
+SDK mda Combo rate=96000 unequal=37530 max=0.423258858 rms=0.0855918354 ref_rms=0.00906653179 invalid_ref=0 invalid_product=0
+SDK mda DeEsser rate=96000 unequal=0 max=0 rms=0 ref_rms=0.084448639 invalid_ref=0 invalid_product=0
+SDK mda Degrade rate=96000 unequal=36920 max=0.166012367 rms=0.0648005919 ref_rms=0.0933165062 invalid_ref=0 invalid_product=0
+SDK mda Delay rate=96000 unequal=0 max=0 rms=0 ref_rms=0.108891469 invalid_ref=0 invalid_product=0
+SDK mda Detune rate=96000 unequal=38586 max=0.693228766 rms=0.140506321 ref_rms=0.114149444 invalid_ref=0 invalid_product=0
+SDK mda DubDelay rate=96000 unequal=0 max=0 rms=0 ref_rms=0.104360433 invalid_ref=0 invalid_product=0
+SDK mda Leslie rate=96000 unequal=38172 max=0.35098226 rms=0.00742858457 ref_rms=0.0575850775 invalid_ref=0 invalid_product=0
+SDK mda RePsycho! rate=96000 unequal=36734 max=0.232647136 rms=0.080974324 ref_rms=0.116864369 invalid_ref=0 invalid_product=0
+SDK mda RezFilter rate=96000 unequal=45110 max=0.0039626956 rms=0.000130007875 ref_rms=0.0847713026 invalid_ref=0 invalid_product=0
+SDK mda Splitter rate=96000 unequal=0 max=0 rms=0 ref_rms=0.116462657 invalid_ref=0 invalid_product=0
+SDK mda Sub-Bass Synthesizer rate=96000 unequal=1086 max=2.34649574e-11 rms=9.11112558e-13 ref_rms=0.270444701 invalid_ref=0 invalid_product=0
+SDK mda TalkBox rate=96000 unequal=24462 max=1.76671892e-06 rms=2.72812343e-07 ref_rms=0.00501893159 invalid_ref=0 invalid_product=0
+SDK mda TestTone rate=96000 unequal=0 max=0 rms=0 ref_rms=0 invalid_ref=0 invalid_product=0
+SDK mda Thru-Zero Flanger rate=96000 unequal=47673 max=0.0605960749 rms=0.019300835 ref_rms=0.0632658123 invalid_ref=0 invalid_product=0
+SDK_RESULT completed=64 exact=17 minor_nonzero=7 material=40 invalid=56 DIAGNOSTIC_DEFAULT_PCM

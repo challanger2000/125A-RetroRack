@@ -1,0 +1,52 @@
+[  3%] Building VST3 manifest helper for MdaRetroRack
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /workspace/scratch/mda-native/vst3_helpers/MdaRetroRack
+[100%] Built target vst3_helper
+[  3%] Built target MdaRetroRack_vst3_helper
+[ 70%] Built target MdaRetroRack
+[ 74%] Building CXX object CMakeFiles/MdaRetroRack_VST3.dir/MdaVst3Wrapper.cpp.o
+[ 77%] Linking CXX shared module "MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-linux/125A MDA RetroRack.so"
+removing moduleinfo.json
+creating /workspace/scratch/mda-native/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/Resources/moduleinfo.json
+[100%] Built target MdaRetroRack_VST3
+[ 51%] Built target MdaRetroRack
+[ 53%] Building CXX object CMakeFiles/mda_gui_audit.dir/tests/audit_gui_controls.cpp.o
+[ 56%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_extra/juce_gui_extra.cpp.o
+[ 58%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors/juce_audio_processors.cpp.o
+/workspace/retro-mda-audit/MDA-RetroRack/tests/audit_gui_controls.cpp: In constructor ‘Fixture::Fixture(mda_rack::Fx, unsigned int, float)’:
+/workspace/retro-mda-audit/MDA-RetroRack/tests/audit_gui_controls.cpp:38:45: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   38 |         editor.reset(p->createEditorIfNeeded());
+      |                      ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:145,
+                 from /workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/retro-mda-audit/MDA-RetroRack/tests/../src/plugin/Processor.hpp:10,
+                 from /workspace/retro-mda-audit/MDA-RetroRack/tests/audit_gui_controls.cpp:3:
+/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/retro-mda-audit/MDA-RetroRack/tests/audit_gui_controls.cpp: In function ‘void controlMapping()’:
+/workspace/retro-mda-audit/MDA-RetroRack/tests/audit_gui_controls.cpp:210:83: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  210 |         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
+      |                                                            ~~~~~~~~~~~~~~~~~~~~~~~^~
+/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[ 60%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_basics/juce_gui_basics.cpp.o
+[ 63%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_basics/juce_gui_basics_2.cpp.o
+[ 65%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_basics/juce_gui_basics_3.cpp.o
+[ 68%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_basics/juce_gui_basics_4.cpp.o
+[ 70%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_gui_basics/juce_gui_basics_5.cpp.o
+[ 73%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_graphics/juce_graphics.cpp.o
+[ 75%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+[ 78%] Building C object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+[ 80%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_events/juce_events.cpp.o
+[ 82%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_core/juce_core.cpp.o
+[ 85%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_core/juce_core_CompilationTime.cpp.o
+[ 87%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_data_structures/juce_data_structures.cpp.o
+[ 90%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.cpp.o
+[ 92%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless_ara.cpp.o
+[ 95%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless_lv2_libs.cpp.o
+[ 97%] Building CXX object CMakeFiles/mda_gui_audit.dir/workspace/scratch/mda-deps/JUCE/modules/juce_audio_basics/juce_audio_basics.cpp.o
+[100%] Linking CXX executable mda_gui_audit
+[100%] Built target mda_gui_audit

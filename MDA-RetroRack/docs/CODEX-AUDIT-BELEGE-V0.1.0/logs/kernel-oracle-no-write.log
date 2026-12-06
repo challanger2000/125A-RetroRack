@@ -1,0 +1,1121 @@
+FAULT 44100 Overdrive mode 0 at block 0
+FAULT 44100 Overdrive mode 1 at block 0
+FAULT 44100 Overdrive mode 2 at block 0
+FAULT 44100 Overdrive mode 3 at block 0
+FAULT 44100 Overdrive mode 4 at block 0
+FAULT 44100 Overdrive mode 5 at block 0
+FAULT 44100 Overdrive mode 6 at block 0
+DONE 44100 Overdrive 0/7 ok, 7 fault, peak 0
+FAULT 44100 RingMod mode 0 at block 0
+FAULT 44100 RingMod mode 1 at block 0
+FAULT 44100 RingMod mode 2 at block 0
+FAULT 44100 RingMod mode 3 at block 0
+FAULT 44100 RingMod mode 4 at block 0
+FAULT 44100 RingMod mode 5 at block 0
+FAULT 44100 RingMod mode 6 at block 0
+DONE 44100 RingMod 0/7 ok, 7 fault, peak 0
+FAULT 44100 Envelope mode 0 at block 0
+FAULT 44100 Envelope mode 1 at block 0
+FAULT 44100 Envelope mode 2 at block 0
+FAULT 44100 Envelope mode 3 at block 0
+FAULT 44100 Envelope mode 4 at block 0
+FAULT 44100 Envelope mode 5 at block 0
+FAULT 44100 Envelope mode 6 at block 0
+DONE 44100 Envelope 0/7 ok, 7 fault, peak 0
+FAULT 44100 Transient mode 0 at block 0
+FAULT 44100 Transient mode 1 at block 0
+FAULT 44100 Transient mode 2 at block 0
+FAULT 44100 Transient mode 3 at block 0
+FAULT 44100 Transient mode 4 at block 0
+FAULT 44100 Transient mode 5 at block 0
+FAULT 44100 Transient mode 6 at block 0
+DONE 44100 Transient 0/7 ok, 7 fault, peak 0
+FAULT 44100 Image mode 0 at block 0
+FAULT 44100 Image mode 1 at block 0
+FAULT 44100 Image mode 2 at block 0
+FAULT 44100 Image mode 3 at block 0
+FAULT 44100 Image mode 4 at block 0
+FAULT 44100 Image mode 5 at block 0
+FAULT 44100 Image mode 6 at block 0
+DONE 44100 Image 0/7 ok, 7 fault, peak 0
+FAULT 44100 Limiter mode 0 at block 0
+FAULT 44100 Limiter mode 1 at block 0
+FAULT 44100 Limiter mode 2 at block 0
+FAULT 44100 Limiter mode 3 at block 0
+FAULT 44100 Limiter mode 4 at block 0
+FAULT 44100 Limiter mode 5 at block 0
+FAULT 44100 Limiter mode 6 at block 0
+DONE 44100 Limiter 0/7 ok, 7 fault, peak 0
+FAULT 44100 DeEsser mode 0 at block 0
+FAULT 44100 DeEsser mode 1 at block 0
+FAULT 44100 DeEsser mode 2 at block 0
+FAULT 44100 DeEsser mode 3 at block 0
+FAULT 44100 DeEsser mode 4 at block 0
+FAULT 44100 DeEsser mode 5 at block 0
+FAULT 44100 DeEsser mode 6 at block 0
+DONE 44100 DeEsser 0/7 ok, 7 fault, peak 0
+FAULT 44100 Round Pan mode 0 at block 0
+FAULT 44100 Round Pan mode 1 at block 0
+FAULT 44100 Round Pan mode 2 at block 0
+FAULT 44100 Round Pan mode 3 at block 0
+FAULT 44100 Round Pan mode 4 at block 0
+FAULT 44100 Round Pan mode 5 at block 0
+FAULT 44100 Round Pan mode 6 at block 0
+DONE 44100 Round Pan 0/7 ok, 7 fault, peak 0
+FAULT 44100 Bandisto mode 0 at block 0
+FAULT 44100 Bandisto mode 1 at block 0
+FAULT 44100 Bandisto mode 2 at block 0
+FAULT 44100 Bandisto mode 3 at block 0
+FAULT 44100 Bandisto mode 4 at block 0
+FAULT 44100 Bandisto mode 5 at block 0
+FAULT 44100 Bandisto mode 6 at block 0
+DONE 44100 Bandisto 0/7 ok, 7 fault, peak 0
+FAULT 44100 Loudness mode 0 at block 0
+FAULT 44100 Loudness mode 1 at block 0
+FAULT 44100 Loudness mode 2 at block 0
+FAULT 44100 Loudness mode 3 at block 0
+FAULT 44100 Loudness mode 4 at block 0
+FAULT 44100 Loudness mode 5 at block 0
+FAULT 44100 Loudness mode 6 at block 0
+DONE 44100 Loudness 0/7 ok, 7 fault, peak 0
+FAULT 44100 SubSynth mode 0 at block 0
+FAULT 44100 SubSynth mode 1 at block 0
+FAULT 44100 SubSynth mode 2 at block 0
+FAULT 44100 SubSynth mode 3 at block 0
+FAULT 44100 SubSynth mode 4 at block 0
+FAULT 44100 SubSynth mode 5 at block 0
+FAULT 44100 SubSynth mode 6 at block 0
+DONE 44100 SubSynth 0/7 ok, 7 fault, peak 0
+FAULT 44100 Stereo mode 0 at block 0
+FAULT 44100 Stereo mode 1 at block 0
+FAULT 44100 Stereo mode 2 at block 0
+FAULT 44100 Stereo mode 3 at block 0
+FAULT 44100 Stereo mode 4 at block 0
+FAULT 44100 Stereo mode 5 at block 0
+FAULT 44100 Stereo mode 6 at block 0
+DONE 44100 Stereo 0/7 ok, 7 fault, peak 0
+FAULT 44100 Splitter mode 0 at block 0
+FAULT 44100 Splitter mode 1 at block 0
+FAULT 44100 Splitter mode 2 at block 0
+FAULT 44100 Splitter mode 3 at block 0
+FAULT 44100 Splitter mode 4 at block 0
+FAULT 44100 Splitter mode 5 at block 0
+FAULT 44100 Splitter mode 6 at block 0
+DONE 44100 Splitter 0/7 ok, 7 fault, peak 0
+FAULT 44100 Delay mode 0 at block 0
+FAULT 44100 Delay mode 1 at block 0
+FAULT 44100 Delay mode 2 at block 0
+FAULT 44100 Delay mode 3 at block 0
+FAULT 44100 Delay mode 4 at block 0
+FAULT 44100 Delay mode 5 at block 0
+FAULT 44100 Delay mode 6 at block 0
+DONE 44100 Delay 0/7 ok, 7 fault, peak 0
+FAULT 44100 Thru-Zero mode 0 at block 0
+FAULT 44100 Thru-Zero mode 1 at block 0
+FAULT 44100 Thru-Zero mode 2 at block 0
+FAULT 44100 Thru-Zero mode 3 at block 0
+FAULT 44100 Thru-Zero mode 4 at block 0
+FAULT 44100 Thru-Zero mode 5 at block 0
+FAULT 44100 Thru-Zero mode 6 at block 0
+DONE 44100 Thru-Zero 0/7 ok, 7 fault, peak 0
+FAULT 44100 DubDelay mode 0 at block 0
+FAULT 44100 DubDelay mode 1 at block 0
+FAULT 44100 DubDelay mode 2 at block 0
+FAULT 44100 DubDelay mode 3 at block 0
+FAULT 44100 DubDelay mode 4 at block 0
+FAULT 44100 DubDelay mode 5 at block 0
+FAULT 44100 DubDelay mode 6 at block 0
+DONE 44100 DubDelay 0/7 ok, 7 fault, peak 0
+FAULT 44100 MultiBand mode 0 at block 0
+FAULT 44100 MultiBand mode 1 at block 0
+FAULT 44100 MultiBand mode 2 at block 0
+FAULT 44100 MultiBand mode 3 at block 0
+FAULT 44100 MultiBand mode 4 at block 0
+FAULT 44100 MultiBand mode 5 at block 0
+FAULT 44100 MultiBand mode 6 at block 0
+DONE 44100 MultiBand 0/7 ok, 7 fault, peak 0
+FAULT 44100 Ambience mode 0 at block 0
+FAULT 44100 Ambience mode 1 at block 0
+FAULT 44100 Ambience mode 2 at block 0
+FAULT 44100 Ambience mode 3 at block 0
+FAULT 44100 Ambience mode 4 at block 0
+FAULT 44100 Ambience mode 5 at block 0
+FAULT 44100 Ambience mode 6 at block 0
+DONE 44100 Ambience 0/7 ok, 7 fault, peak 0
+FAULT 44100 RePsycho! mode 0 at block 0
+FAULT 44100 RePsycho! mode 1 at block 0
+FAULT 44100 RePsycho! mode 2 at block 0
+FAULT 44100 RePsycho! mode 3 at block 0
+FAULT 44100 RePsycho! mode 4 at block 0
+FAULT 44100 RePsycho! mode 5 at block 0
+FAULT 44100 RePsycho! mode 6 at block 0
+DONE 44100 RePsycho! 0/7 ok, 7 fault, peak 0
+FAULT 44100 Detune mode 0 at block 0
+FAULT 44100 Detune mode 1 at block 0
+FAULT 44100 Detune mode 2 at block 0
+FAULT 44100 Detune mode 3 at block 0
+FAULT 44100 Detune mode 4 at block 0
+FAULT 44100 Detune mode 5 at block 0
+FAULT 44100 Detune mode 6 at block 0
+DONE 44100 Detune 0/7 ok, 7 fault, peak 0
+FAULT 44100 Tracker mode 0 at block 0
+FAULT 44100 Tracker mode 1 at block 0
+FAULT 44100 Tracker mode 2 at block 0
+FAULT 44100 Tracker mode 3 at block 0
+FAULT 44100 Tracker mode 4 at block 0
+FAULT 44100 Tracker mode 5 at block 0
+FAULT 44100 Tracker mode 6 at block 0
+DONE 44100 Tracker 0/7 ok, 7 fault, peak 0
+FAULT 44100 Vocoder mode 0 at block 0
+FAULT 44100 Vocoder mode 1 at block 0
+FAULT 44100 Vocoder mode 2 at block 0
+FAULT 44100 Vocoder mode 3 at block 0
+FAULT 44100 Vocoder mode 4 at block 0
+FAULT 44100 Vocoder mode 5 at block 0
+FAULT 44100 Vocoder mode 6 at block 0
+DONE 44100 Vocoder 0/7 ok, 7 fault, peak 0
+FAULT 44100 Combo mode 0 at block 0
+FAULT 44100 Combo mode 1 at block 0
+FAULT 44100 Combo mode 2 at block 0
+FAULT 44100 Combo mode 3 at block 0
+FAULT 44100 Combo mode 4 at block 0
+FAULT 44100 Combo mode 5 at block 0
+FAULT 44100 Combo mode 6 at block 0
+DONE 44100 Combo 0/7 ok, 7 fault, peak 0
+FAULT 44100 Leslie mode 0 at block 0
+FAULT 44100 Leslie mode 1 at block 0
+FAULT 44100 Leslie mode 2 at block 0
+FAULT 44100 Leslie mode 3 at block 0
+FAULT 44100 Leslie mode 4 at block 0
+FAULT 44100 Leslie mode 5 at block 0
+FAULT 44100 Leslie mode 6 at block 0
+DONE 44100 Leslie 0/7 ok, 7 fault, peak 0
+FAULT 44100 Shepard mode 0 at block 0
+FAULT 44100 Shepard mode 1 at block 0
+FAULT 44100 Shepard mode 2 at block 0
+FAULT 44100 Shepard mode 3 at block 0
+FAULT 44100 Shepard mode 4 at block 0
+FAULT 44100 Shepard mode 5 at block 0
+FAULT 44100 Shepard mode 6 at block 0
+DONE 44100 Shepard 0/7 ok, 7 fault, peak 0
+FAULT 44100 Dither mode 0 at block 0
+FAULT 44100 Dither mode 1 at block 0
+FAULT 44100 Dither mode 2 at block 0
+FAULT 44100 Dither mode 3 at block 0
+FAULT 44100 Dither mode 4 at block 0
+FAULT 44100 Dither mode 5 at block 0
+FAULT 44100 Dither mode 6 at block 0
+DONE 44100 Dither 0/7 ok, 7 fault, peak 0
+FAULT 44100 VocInput mode 0 at block 0
+FAULT 44100 VocInput mode 1 at block 0
+FAULT 44100 VocInput mode 2 at block 0
+FAULT 44100 VocInput mode 3 at block 0
+FAULT 44100 VocInput mode 4 at block 0
+FAULT 44100 VocInput mode 5 at block 0
+FAULT 44100 VocInput mode 6 at block 0
+DONE 44100 VocInput 0/7 ok, 7 fault, peak 0
+FAULT 44100 TalkBox mode 0 at block 0
+FAULT 44100 TalkBox mode 1 at block 0
+FAULT 44100 TalkBox mode 2 at block 0
+FAULT 44100 TalkBox mode 3 at block 0
+FAULT 44100 TalkBox mode 4 at block 0
+FAULT 44100 TalkBox mode 5 at block 0
+FAULT 44100 TalkBox mode 6 at block 0
+DONE 44100 TalkBox 0/7 ok, 7 fault, peak 0
+FAULT 44100 TestTone mode 0 at block 0
+FAULT 44100 TestTone mode 1 at block 0
+FAULT 44100 TestTone mode 2 at block 0
+FAULT 44100 TestTone mode 3 at block 0
+FAULT 44100 TestTone mode 4 at block 0
+FAULT 44100 TestTone mode 5 at block 0
+FAULT 44100 TestTone mode 6 at block 0
+DONE 44100 TestTone 0/7 ok, 7 fault, peak 0
+FAULT 44100 Degrade mode 0 at block 0
+FAULT 44100 Degrade mode 1 at block 0
+FAULT 44100 Degrade mode 2 at block 0
+FAULT 44100 Degrade mode 3 at block 0
+FAULT 44100 Degrade mode 4 at block 0
+FAULT 44100 Degrade mode 5 at block 0
+FAULT 44100 Degrade mode 6 at block 0
+DONE 44100 Degrade 0/7 ok, 7 fault, peak 0
+FAULT 44100 BeatBox mode 0 at block 0
+FAULT 44100 BeatBox mode 1 at block 0
+FAULT 44100 BeatBox mode 2 at block 0
+FAULT 44100 BeatBox mode 3 at block 0
+FAULT 44100 BeatBox mode 4 at block 0
+FAULT 44100 BeatBox mode 5 at block 0
+FAULT 44100 BeatBox mode 6 at block 0
+DONE 44100 BeatBox 0/7 ok, 7 fault, peak 0
+FAULT 44100 SpecMeter mode 0 at block 0
+FAULT 44100 SpecMeter mode 1 at block 0
+FAULT 44100 SpecMeter mode 2 at block 0
+FAULT 44100 SpecMeter mode 3 at block 0
+FAULT 44100 SpecMeter mode 4 at block 0
+FAULT 44100 SpecMeter mode 5 at block 0
+FAULT 44100 SpecMeter mode 6 at block 0
+DONE 44100 SpecMeter 0/7 ok, 7 fault, peak 0
+FAULT 44100 Looplex mode 0 at block 0
+FAULT 44100 Looplex mode 1 at block 0
+FAULT 44100 Looplex mode 2 at block 0
+FAULT 44100 Looplex mode 3 at block 0
+FAULT 44100 Looplex mode 4 at block 0
+FAULT 44100 Looplex mode 5 at block 0
+FAULT 44100 Looplex mode 6 at block 0
+DONE 44100 Looplex 0/7 ok, 7 fault, peak 0
+FAULT 44100 Dynamics mode 0 at block 0
+FAULT 44100 Dynamics mode 1 at block 0
+FAULT 44100 Dynamics mode 2 at block 0
+FAULT 44100 Dynamics mode 3 at block 0
+FAULT 44100 Dynamics mode 4 at block 0
+FAULT 44100 Dynamics mode 5 at block 0
+FAULT 44100 Dynamics mode 6 at block 0
+DONE 44100 Dynamics 0/7 ok, 7 fault, peak 0
+FAULT 44100 RezFilter mode 0 at block 0
+FAULT 44100 RezFilter mode 1 at block 0
+FAULT 44100 RezFilter mode 2 at block 0
+FAULT 44100 RezFilter mode 3 at block 0
+FAULT 44100 RezFilter mode 4 at block 0
+FAULT 44100 RezFilter mode 5 at block 0
+FAULT 44100 RezFilter mode 6 at block 0
+DONE 44100 RezFilter 0/7 ok, 7 fault, peak 0
+FAULT 48000 Overdrive mode 0 at block 0
+FAULT 48000 Overdrive mode 1 at block 0
+FAULT 48000 Overdrive mode 2 at block 0
+FAULT 48000 Overdrive mode 3 at block 0
+FAULT 48000 Overdrive mode 4 at block 0
+FAULT 48000 Overdrive mode 5 at block 0
+FAULT 48000 Overdrive mode 6 at block 0
+DONE 48000 Overdrive 0/7 ok, 7 fault, peak 0
+FAULT 48000 RingMod mode 0 at block 0
+FAULT 48000 RingMod mode 1 at block 0
+FAULT 48000 RingMod mode 2 at block 0
+FAULT 48000 RingMod mode 3 at block 0
+FAULT 48000 RingMod mode 4 at block 0
+FAULT 48000 RingMod mode 5 at block 0
+FAULT 48000 RingMod mode 6 at block 0
+DONE 48000 RingMod 0/7 ok, 7 fault, peak 0
+FAULT 48000 Envelope mode 0 at block 0
+FAULT 48000 Envelope mode 1 at block 0
+FAULT 48000 Envelope mode 2 at block 0
+FAULT 48000 Envelope mode 3 at block 0
+FAULT 48000 Envelope mode 4 at block 0
+FAULT 48000 Envelope mode 5 at block 0
+FAULT 48000 Envelope mode 6 at block 0
+DONE 48000 Envelope 0/7 ok, 7 fault, peak 0
+FAULT 48000 Transient mode 0 at block 0
+FAULT 48000 Transient mode 1 at block 0
+FAULT 48000 Transient mode 2 at block 0
+FAULT 48000 Transient mode 3 at block 0
+FAULT 48000 Transient mode 4 at block 0
+FAULT 48000 Transient mode 5 at block 0
+FAULT 48000 Transient mode 6 at block 0
+DONE 48000 Transient 0/7 ok, 7 fault, peak 0
+FAULT 48000 Image mode 0 at block 0
+FAULT 48000 Image mode 1 at block 0
+FAULT 48000 Image mode 2 at block 0
+FAULT 48000 Image mode 3 at block 0
+FAULT 48000 Image mode 4 at block 0
+FAULT 48000 Image mode 5 at block 0
+FAULT 48000 Image mode 6 at block 0
+DONE 48000 Image 0/7 ok, 7 fault, peak 0
+FAULT 48000 Limiter mode 0 at block 0
+FAULT 48000 Limiter mode 1 at block 0
+FAULT 48000 Limiter mode 2 at block 0
+FAULT 48000 Limiter mode 3 at block 0
+FAULT 48000 Limiter mode 4 at block 0
+FAULT 48000 Limiter mode 5 at block 0
+FAULT 48000 Limiter mode 6 at block 0
+DONE 48000 Limiter 0/7 ok, 7 fault, peak 0
+FAULT 48000 DeEsser mode 0 at block 0
+FAULT 48000 DeEsser mode 1 at block 0
+FAULT 48000 DeEsser mode 2 at block 0
+FAULT 48000 DeEsser mode 3 at block 0
+FAULT 48000 DeEsser mode 4 at block 0
+FAULT 48000 DeEsser mode 5 at block 0
+FAULT 48000 DeEsser mode 6 at block 0
+DONE 48000 DeEsser 0/7 ok, 7 fault, peak 0
+FAULT 48000 Round Pan mode 0 at block 0
+FAULT 48000 Round Pan mode 1 at block 0
+FAULT 48000 Round Pan mode 2 at block 0
+FAULT 48000 Round Pan mode 3 at block 0
+FAULT 48000 Round Pan mode 4 at block 0
+FAULT 48000 Round Pan mode 5 at block 0
+FAULT 48000 Round Pan mode 6 at block 0
+DONE 48000 Round Pan 0/7 ok, 7 fault, peak 0
+FAULT 48000 Bandisto mode 0 at block 0
+FAULT 48000 Bandisto mode 1 at block 0
+FAULT 48000 Bandisto mode 2 at block 0
+FAULT 48000 Bandisto mode 3 at block 0
+FAULT 48000 Bandisto mode 4 at block 0
+FAULT 48000 Bandisto mode 5 at block 0
+FAULT 48000 Bandisto mode 6 at block 0
+DONE 48000 Bandisto 0/7 ok, 7 fault, peak 0
+FAULT 48000 Loudness mode 0 at block 0
+FAULT 48000 Loudness mode 1 at block 0
+FAULT 48000 Loudness mode 2 at block 0
+FAULT 48000 Loudness mode 3 at block 0
+FAULT 48000 Loudness mode 4 at block 0
+FAULT 48000 Loudness mode 5 at block 0
+FAULT 48000 Loudness mode 6 at block 0
+DONE 48000 Loudness 0/7 ok, 7 fault, peak 0
+FAULT 48000 SubSynth mode 0 at block 0
+FAULT 48000 SubSynth mode 1 at block 0
+FAULT 48000 SubSynth mode 2 at block 0
+FAULT 48000 SubSynth mode 3 at block 0
+FAULT 48000 SubSynth mode 4 at block 0
+FAULT 48000 SubSynth mode 5 at block 0
+FAULT 48000 SubSynth mode 6 at block 0
+DONE 48000 SubSynth 0/7 ok, 7 fault, peak 0
+FAULT 48000 Stereo mode 0 at block 0
+FAULT 48000 Stereo mode 1 at block 0
+FAULT 48000 Stereo mode 2 at block 0
+FAULT 48000 Stereo mode 3 at block 0
+FAULT 48000 Stereo mode 4 at block 0
+FAULT 48000 Stereo mode 5 at block 0
+FAULT 48000 Stereo mode 6 at block 0
+DONE 48000 Stereo 0/7 ok, 7 fault, peak 0
+FAULT 48000 Splitter mode 0 at block 0
+FAULT 48000 Splitter mode 1 at block 0
+FAULT 48000 Splitter mode 2 at block 0
+FAULT 48000 Splitter mode 3 at block 0
+FAULT 48000 Splitter mode 4 at block 0
+FAULT 48000 Splitter mode 5 at block 0
+FAULT 48000 Splitter mode 6 at block 0
+DONE 48000 Splitter 0/7 ok, 7 fault, peak 0
+FAULT 48000 Delay mode 0 at block 0
+FAULT 48000 Delay mode 1 at block 0
+FAULT 48000 Delay mode 2 at block 0
+FAULT 48000 Delay mode 3 at block 0
+FAULT 48000 Delay mode 4 at block 0
+FAULT 48000 Delay mode 5 at block 0
+FAULT 48000 Delay mode 6 at block 0
+DONE 48000 Delay 0/7 ok, 7 fault, peak 0
+FAULT 48000 Thru-Zero mode 0 at block 0
+FAULT 48000 Thru-Zero mode 1 at block 0
+FAULT 48000 Thru-Zero mode 2 at block 0
+FAULT 48000 Thru-Zero mode 3 at block 0
+FAULT 48000 Thru-Zero mode 4 at block 0
+FAULT 48000 Thru-Zero mode 5 at block 0
+FAULT 48000 Thru-Zero mode 6 at block 0
+DONE 48000 Thru-Zero 0/7 ok, 7 fault, peak 0
+FAULT 48000 DubDelay mode 0 at block 0
+FAULT 48000 DubDelay mode 1 at block 0
+FAULT 48000 DubDelay mode 2 at block 0
+FAULT 48000 DubDelay mode 3 at block 0
+FAULT 48000 DubDelay mode 4 at block 0
+FAULT 48000 DubDelay mode 5 at block 0
+FAULT 48000 DubDelay mode 6 at block 0
+DONE 48000 DubDelay 0/7 ok, 7 fault, peak 0
+FAULT 48000 MultiBand mode 0 at block 0
+FAULT 48000 MultiBand mode 1 at block 0
+FAULT 48000 MultiBand mode 2 at block 0
+FAULT 48000 MultiBand mode 3 at block 0
+FAULT 48000 MultiBand mode 4 at block 0
+FAULT 48000 MultiBand mode 5 at block 0
+FAULT 48000 MultiBand mode 6 at block 0
+DONE 48000 MultiBand 0/7 ok, 7 fault, peak 0
+FAULT 48000 Ambience mode 0 at block 0
+FAULT 48000 Ambience mode 1 at block 0
+FAULT 48000 Ambience mode 2 at block 0
+FAULT 48000 Ambience mode 3 at block 0
+FAULT 48000 Ambience mode 4 at block 0
+FAULT 48000 Ambience mode 5 at block 0
+FAULT 48000 Ambience mode 6 at block 0
+DONE 48000 Ambience 0/7 ok, 7 fault, peak 0
+FAULT 48000 RePsycho! mode 0 at block 0
+FAULT 48000 RePsycho! mode 1 at block 0
+FAULT 48000 RePsycho! mode 2 at block 0
+FAULT 48000 RePsycho! mode 3 at block 0
+FAULT 48000 RePsycho! mode 4 at block 0
+FAULT 48000 RePsycho! mode 5 at block 0
+FAULT 48000 RePsycho! mode 6 at block 0
+DONE 48000 RePsycho! 0/7 ok, 7 fault, peak 0
+FAULT 48000 Detune mode 0 at block 0
+FAULT 48000 Detune mode 1 at block 0
+FAULT 48000 Detune mode 2 at block 0
+FAULT 48000 Detune mode 3 at block 0
+FAULT 48000 Detune mode 4 at block 0
+FAULT 48000 Detune mode 5 at block 0
+FAULT 48000 Detune mode 6 at block 0
+DONE 48000 Detune 0/7 ok, 7 fault, peak 0
+FAULT 48000 Tracker mode 0 at block 0
+FAULT 48000 Tracker mode 1 at block 0
+FAULT 48000 Tracker mode 2 at block 0
+FAULT 48000 Tracker mode 3 at block 0
+FAULT 48000 Tracker mode 4 at block 0
+FAULT 48000 Tracker mode 5 at block 0
+FAULT 48000 Tracker mode 6 at block 0
+DONE 48000 Tracker 0/7 ok, 7 fault, peak 0
+FAULT 48000 Vocoder mode 0 at block 0
+FAULT 48000 Vocoder mode 1 at block 0
+FAULT 48000 Vocoder mode 2 at block 0
+FAULT 48000 Vocoder mode 3 at block 0
+FAULT 48000 Vocoder mode 4 at block 0
+FAULT 48000 Vocoder mode 5 at block 0
+FAULT 48000 Vocoder mode 6 at block 0
+DONE 48000 Vocoder 0/7 ok, 7 fault, peak 0
+FAULT 48000 Combo mode 0 at block 0
+FAULT 48000 Combo mode 1 at block 0
+FAULT 48000 Combo mode 2 at block 0
+FAULT 48000 Combo mode 3 at block 0
+FAULT 48000 Combo mode 4 at block 0
+FAULT 48000 Combo mode 5 at block 0
+FAULT 48000 Combo mode 6 at block 0
+DONE 48000 Combo 0/7 ok, 7 fault, peak 0
+FAULT 48000 Leslie mode 0 at block 0
+FAULT 48000 Leslie mode 1 at block 0
+FAULT 48000 Leslie mode 2 at block 0
+FAULT 48000 Leslie mode 3 at block 0
+FAULT 48000 Leslie mode 4 at block 0
+FAULT 48000 Leslie mode 5 at block 0
+FAULT 48000 Leslie mode 6 at block 0
+DONE 48000 Leslie 0/7 ok, 7 fault, peak 0
+FAULT 48000 Shepard mode 0 at block 0
+FAULT 48000 Shepard mode 1 at block 0
+FAULT 48000 Shepard mode 2 at block 0
+FAULT 48000 Shepard mode 3 at block 0
+FAULT 48000 Shepard mode 4 at block 0
+FAULT 48000 Shepard mode 5 at block 0
+FAULT 48000 Shepard mode 6 at block 0
+DONE 48000 Shepard 0/7 ok, 7 fault, peak 0
+FAULT 48000 Dither mode 0 at block 0
+FAULT 48000 Dither mode 1 at block 0
+FAULT 48000 Dither mode 2 at block 0
+FAULT 48000 Dither mode 3 at block 0
+FAULT 48000 Dither mode 4 at block 0
+FAULT 48000 Dither mode 5 at block 0
+FAULT 48000 Dither mode 6 at block 0
+DONE 48000 Dither 0/7 ok, 7 fault, peak 0
+FAULT 48000 VocInput mode 0 at block 0
+FAULT 48000 VocInput mode 1 at block 0
+FAULT 48000 VocInput mode 2 at block 0
+FAULT 48000 VocInput mode 3 at block 0
+FAULT 48000 VocInput mode 4 at block 0
+FAULT 48000 VocInput mode 5 at block 0
+FAULT 48000 VocInput mode 6 at block 0
+DONE 48000 VocInput 0/7 ok, 7 fault, peak 0
+FAULT 48000 TalkBox mode 0 at block 0
+FAULT 48000 TalkBox mode 1 at block 0
+FAULT 48000 TalkBox mode 2 at block 0
+FAULT 48000 TalkBox mode 3 at block 0
+FAULT 48000 TalkBox mode 4 at block 0
+FAULT 48000 TalkBox mode 5 at block 0
+FAULT 48000 TalkBox mode 6 at block 0
+DONE 48000 TalkBox 0/7 ok, 7 fault, peak 0
+FAULT 48000 TestTone mode 0 at block 0
+FAULT 48000 TestTone mode 1 at block 0
+FAULT 48000 TestTone mode 2 at block 0
+FAULT 48000 TestTone mode 3 at block 0
+FAULT 48000 TestTone mode 4 at block 0
+FAULT 48000 TestTone mode 5 at block 0
+FAULT 48000 TestTone mode 6 at block 0
+DONE 48000 TestTone 0/7 ok, 7 fault, peak 0
+FAULT 48000 Degrade mode 0 at block 0
+FAULT 48000 Degrade mode 1 at block 0
+FAULT 48000 Degrade mode 2 at block 0
+FAULT 48000 Degrade mode 3 at block 0
+FAULT 48000 Degrade mode 4 at block 0
+FAULT 48000 Degrade mode 5 at block 0
+FAULT 48000 Degrade mode 6 at block 0
+DONE 48000 Degrade 0/7 ok, 7 fault, peak 0
+FAULT 48000 BeatBox mode 0 at block 0
+FAULT 48000 BeatBox mode 1 at block 0
+FAULT 48000 BeatBox mode 2 at block 0
+FAULT 48000 BeatBox mode 3 at block 0
+FAULT 48000 BeatBox mode 4 at block 0
+FAULT 48000 BeatBox mode 5 at block 0
+FAULT 48000 BeatBox mode 6 at block 0
+DONE 48000 BeatBox 0/7 ok, 7 fault, peak 0
+FAULT 48000 SpecMeter mode 0 at block 0
+FAULT 48000 SpecMeter mode 1 at block 0
+FAULT 48000 SpecMeter mode 2 at block 0
+FAULT 48000 SpecMeter mode 3 at block 0
+FAULT 48000 SpecMeter mode 4 at block 0
+FAULT 48000 SpecMeter mode 5 at block 0
+FAULT 48000 SpecMeter mode 6 at block 0
+DONE 48000 SpecMeter 0/7 ok, 7 fault, peak 0
+FAULT 48000 Looplex mode 0 at block 0
+FAULT 48000 Looplex mode 1 at block 0
+FAULT 48000 Looplex mode 2 at block 0
+FAULT 48000 Looplex mode 3 at block 0
+FAULT 48000 Looplex mode 4 at block 0
+FAULT 48000 Looplex mode 5 at block 0
+FAULT 48000 Looplex mode 6 at block 0
+DONE 48000 Looplex 0/7 ok, 7 fault, peak 0
+FAULT 48000 Dynamics mode 0 at block 0
+FAULT 48000 Dynamics mode 1 at block 0
+FAULT 48000 Dynamics mode 2 at block 0
+FAULT 48000 Dynamics mode 3 at block 0
+FAULT 48000 Dynamics mode 4 at block 0
+FAULT 48000 Dynamics mode 5 at block 0
+FAULT 48000 Dynamics mode 6 at block 0
+DONE 48000 Dynamics 0/7 ok, 7 fault, peak 0
+FAULT 48000 RezFilter mode 0 at block 0
+FAULT 48000 RezFilter mode 1 at block 0
+FAULT 48000 RezFilter mode 2 at block 0
+FAULT 48000 RezFilter mode 3 at block 0
+FAULT 48000 RezFilter mode 4 at block 0
+FAULT 48000 RezFilter mode 5 at block 0
+FAULT 48000 RezFilter mode 6 at block 0
+DONE 48000 RezFilter 0/7 ok, 7 fault, peak 0
+FAULT 88200 Overdrive mode 0 at block 0
+FAULT 88200 Overdrive mode 1 at block 0
+FAULT 88200 Overdrive mode 2 at block 0
+FAULT 88200 Overdrive mode 3 at block 0
+FAULT 88200 Overdrive mode 4 at block 0
+FAULT 88200 Overdrive mode 5 at block 0
+FAULT 88200 Overdrive mode 6 at block 0
+DONE 88200 Overdrive 0/7 ok, 7 fault, peak 0
+FAULT 88200 RingMod mode 0 at block 0
+FAULT 88200 RingMod mode 1 at block 0
+FAULT 88200 RingMod mode 2 at block 0
+FAULT 88200 RingMod mode 3 at block 0
+FAULT 88200 RingMod mode 4 at block 0
+FAULT 88200 RingMod mode 5 at block 0
+FAULT 88200 RingMod mode 6 at block 0
+DONE 88200 RingMod 0/7 ok, 7 fault, peak 0
+FAULT 88200 Envelope mode 0 at block 0
+FAULT 88200 Envelope mode 1 at block 0
+FAULT 88200 Envelope mode 2 at block 0
+FAULT 88200 Envelope mode 3 at block 0
+FAULT 88200 Envelope mode 4 at block 0
+FAULT 88200 Envelope mode 5 at block 0
+FAULT 88200 Envelope mode 6 at block 0
+DONE 88200 Envelope 0/7 ok, 7 fault, peak 0
+FAULT 88200 Transient mode 0 at block 0
+FAULT 88200 Transient mode 1 at block 0
+FAULT 88200 Transient mode 2 at block 0
+FAULT 88200 Transient mode 3 at block 0
+FAULT 88200 Transient mode 4 at block 0
+FAULT 88200 Transient mode 5 at block 0
+FAULT 88200 Transient mode 6 at block 0
+DONE 88200 Transient 0/7 ok, 7 fault, peak 0
+FAULT 88200 Image mode 0 at block 0
+FAULT 88200 Image mode 1 at block 0
+FAULT 88200 Image mode 2 at block 0
+FAULT 88200 Image mode 3 at block 0
+FAULT 88200 Image mode 4 at block 0
+FAULT 88200 Image mode 5 at block 0
+FAULT 88200 Image mode 6 at block 0
+DONE 88200 Image 0/7 ok, 7 fault, peak 0
+FAULT 88200 Limiter mode 0 at block 0
+FAULT 88200 Limiter mode 1 at block 0
+FAULT 88200 Limiter mode 2 at block 0
+FAULT 88200 Limiter mode 3 at block 0
+FAULT 88200 Limiter mode 4 at block 0
+FAULT 88200 Limiter mode 5 at block 0
+FAULT 88200 Limiter mode 6 at block 0
+DONE 88200 Limiter 0/7 ok, 7 fault, peak 0
+FAULT 88200 DeEsser mode 0 at block 0
+FAULT 88200 DeEsser mode 1 at block 0
+FAULT 88200 DeEsser mode 2 at block 0
+FAULT 88200 DeEsser mode 3 at block 0
+FAULT 88200 DeEsser mode 4 at block 0
+FAULT 88200 DeEsser mode 5 at block 0
+FAULT 88200 DeEsser mode 6 at block 0
+DONE 88200 DeEsser 0/7 ok, 7 fault, peak 0
+FAULT 88200 Round Pan mode 0 at block 0
+FAULT 88200 Round Pan mode 1 at block 0
+FAULT 88200 Round Pan mode 2 at block 0
+FAULT 88200 Round Pan mode 3 at block 0
+FAULT 88200 Round Pan mode 4 at block 0
+FAULT 88200 Round Pan mode 5 at block 0
+FAULT 88200 Round Pan mode 6 at block 0
+DONE 88200 Round Pan 0/7 ok, 7 fault, peak 0
+FAULT 88200 Bandisto mode 0 at block 0
+FAULT 88200 Bandisto mode 1 at block 0
+FAULT 88200 Bandisto mode 2 at block 0
+FAULT 88200 Bandisto mode 3 at block 0
+FAULT 88200 Bandisto mode 4 at block 0
+FAULT 88200 Bandisto mode 5 at block 0
+FAULT 88200 Bandisto mode 6 at block 0
+DONE 88200 Bandisto 0/7 ok, 7 fault, peak 0
+FAULT 88200 Loudness mode 0 at block 0
+FAULT 88200 Loudness mode 1 at block 0
+FAULT 88200 Loudness mode 2 at block 0
+FAULT 88200 Loudness mode 3 at block 0
+FAULT 88200 Loudness mode 4 at block 0
+FAULT 88200 Loudness mode 5 at block 0
+FAULT 88200 Loudness mode 6 at block 0
+DONE 88200 Loudness 0/7 ok, 7 fault, peak 0
+FAULT 88200 SubSynth mode 0 at block 0
+FAULT 88200 SubSynth mode 1 at block 0
+FAULT 88200 SubSynth mode 2 at block 0
+FAULT 88200 SubSynth mode 3 at block 0
+FAULT 88200 SubSynth mode 4 at block 0
+FAULT 88200 SubSynth mode 5 at block 0
+FAULT 88200 SubSynth mode 6 at block 0
+DONE 88200 SubSynth 0/7 ok, 7 fault, peak 0
+FAULT 88200 Stereo mode 0 at block 0
+FAULT 88200 Stereo mode 1 at block 0
+FAULT 88200 Stereo mode 2 at block 0
+FAULT 88200 Stereo mode 3 at block 0
+FAULT 88200 Stereo mode 4 at block 0
+FAULT 88200 Stereo mode 5 at block 0
+FAULT 88200 Stereo mode 6 at block 0
+DONE 88200 Stereo 0/7 ok, 7 fault, peak 0
+FAULT 88200 Splitter mode 0 at block 0
+FAULT 88200 Splitter mode 1 at block 0
+FAULT 88200 Splitter mode 2 at block 0
+FAULT 88200 Splitter mode 3 at block 0
+FAULT 88200 Splitter mode 4 at block 0
+FAULT 88200 Splitter mode 5 at block 0
+FAULT 88200 Splitter mode 6 at block 0
+DONE 88200 Splitter 0/7 ok, 7 fault, peak 0
+FAULT 88200 Delay mode 0 at block 0
+FAULT 88200 Delay mode 1 at block 0
+FAULT 88200 Delay mode 2 at block 0
+FAULT 88200 Delay mode 3 at block 0
+FAULT 88200 Delay mode 4 at block 0
+FAULT 88200 Delay mode 5 at block 0
+FAULT 88200 Delay mode 6 at block 0
+DONE 88200 Delay 0/7 ok, 7 fault, peak 0
+FAULT 88200 Thru-Zero mode 0 at block 0
+FAULT 88200 Thru-Zero mode 1 at block 0
+FAULT 88200 Thru-Zero mode 2 at block 0
+FAULT 88200 Thru-Zero mode 3 at block 0
+FAULT 88200 Thru-Zero mode 4 at block 0
+FAULT 88200 Thru-Zero mode 5 at block 0
+FAULT 88200 Thru-Zero mode 6 at block 0
+DONE 88200 Thru-Zero 0/7 ok, 7 fault, peak 0
+FAULT 88200 DubDelay mode 0 at block 0
+FAULT 88200 DubDelay mode 1 at block 0
+FAULT 88200 DubDelay mode 2 at block 0
+FAULT 88200 DubDelay mode 3 at block 0
+FAULT 88200 DubDelay mode 4 at block 0
+FAULT 88200 DubDelay mode 5 at block 0
+FAULT 88200 DubDelay mode 6 at block 0
+DONE 88200 DubDelay 0/7 ok, 7 fault, peak 0
+FAULT 88200 MultiBand mode 0 at block 0
+FAULT 88200 MultiBand mode 1 at block 0
+FAULT 88200 MultiBand mode 2 at block 0
+FAULT 88200 MultiBand mode 3 at block 0
+FAULT 88200 MultiBand mode 4 at block 0
+FAULT 88200 MultiBand mode 5 at block 0
+FAULT 88200 MultiBand mode 6 at block 0
+DONE 88200 MultiBand 0/7 ok, 7 fault, peak 0
+FAULT 88200 Ambience mode 0 at block 0
+FAULT 88200 Ambience mode 1 at block 0
+FAULT 88200 Ambience mode 2 at block 0
+FAULT 88200 Ambience mode 3 at block 0
+FAULT 88200 Ambience mode 4 at block 0
+FAULT 88200 Ambience mode 5 at block 0
+FAULT 88200 Ambience mode 6 at block 0
+DONE 88200 Ambience 0/7 ok, 7 fault, peak 0
+FAULT 88200 RePsycho! mode 0 at block 0
+FAULT 88200 RePsycho! mode 1 at block 0
+FAULT 88200 RePsycho! mode 2 at block 0
+FAULT 88200 RePsycho! mode 3 at block 0
+FAULT 88200 RePsycho! mode 4 at block 0
+FAULT 88200 RePsycho! mode 5 at block 0
+FAULT 88200 RePsycho! mode 6 at block 0
+DONE 88200 RePsycho! 0/7 ok, 7 fault, peak 0
+FAULT 88200 Detune mode 0 at block 0
+FAULT 88200 Detune mode 1 at block 0
+FAULT 88200 Detune mode 2 at block 0
+FAULT 88200 Detune mode 3 at block 0
+FAULT 88200 Detune mode 4 at block 0
+FAULT 88200 Detune mode 5 at block 0
+FAULT 88200 Detune mode 6 at block 0
+DONE 88200 Detune 0/7 ok, 7 fault, peak 0
+FAULT 88200 Tracker mode 0 at block 0
+FAULT 88200 Tracker mode 1 at block 0
+FAULT 88200 Tracker mode 2 at block 0
+FAULT 88200 Tracker mode 3 at block 0
+FAULT 88200 Tracker mode 4 at block 0
+FAULT 88200 Tracker mode 5 at block 0
+FAULT 88200 Tracker mode 6 at block 0
+DONE 88200 Tracker 0/7 ok, 7 fault, peak 0
+FAULT 88200 Vocoder mode 0 at block 0
+FAULT 88200 Vocoder mode 1 at block 0
+FAULT 88200 Vocoder mode 2 at block 0
+FAULT 88200 Vocoder mode 3 at block 0
+FAULT 88200 Vocoder mode 4 at block 0
+FAULT 88200 Vocoder mode 5 at block 0
+FAULT 88200 Vocoder mode 6 at block 0
+DONE 88200 Vocoder 0/7 ok, 7 fault, peak 0
+FAULT 88200 Combo mode 0 at block 0
+FAULT 88200 Combo mode 1 at block 0
+FAULT 88200 Combo mode 2 at block 0
+FAULT 88200 Combo mode 3 at block 0
+FAULT 88200 Combo mode 4 at block 0
+FAULT 88200 Combo mode 5 at block 0
+FAULT 88200 Combo mode 6 at block 0
+DONE 88200 Combo 0/7 ok, 7 fault, peak 0
+FAULT 88200 Leslie mode 0 at block 0
+FAULT 88200 Leslie mode 1 at block 0
+FAULT 88200 Leslie mode 2 at block 0
+FAULT 88200 Leslie mode 3 at block 0
+FAULT 88200 Leslie mode 4 at block 0
+FAULT 88200 Leslie mode 5 at block 0
+FAULT 88200 Leslie mode 6 at block 0
+DONE 88200 Leslie 0/7 ok, 7 fault, peak 0
+FAULT 88200 Shepard mode 0 at block 0
+FAULT 88200 Shepard mode 1 at block 0
+FAULT 88200 Shepard mode 2 at block 0
+FAULT 88200 Shepard mode 3 at block 0
+FAULT 88200 Shepard mode 4 at block 0
+FAULT 88200 Shepard mode 5 at block 0
+FAULT 88200 Shepard mode 6 at block 0
+DONE 88200 Shepard 0/7 ok, 7 fault, peak 0
+FAULT 88200 Dither mode 0 at block 0
+FAULT 88200 Dither mode 1 at block 0
+FAULT 88200 Dither mode 2 at block 0
+FAULT 88200 Dither mode 3 at block 0
+FAULT 88200 Dither mode 4 at block 0
+FAULT 88200 Dither mode 5 at block 0
+FAULT 88200 Dither mode 6 at block 0
+DONE 88200 Dither 0/7 ok, 7 fault, peak 0
+FAULT 88200 VocInput mode 0 at block 0
+FAULT 88200 VocInput mode 1 at block 0
+FAULT 88200 VocInput mode 2 at block 0
+FAULT 88200 VocInput mode 3 at block 0
+FAULT 88200 VocInput mode 4 at block 0
+FAULT 88200 VocInput mode 5 at block 0
+FAULT 88200 VocInput mode 6 at block 0
+DONE 88200 VocInput 0/7 ok, 7 fault, peak 0
+FAULT 88200 TalkBox mode 0 at block 0
+FAULT 88200 TalkBox mode 1 at block 0
+FAULT 88200 TalkBox mode 2 at block 0
+FAULT 88200 TalkBox mode 3 at block 0
+FAULT 88200 TalkBox mode 4 at block 0
+FAULT 88200 TalkBox mode 5 at block 0
+FAULT 88200 TalkBox mode 6 at block 0
+DONE 88200 TalkBox 0/7 ok, 7 fault, peak 0
+FAULT 88200 TestTone mode 0 at block 0
+FAULT 88200 TestTone mode 1 at block 0
+FAULT 88200 TestTone mode 2 at block 0
+FAULT 88200 TestTone mode 3 at block 0
+FAULT 88200 TestTone mode 4 at block 0
+FAULT 88200 TestTone mode 5 at block 0
+FAULT 88200 TestTone mode 6 at block 0
+DONE 88200 TestTone 0/7 ok, 7 fault, peak 0
+FAULT 88200 Degrade mode 0 at block 0
+FAULT 88200 Degrade mode 1 at block 0
+FAULT 88200 Degrade mode 2 at block 0
+FAULT 88200 Degrade mode 3 at block 0
+FAULT 88200 Degrade mode 4 at block 0
+FAULT 88200 Degrade mode 5 at block 0
+FAULT 88200 Degrade mode 6 at block 0
+DONE 88200 Degrade 0/7 ok, 7 fault, peak 0
+FAULT 88200 BeatBox mode 0 at block 0
+FAULT 88200 BeatBox mode 1 at block 0
+FAULT 88200 BeatBox mode 2 at block 0
+FAULT 88200 BeatBox mode 3 at block 0
+FAULT 88200 BeatBox mode 4 at block 0
+FAULT 88200 BeatBox mode 5 at block 0
+FAULT 88200 BeatBox mode 6 at block 0
+DONE 88200 BeatBox 0/7 ok, 7 fault, peak 0
+FAULT 88200 SpecMeter mode 0 at block 0
+FAULT 88200 SpecMeter mode 1 at block 0
+FAULT 88200 SpecMeter mode 2 at block 0
+FAULT 88200 SpecMeter mode 3 at block 0
+FAULT 88200 SpecMeter mode 4 at block 0
+FAULT 88200 SpecMeter mode 5 at block 0
+FAULT 88200 SpecMeter mode 6 at block 0
+DONE 88200 SpecMeter 0/7 ok, 7 fault, peak 0
+FAULT 88200 Looplex mode 0 at block 0
+FAULT 88200 Looplex mode 1 at block 0
+FAULT 88200 Looplex mode 2 at block 0
+FAULT 88200 Looplex mode 3 at block 0
+FAULT 88200 Looplex mode 4 at block 0
+FAULT 88200 Looplex mode 5 at block 0
+FAULT 88200 Looplex mode 6 at block 0
+DONE 88200 Looplex 0/7 ok, 7 fault, peak 0
+FAULT 88200 Dynamics mode 0 at block 0
+FAULT 88200 Dynamics mode 1 at block 0
+FAULT 88200 Dynamics mode 2 at block 0
+FAULT 88200 Dynamics mode 3 at block 0
+FAULT 88200 Dynamics mode 4 at block 0
+FAULT 88200 Dynamics mode 5 at block 0
+FAULT 88200 Dynamics mode 6 at block 0
+DONE 88200 Dynamics 0/7 ok, 7 fault, peak 0
+FAULT 88200 RezFilter mode 0 at block 0
+FAULT 88200 RezFilter mode 1 at block 0
+FAULT 88200 RezFilter mode 2 at block 0
+FAULT 88200 RezFilter mode 3 at block 0
+FAULT 88200 RezFilter mode 4 at block 0
+FAULT 88200 RezFilter mode 5 at block 0
+FAULT 88200 RezFilter mode 6 at block 0
+DONE 88200 RezFilter 0/7 ok, 7 fault, peak 0
+FAULT 96000 Overdrive mode 0 at block 0
+FAULT 96000 Overdrive mode 1 at block 0
+FAULT 96000 Overdrive mode 2 at block 0
+FAULT 96000 Overdrive mode 3 at block 0
+FAULT 96000 Overdrive mode 4 at block 0
+FAULT 96000 Overdrive mode 5 at block 0
+FAULT 96000 Overdrive mode 6 at block 0
+DONE 96000 Overdrive 0/7 ok, 7 fault, peak 0
+FAULT 96000 RingMod mode 0 at block 0
+FAULT 96000 RingMod mode 1 at block 0
+FAULT 96000 RingMod mode 2 at block 0
+FAULT 96000 RingMod mode 3 at block 0
+FAULT 96000 RingMod mode 4 at block 0
+FAULT 96000 RingMod mode 5 at block 0
+FAULT 96000 RingMod mode 6 at block 0
+DONE 96000 RingMod 0/7 ok, 7 fault, peak 0
+FAULT 96000 Envelope mode 0 at block 0
+FAULT 96000 Envelope mode 1 at block 0
+FAULT 96000 Envelope mode 2 at block 0
+FAULT 96000 Envelope mode 3 at block 0
+FAULT 96000 Envelope mode 4 at block 0
+FAULT 96000 Envelope mode 5 at block 0
+FAULT 96000 Envelope mode 6 at block 0
+DONE 96000 Envelope 0/7 ok, 7 fault, peak 0
+FAULT 96000 Transient mode 0 at block 0
+FAULT 96000 Transient mode 1 at block 0
+FAULT 96000 Transient mode 2 at block 0
+FAULT 96000 Transient mode 3 at block 0
+FAULT 96000 Transient mode 4 at block 0
+FAULT 96000 Transient mode 5 at block 0
+FAULT 96000 Transient mode 6 at block 0
+DONE 96000 Transient 0/7 ok, 7 fault, peak 0
+FAULT 96000 Image mode 0 at block 0
+FAULT 96000 Image mode 1 at block 0
+FAULT 96000 Image mode 2 at block 0
+FAULT 96000 Image mode 3 at block 0
+FAULT 96000 Image mode 4 at block 0
+FAULT 96000 Image mode 5 at block 0
+FAULT 96000 Image mode 6 at block 0
+DONE 96000 Image 0/7 ok, 7 fault, peak 0
+FAULT 96000 Limiter mode 0 at block 0
+FAULT 96000 Limiter mode 1 at block 0
+FAULT 96000 Limiter mode 2 at block 0
+FAULT 96000 Limiter mode 3 at block 0
+FAULT 96000 Limiter mode 4 at block 0
+FAULT 96000 Limiter mode 5 at block 0
+FAULT 96000 Limiter mode 6 at block 0
+DONE 96000 Limiter 0/7 ok, 7 fault, peak 0
+FAULT 96000 DeEsser mode 0 at block 0
+FAULT 96000 DeEsser mode 1 at block 0
+FAULT 96000 DeEsser mode 2 at block 0
+FAULT 96000 DeEsser mode 3 at block 0
+FAULT 96000 DeEsser mode 4 at block 0
+FAULT 96000 DeEsser mode 5 at block 0
+FAULT 96000 DeEsser mode 6 at block 0
+DONE 96000 DeEsser 0/7 ok, 7 fault, peak 0
+FAULT 96000 Round Pan mode 0 at block 0
+FAULT 96000 Round Pan mode 1 at block 0
+FAULT 96000 Round Pan mode 2 at block 0
+FAULT 96000 Round Pan mode 3 at block 0
+FAULT 96000 Round Pan mode 4 at block 0
+FAULT 96000 Round Pan mode 5 at block 0
+FAULT 96000 Round Pan mode 6 at block 0
+DONE 96000 Round Pan 0/7 ok, 7 fault, peak 0
+FAULT 96000 Bandisto mode 0 at block 0
+FAULT 96000 Bandisto mode 1 at block 0
+FAULT 96000 Bandisto mode 2 at block 0
+FAULT 96000 Bandisto mode 3 at block 0
+FAULT 96000 Bandisto mode 4 at block 0
+FAULT 96000 Bandisto mode 5 at block 0
+FAULT 96000 Bandisto mode 6 at block 0
+DONE 96000 Bandisto 0/7 ok, 7 fault, peak 0
+FAULT 96000 Loudness mode 0 at block 0
+FAULT 96000 Loudness mode 1 at block 0
+FAULT 96000 Loudness mode 2 at block 0
+FAULT 96000 Loudness mode 3 at block 0
+FAULT 96000 Loudness mode 4 at block 0
+FAULT 96000 Loudness mode 5 at block 0
+FAULT 96000 Loudness mode 6 at block 0
+DONE 96000 Loudness 0/7 ok, 7 fault, peak 0
+FAULT 96000 SubSynth mode 0 at block 0
+FAULT 96000 SubSynth mode 1 at block 0
+FAULT 96000 SubSynth mode 2 at block 0
+FAULT 96000 SubSynth mode 3 at block 0
+FAULT 96000 SubSynth mode 4 at block 0
+FAULT 96000 SubSynth mode 5 at block 0
+FAULT 96000 SubSynth mode 6 at block 0
+DONE 96000 SubSynth 0/7 ok, 7 fault, peak 0
+FAULT 96000 Stereo mode 0 at block 0
+FAULT 96000 Stereo mode 1 at block 0
+FAULT 96000 Stereo mode 2 at block 0
+FAULT 96000 Stereo mode 3 at block 0
+FAULT 96000 Stereo mode 4 at block 0
+FAULT 96000 Stereo mode 5 at block 0
+FAULT 96000 Stereo mode 6 at block 0
+DONE 96000 Stereo 0/7 ok, 7 fault, peak 0
+FAULT 96000 Splitter mode 0 at block 0
+FAULT 96000 Splitter mode 1 at block 0
+FAULT 96000 Splitter mode 2 at block 0
+FAULT 96000 Splitter mode 3 at block 0
+FAULT 96000 Splitter mode 4 at block 0
+FAULT 96000 Splitter mode 5 at block 0
+FAULT 96000 Splitter mode 6 at block 0
+DONE 96000 Splitter 0/7 ok, 7 fault, peak 0
+FAULT 96000 Delay mode 0 at block 0
+FAULT 96000 Delay mode 1 at block 0
+FAULT 96000 Delay mode 2 at block 0
+FAULT 96000 Delay mode 3 at block 0
+FAULT 96000 Delay mode 4 at block 0
+FAULT 96000 Delay mode 5 at block 0
+FAULT 96000 Delay mode 6 at block 0
+DONE 96000 Delay 0/7 ok, 7 fault, peak 0
+FAULT 96000 Thru-Zero mode 0 at block 0
+FAULT 96000 Thru-Zero mode 1 at block 0
+FAULT 96000 Thru-Zero mode 2 at block 0
+FAULT 96000 Thru-Zero mode 3 at block 0
+FAULT 96000 Thru-Zero mode 4 at block 0
+FAULT 96000 Thru-Zero mode 5 at block 0
+FAULT 96000 Thru-Zero mode 6 at block 0
+DONE 96000 Thru-Zero 0/7 ok, 7 fault, peak 0
+FAULT 96000 DubDelay mode 0 at block 0
+FAULT 96000 DubDelay mode 1 at block 0
+FAULT 96000 DubDelay mode 2 at block 0
+FAULT 96000 DubDelay mode 3 at block 0
+FAULT 96000 DubDelay mode 4 at block 0
+FAULT 96000 DubDelay mode 5 at block 0
+FAULT 96000 DubDelay mode 6 at block 0
+DONE 96000 DubDelay 0/7 ok, 7 fault, peak 0
+FAULT 96000 MultiBand mode 0 at block 0
+FAULT 96000 MultiBand mode 1 at block 0
+FAULT 96000 MultiBand mode 2 at block 0
+FAULT 96000 MultiBand mode 3 at block 0
+FAULT 96000 MultiBand mode 4 at block 0
+FAULT 96000 MultiBand mode 5 at block 0
+FAULT 96000 MultiBand mode 6 at block 0
+DONE 96000 MultiBand 0/7 ok, 7 fault, peak 0
+FAULT 96000 Ambience mode 0 at block 0
+FAULT 96000 Ambience mode 1 at block 0
+FAULT 96000 Ambience mode 2 at block 0
+FAULT 96000 Ambience mode 3 at block 0
+FAULT 96000 Ambience mode 4 at block 0
+FAULT 96000 Ambience mode 5 at block 0
+FAULT 96000 Ambience mode 6 at block 0
+DONE 96000 Ambience 0/7 ok, 7 fault, peak 0
+FAULT 96000 RePsycho! mode 0 at block 0
+FAULT 96000 RePsycho! mode 1 at block 0
+FAULT 96000 RePsycho! mode 2 at block 0
+FAULT 96000 RePsycho! mode 3 at block 0
+FAULT 96000 RePsycho! mode 4 at block 0
+FAULT 96000 RePsycho! mode 5 at block 0
+FAULT 96000 RePsycho! mode 6 at block 0
+DONE 96000 RePsycho! 0/7 ok, 7 fault, peak 0
+FAULT 96000 Detune mode 0 at block 0
+FAULT 96000 Detune mode 1 at block 0
+FAULT 96000 Detune mode 2 at block 0
+FAULT 96000 Detune mode 3 at block 0
+FAULT 96000 Detune mode 4 at block 0
+FAULT 96000 Detune mode 5 at block 0
+FAULT 96000 Detune mode 6 at block 0
+DONE 96000 Detune 0/7 ok, 7 fault, peak 0
+FAULT 96000 Tracker mode 0 at block 0
+FAULT 96000 Tracker mode 1 at block 0
+FAULT 96000 Tracker mode 2 at block 0
+FAULT 96000 Tracker mode 3 at block 0
+FAULT 96000 Tracker mode 4 at block 0
+FAULT 96000 Tracker mode 5 at block 0
+FAULT 96000 Tracker mode 6 at block 0
+DONE 96000 Tracker 0/7 ok, 7 fault, peak 0
+FAULT 96000 Vocoder mode 0 at block 0
+FAULT 96000 Vocoder mode 1 at block 0
+FAULT 96000 Vocoder mode 2 at block 0
+FAULT 96000 Vocoder mode 3 at block 0
+FAULT 96000 Vocoder mode 4 at block 0
+FAULT 96000 Vocoder mode 5 at block 0
+FAULT 96000 Vocoder mode 6 at block 0
+DONE 96000 Vocoder 0/7 ok, 7 fault, peak 0
+FAULT 96000 Combo mode 0 at block 0
+FAULT 96000 Combo mode 1 at block 0
+FAULT 96000 Combo mode 2 at block 0
+FAULT 96000 Combo mode 3 at block 0
+FAULT 96000 Combo mode 4 at block 0
+FAULT 96000 Combo mode 5 at block 0
+FAULT 96000 Combo mode 6 at block 0
+DONE 96000 Combo 0/7 ok, 7 fault, peak 0
+FAULT 96000 Leslie mode 0 at block 0
+FAULT 96000 Leslie mode 1 at block 0
+FAULT 96000 Leslie mode 2 at block 0
+FAULT 96000 Leslie mode 3 at block 0
+FAULT 96000 Leslie mode 4 at block 0
+FAULT 96000 Leslie mode 5 at block 0
+FAULT 96000 Leslie mode 6 at block 0
+DONE 96000 Leslie 0/7 ok, 7 fault, peak 0
+FAULT 96000 Shepard mode 0 at block 0
+FAULT 96000 Shepard mode 1 at block 0
+FAULT 96000 Shepard mode 2 at block 0
+FAULT 96000 Shepard mode 3 at block 0
+FAULT 96000 Shepard mode 4 at block 0
+FAULT 96000 Shepard mode 5 at block 0
+FAULT 96000 Shepard mode 6 at block 0
+DONE 96000 Shepard 0/7 ok, 7 fault, peak 0
+FAULT 96000 Dither mode 0 at block 0
+FAULT 96000 Dither mode 1 at block 0
+FAULT 96000 Dither mode 2 at block 0
+FAULT 96000 Dither mode 3 at block 0
+FAULT 96000 Dither mode 4 at block 0
+FAULT 96000 Dither mode 5 at block 0
+FAULT 96000 Dither mode 6 at block 0
+DONE 96000 Dither 0/7 ok, 7 fault, peak 0
+FAULT 96000 VocInput mode 0 at block 0
+FAULT 96000 VocInput mode 1 at block 0
+FAULT 96000 VocInput mode 2 at block 0
+FAULT 96000 VocInput mode 3 at block 0
+FAULT 96000 VocInput mode 4 at block 0
+FAULT 96000 VocInput mode 5 at block 0
+FAULT 96000 VocInput mode 6 at block 0
+DONE 96000 VocInput 0/7 ok, 7 fault, peak 0
+FAULT 96000 TalkBox mode 0 at block 0
+FAULT 96000 TalkBox mode 1 at block 0
+FAULT 96000 TalkBox mode 2 at block 0
+FAULT 96000 TalkBox mode 3 at block 0
+FAULT 96000 TalkBox mode 4 at block 0
+FAULT 96000 TalkBox mode 5 at block 0
+FAULT 96000 TalkBox mode 6 at block 0
+DONE 96000 TalkBox 0/7 ok, 7 fault, peak 0
+FAULT 96000 TestTone mode 0 at block 0
+FAULT 96000 TestTone mode 1 at block 0
+FAULT 96000 TestTone mode 2 at block 0
+FAULT 96000 TestTone mode 3 at block 0
+FAULT 96000 TestTone mode 4 at block 0
+FAULT 96000 TestTone mode 5 at block 0
+FAULT 96000 TestTone mode 6 at block 0
+DONE 96000 TestTone 0/7 ok, 7 fault, peak 0
+FAULT 96000 Degrade mode 0 at block 0
+FAULT 96000 Degrade mode 1 at block 0
+FAULT 96000 Degrade mode 2 at block 0
+FAULT 96000 Degrade mode 3 at block 0
+FAULT 96000 Degrade mode 4 at block 0
+FAULT 96000 Degrade mode 5 at block 0
+FAULT 96000 Degrade mode 6 at block 0
+DONE 96000 Degrade 0/7 ok, 7 fault, peak 0
+FAULT 96000 BeatBox mode 0 at block 0
+FAULT 96000 BeatBox mode 1 at block 0
+FAULT 96000 BeatBox mode 2 at block 0
+FAULT 96000 BeatBox mode 3 at block 0
+FAULT 96000 BeatBox mode 4 at block 0
+FAULT 96000 BeatBox mode 5 at block 0
+FAULT 96000 BeatBox mode 6 at block 0
+DONE 96000 BeatBox 0/7 ok, 7 fault, peak 0
+FAULT 96000 SpecMeter mode 0 at block 0
+FAULT 96000 SpecMeter mode 1 at block 0
+FAULT 96000 SpecMeter mode 2 at block 0
+FAULT 96000 SpecMeter mode 3 at block 0
+FAULT 96000 SpecMeter mode 4 at block 0
+FAULT 96000 SpecMeter mode 5 at block 0
+FAULT 96000 SpecMeter mode 6 at block 0
+DONE 96000 SpecMeter 0/7 ok, 7 fault, peak 0
+FAULT 96000 Looplex mode 0 at block 0
+FAULT 96000 Looplex mode 1 at block 0
+FAULT 96000 Looplex mode 2 at block 0
+FAULT 96000 Looplex mode 3 at block 0
+FAULT 96000 Looplex mode 4 at block 0
+FAULT 96000 Looplex mode 5 at block 0
+FAULT 96000 Looplex mode 6 at block 0
+DONE 96000 Looplex 0/7 ok, 7 fault, peak 0
+FAULT 96000 Dynamics mode 0 at block 0
+FAULT 96000 Dynamics mode 1 at block 0
+FAULT 96000 Dynamics mode 2 at block 0
+FAULT 96000 Dynamics mode 3 at block 0
+FAULT 96000 Dynamics mode 4 at block 0
+FAULT 96000 Dynamics mode 5 at block 0
+FAULT 96000 Dynamics mode 6 at block 0
+DONE 96000 Dynamics 0/7 ok, 7 fault, peak 0
+FAULT 96000 RezFilter mode 0 at block 0
+FAULT 96000 RezFilter mode 1 at block 0
+FAULT 96000 RezFilter mode 2 at block 0
+FAULT 96000 RezFilter mode 3 at block 0
+FAULT 96000 RezFilter mode 4 at block 0
+FAULT 96000 RezFilter mode 5 at block 0
+FAULT 96000 RezFilter mode 6 at block 0
+DONE 96000 RezFilter 0/7 ok, 7 fault, peak 0
+TOTAL failures=980 completed=0 expected=980
