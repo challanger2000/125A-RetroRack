@@ -74,8 +74,9 @@ template<class Original> void measure(Fx type,const char* name){
         try {
             original_batch7::reference_seed=original_batch8::reference_seed=original_batch9::reference_seed=original_tone::reference_seed=1;
             auto ref=std::make_unique<Original>(rate);
+            auto rightRef=type==Fx::Loudness?std::make_unique<Original>(rate):nullptr;
             auto params=rows[static_cast<unsigned>(type)].p;
-            auto set=[&](unsigned k,float v){ref->setParameter(int(k),v);params[k]=v;};
+            auto set=[&](unsigned k,float v){ref->setParameter(int(k),v);if(rightRef)rightRef->setParameter(int(k),v);params[k]=v;};
             if(scene){
                 if(type==Fx::Overdrive){set(2,.75f);}
                 else if(type==Fx::TestTone){set(0,0.f);set(1,.4f);set(6,0.f);}
@@ -104,14 +105,22 @@ template<class Original> void measure(Fx type,const char* name){
             rl=l;rr=r;
             // SA05: the original block-end silence heuristic erases a live hall tail.
             // Use one uninterrupted original render as the partition-independent reference.
-            const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter;
+            const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter||type==Fx::DeEss;
             if(continuousOriginal){float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};ref->processReplacing(ri,ro,int(frames));}
             constexpr unsigned lengths[]{63,128,512,31};
             unsigned block=0;
             for(unsigned at=1;at<=frames;){
                 const unsigned n=std::min(lengths[block++%4],frames-at+1);
                 float* ri[]{rl.data()+at,rr.data()+at};float* ro[]{a.data()+at,b.data()+at};
-                if(!continuousOriginal)ref->processReplacing(ri,ro,int(n));
+                if(rightRef){
+                    // SA14: original left-channel law is unchanged. Execute it
+                    // independently for both inputs, without historical crosstalk.
+                    float* swappedIn[]{rr.data()+at,rl.data()+at};
+                    std::vector<float> scratch(n+1);
+                    float* swappedOut[]{b.data()+at,scratch.data()+1};
+                    ref->processReplacing(ri,ro,int(n));
+                    rightRef->processReplacing(swappedIn,swappedOut,int(n));
+                }else if(!continuousOriginal)ref->processReplacing(ri,ro,int(n));
                 std::fill_n(x.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 std::fill_n(y.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 float* in[]{l.data()+at,r.data()+at};float* out[]{x.data()+at,y.data()+at};

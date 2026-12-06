@@ -16,7 +16,7 @@ int main(){
    Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));
    std::array<Id,4> id{};for(size_t i=0;i<4;++i){id[i]=rack.add(fx[i]);check(id[i]!=0);}
    for(size_t i=0;i<4;++i)check(rack.move(id[order[i]],i));
-   extra_dsp::DeEss de(sr);extra_dsp::RoundPan pan(sr);extra_dsp::Bandisto band(sr);extra_dsp::Loudness loud(sr);
+   rack_deess_dsp::DeEss de(sr);extra_dsp::RoundPan pan(sr);extra_dsp::Bandisto band(sr);rack_loudness_dsp::Loudness loud(sr);
    if(scene==1){check(rack.set(id[0],2,.7f)&&rack.set(id[1],1,.8f)&&rack.set(id[2],9,1.f)&&rack.set(id[3],0,.6f));de.setParameter(2,.7f);pan.setParameter(1,.8f);band.setParameter(9,1.f);loud.setParameter(0,.6f);}
    if(scene==2){for(size_t i=0;i<10;++i){float v=.2f+float(i)*.06f;check(rack.set(id[2],i,v));band.setParameter(int(i),v);}check(rack.set(id[1],0,.3f)&&rack.set(id[1],1,.2f));pan.setParameter(0,.3f);pan.setParameter(1,.2f);}
    check(!rack.set(id[2],10,.5f)&&!rack.set(id[1],2,.5f));auto state=rack.snapshot();check(copy.restore(state));

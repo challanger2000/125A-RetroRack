@@ -9,7 +9,7 @@ int main(){
  int cases=0,recalls=0;
  for(float sr:{44100.f,48000.f,96000.f})for(bool edit:{false,true})for(bool swapped:{false,true}){
   Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));auto de=rack.add(Fx::DeEss),pan=rack.add(Fx::RoundPan);check(de&&pan);
-  extra_dsp::DeEss d(sr);extra_dsp::RoundPan p(sr);
+  rack_deess_dsp::DeEss d(sr);extra_dsp::RoundPan p(sr);
   if(edit){check(rack.set(de,0,.3f)&&rack.set(de,2,.8f)&&rack.set(pan,0,.73f)&&rack.set(pan,1,.1f));d.setParameter(0,.3f);d.setParameter(2,.8f);p.setParameter(0,.73f);p.setParameter(1,.1f);}
   check(rack.move(pan,swapped?0:1));check(copy.restore(rack.snapshot()));
   for(int block=0;block<16;++block){bool bypass=block%3==2;check(rack.bypass(de,bypass)&&copy.bypass(copy.at(swapped?1:0),bypass));x=l;y=r;

@@ -3,6 +3,8 @@
 #pragma once
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
+#include "RackDeEssDSP.hpp"
+#include "RackLoudnessDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
 #include "RackSplitterDSP.hpp"
 #include "RackStereoDSP.hpp"
@@ -34,10 +36,10 @@ namespace mda_rack {
 enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, RoundPan, Bandisto, Loudness, SubSynth, Stereo, Splitter, Delay, ThruZero, DubDelay, MultiBand, Ambience, RePsycho, Detune, Tracker, Vocoder, Combo, Leslie, Shepard, Dither, VocInput, TalkBox, TestTone, Degrade, BeatBox, SpecMeter, Looplex, Dynamics, RezFilter };
 class RackKernel {
     using Pilot=mda_pilot::Kernel;
-    using DeEss=extra_dsp::DeEss;
+    using DeEss=rack_deess_dsp::DeEss;
     using RoundPan=extra_dsp::RoundPan;
     using Bandisto=extra_dsp::Bandisto;
-    using Loudness=extra_dsp::Loudness;
+    using Loudness=rack_loudness_dsp::Loudness;
     using SubSynth=batch3_dsp::SubSynth;
     using Stereo=rack_stereo_dsp::Stereo;
     using Splitter=rack_splitter_dsp::Splitter;
