@@ -1,6 +1,7 @@
 // Native JUCE component audit. Uses actual production Processor and Editor.
 // Dispatches real component handlers with synthetic events; not a DAW or OS hit test.
 #include "../src/plugin/Processor.hpp"
+#include "../src/plugin/RackPresetFile.hpp"
 #include <cstdio>
 #include <stdexcept>
 #include <memory>
@@ -350,8 +351,30 @@ static void resourceCoverage(){
     std::printf("RESOURCE_COVERAGE_RESULT denials=%u controls=%u final_used=%zu\n",denials,controls,processStorageBudget.used());
 }
 
+static void savePathRegression(){
+    Fixture f(Fx::Overdrive,parameterIndex(0,2),.75f);
+    const auto temp=juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("mda-save-path-","",false);
+    check(temp.createDirectory().wasOk(),"create private fixture directory");
+    struct Cleanup{juce::File directory;~Cleanup(){directory.deleteRecursively();}} cleanup{temp};
+    const auto valid=temp.getChildFile("song.mdarack"),foreign=temp.getChildFile("song.txt"),fresh=temp.getChildFile("new.mdarack");
+    const char sentinel[]="existing project must survive";
+    check(valid.replaceWithData(sentinel,sizeof(sentinel)),"write existing sentinel");
+    juce::MemoryBlock prior;check(valid.loadFileAsData(prior),"read sentinel");
+    check(!saveSelectedRackFile(*f.p,foreign),"foreign extension rejected");
+    juce::MemoryBlock retained;check(valid.loadFileAsData(retained)&&retained==prior&&!foreign.exists(),"foreign path did not overwrite or create");
+    check(!saveSelectedRackFile(*f.p,temp.getChildFile("song")),"extensionless path rejected");
+    check(saveSelectedRackFile(*f.p,fresh),"explicit new target saved");
+    const auto expected=f.state();juce::MemoryBlock actual;check(fresh.loadFileAsData(actual)&&actual==expected,"new target exact project");
+    check(saveSelectedRackFile(*f.p,valid),"explicit already-confirmed target saved");
+    check(valid.loadFileAsData(actual)&&actual==expected,"exact overwrite path");
+    std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1");
+}
+
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="save-path"){
+        try{savePathRegression();return 0;}catch(const std::exception& e){std::fprintf(stderr,"SAVE_PATH_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==2&&std::string_view(argv[1])=="meter-882"){
         try{meterPublication(true);return 0;}catch(const std::exception& e){std::fprintf(stderr,"METER_882_FAIL %s\n",e.what());return 1;}
     }

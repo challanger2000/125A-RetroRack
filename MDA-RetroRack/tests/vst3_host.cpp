@@ -1017,7 +1017,7 @@ static void callbackTimingTest(const char* module){
     }
     timing::Summary clock;require(timing::summarize(samples,1.,clock),"clock summary");
     std::printf("TIMING_CLOCK p50_us=%.6f p99_us=%.6f max_us=%.6f\n",clock.p50,clock.p99,clock.maximum);
-    unsigned cases=0,total=0,totalMiss=0;
+    unsigned cases=0,total=0,totalMiss=0,practicalCases=0,practicalMiss=0;
     for(double rate:{44100.,48000.,96000.})for(int frames:{64,128,512})
         for(const auto& profile:profiles)for(bool automated:{false,true}){
             // Dense ramps at 96k/64 and 128 samples isolate the remaining
@@ -1079,9 +1079,15 @@ static void callbackTimingTest(const char* module){
             timing::Summary stats;require(timing::summarize(samples,budget,stats),"callback timing summary");
             std::printf("TIMING_PROFILE name=%s rate=%.0f frames=%d automation=%d n=%u budget_us=%.3f p50_us=%.3f p95_us=%.3f p99_us=%.3f max_us=%.3f misses=%zu peak_fs=%.7g\n",
                         profile.name,rate,frames,int(automated),measured,budget,stats.p50,stats.p95,stats.p99,stats.maximum,stats.overruns,peak);
+            const std::string_view kind(profile.name);
+            if(kind=="empty"||kind=="four"||kind=="talkbox-live1"){
+                ++practicalCases;practicalMiss+=unsigned(stats.overruns);
+            }
             ++cases;total+=measured;totalMiss+=unsigned(stats.overruns);h.close();
         }
     std::printf("TIMING_DIAGNOSTIC profiles=%u callbacks=%u elapsed_deadline_misses=%u native_ASIO=NOT_RUN\n",cases,total,totalMiss);
+    std::printf("TIMING_PRACTICAL_GATE profiles=%u callbacks=%u misses=%u\n",practicalCases,practicalCases*measured,practicalMiss);
+    require(practicalCases>0&&practicalMiss==0,"practical callback deadline gate; cloud scheduling/ASIO not established");
 }
 
 #include "AuditKnownFindings.hpp"

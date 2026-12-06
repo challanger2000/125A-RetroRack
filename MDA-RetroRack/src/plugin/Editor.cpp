@@ -1,4 +1,5 @@
 #include "Processor.hpp"
+#include "RackPresetFile.hpp"
 #include "../ParameterText.hpp"
 
 namespace mda_rack::plugin {
@@ -238,8 +239,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
                     safe->status.setText("Choose a filename ending in .mdarack.",juce::dontSendNotification);
                     return;
                 }
-                ok=safe->processor.saveProjectState(bytes)
-                    &&path.replaceWithData(bytes.getData(),bytes.getSize());
+                ok=saveSelectedRackFile(safe->processor,path);
             } else {
                 const auto ticket=safe->processor.beginPresetRecall(expected);
                 const auto size=path.getSize();
