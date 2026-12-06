@@ -40,3 +40,7 @@ jobs:
           done
           xvfb-run -a ./vst/mda_gui_audit save-path
           echo 'F08_LINUX_DIAGNOSTIC=PASS; not a distribution target'
+      - name: Self-audit same-thread audio callback challenge
+        run: |
+          module="$PWD/vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-linux/125A MDA RetroRack.so"
+          ./vst/mda_vst3_host "$module" audit-callback-reentry

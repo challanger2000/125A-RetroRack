@@ -1279,6 +1279,67 @@ static void activeRecordingSaveTest(const char* module){
     std::printf("ACTIVE_RECORD_SAVE_TOTAL saves=%u cold_frames=%llu PASS\n",checked,static_cast<unsigned long long>(replayed));
 }
 
+// Audit-only same-thread reentry challenge. The old competing-thread
+// test cannot distinguish a reentrant critical section from exclusive audio
+// ownership. Compare a genuinely recorded two-block loop, not return codes alone.
+static int auditCallbackReentry(const char* module){
+    namespace oracle=looplex_host_oracle;
+    unsigned scenes=0,failures=0;
+    for(unsigned rate:{44100u,48000u,88200u,96000u})for(unsigned mode=0;mode<3;++mode){
+        Host h(module);
+        require(h.recall(looplexProject()),"reentry loop fixture");h.start(rate);
+        Queue q;q.id=h.lane;q.points={{0,1.}};
+        Changes outer;outer.queues={&q};
+        h.run(&outer,.125f,-.25f);h.run(nullptr,.375f,-.125f);
+        q.points={{0,0.}};
+        auto first=h.run(&outer,0,0);
+        const auto saved=h.state();
+        require(saved.data.size()==12+86+20+4*256+4&&oracle::le32(saved.data.data()+114)==256,
+                "reentry fixture recorded length");
+        const auto sample=[&](unsigned block,unsigned index){return float(oracle::sample(saved.data,256*block+index))/32768.f;};
+        auto matches=[&](const std::array<float,256>& pcm,unsigned block){
+            for(unsigned i=0;i<pcm.size();++i)if(pcm[i]!=sample(block,i))return false;
+            return true;
+        };
+        for(unsigned block=0;block<2;++block)for(unsigned i=0;i<128;++i){
+            const auto left=block?.375f:.125f,right=block?-.125f:-.25f;
+            require(std::abs(sample(block,2*i)-left)<=2.f/32768&&std::abs(sample(block,2*i+1)-right)<=2.f/32768,
+                    "reentry independent recording input");
+        }
+        require(matches(first,0)&&!matches(first,1),"reentry fixture distinct block controls");
+        std::array<float,128> l{},r{},a{},b{};
+        a.fill(123.f);b.fill(-321.f);
+        float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};
+        AudioBusBuffers from{},to{};
+        from.numChannels=to.numChannels=2;from.channelBuffers32=in;to.channelBuffers32=out;
+        Changes empty;
+        tresult nested=kResultFalse;bool fired=false;
+        q.onPoint=[&](int32){
+            if(fired)return;
+            fired=true;if(mode==0)return;
+            ProcessData data{};data.processMode=kRealtime;data.symbolicSampleSize=kSample32;
+            data.numSamples=128;data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;
+            data.inputParameterChanges=mode==1?&empty:nullptr;
+            nested=h.audio->process(data);
+        };
+        const auto pcm=h.run(&outer,0,0);
+        q.onPoint={};
+        require(fired,"reentry callback not reached");
+        const auto next=h.run(nullptr,0,0);
+        const bool untouched=std::all_of(a.begin(),a.end(),[](float v){return v==123.f;})&&
+            std::all_of(b.begin(),b.end(),[](float v){return v==-321.f;});
+        const bool state=h.state().data==saved.data;
+        const bool secondOk=matches(pcm,1),firstOk=matches(next,0);
+        const bool passed=nested!=kResultOk&&untouched&&state&&secondOk&&firstOk&&empty.queried==0;
+        std::printf("AUDIT_REENTRY rate=%u mode=%s nested_result=%d untouched=%d outer_expected_second=%d next_expected_first=%d state_same=%d %s\n",
+            rate,mode==0?"baseline":mode==1?"queued":"plain",int(nested),int(untouched),int(secondOk),int(firstOk),int(state),passed?"PASS":"FAIL");
+        if(!passed)++failures;
+        h.close();++scenes;
+    }
+    std::printf("AUDIT_REENTRY_TOTAL scenes=%u failures=%u\n",scenes,failures);
+    return failures?1:0;
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
@@ -1298,6 +1359,7 @@ int main(int argc,char** argv) {
 #endif
         if(argc==3&&std::string_view(argv[2])=="output-trim"){outputTrimTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="master-recall"){masterRecallTest(argv[1]);return 0;}
+        if(argc==3&&std::string_view(argv[2])=="audit-callback-reentry")return auditCallbackReentry(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="callback-ownership"){callbackOwnershipTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="activation-guard"){activationGuardTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="module-bypass-lifecycle"){moduleBypassLifecycleTest(argv[1]);return 0;}
