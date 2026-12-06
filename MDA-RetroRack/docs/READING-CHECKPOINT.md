@@ -251,3 +251,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — SA06 Degrade
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE complete, prior full audit-contract reading retained. Product parent 4127c71b19eefd805aa82579543b83903e61482b verified. Five inherited headers and two Degrade tests read fully, post-filter automation document reviewed. Exact source local hash, old negative and new release/sanitizer runs recorded in self-audit SA06. Native verification pending, no additional CI requested. Owner accepts justified correction of historic functional bugs, not sound redesign.
+
+
+## Continuation 2026-12-06 — bundled SA05/SA06 host tests
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete; prior audit-contract reading retained. Product parent e8a0d4c7657bcde1ad19c05be2cc5814014a404c verified. Relevant workflow, Codex DSP host suite, actual Host/Queue interfaces, AutomationBlock.hpp/AutomationCurve.hpp and Processor stage rendering reviewed. Native tests prepared and included in one workflow; NOT RUN at commit. No DSP changes, no package, no audit completion assertion.

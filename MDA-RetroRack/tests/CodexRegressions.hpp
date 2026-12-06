@@ -286,12 +286,13 @@ namespace codex_dsp {
 
 
 namespace {
-enum class Effect : std::uint8_t { DubDelay=15, RePsycho=18, Leslie=23, Degrade=29 };
+enum class Effect : std::uint8_t { DubDelay=15, Ambience=17, RePsycho=18, Leslie=23, Degrade=29 };
 
 std::array<float, 13> parameters(Effect effect, float setting)
 {
     switch (effect) {
         case Effect::DubDelay: return {.5f,.7f,.4f,0.f,.5f,.33f,.5f};
+        case Effect::Ambience: return {.7f,setting,1.f,.5f};
         case Effect::Leslie: return {.66f,.5f,.6f,.7f,.6f,.7f,.48f,.5f,.5f};
         case Effect::Degrade: return {.8f,.5f,setting,.9f,.58f,.5f};
         case Effect::RePsycho: return {1.f,1.f,.5f,0.f,0.f,1.f,setting};
@@ -411,6 +412,93 @@ Error compare(const Stereo& a, const Stereo& b)
     result.referenceRms=std::sqrt(result.referenceRms/(2*a[0].size()));
     return result;
 }
+
+// SA05/SA06: exercise the actual public automation and audio paths, with
+// one continuous signal and absolute sample-time controls in all partitions.
+Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
+                   unsigned length,int32 mode,int lane=-1) {
+    constexpr unsigned frames=8192;
+    Host host(module);
+    auto config=configuration(effect,setting);
+    if(effect==Effect::Degrade){
+        // Use the independent DC control: neutral nonlinearity, fine
+        // quantizer, unity output gain. Preserve the selected decimator rate.
+        const std::array<float,13> p{1.f,1.f,setting,.9f,.5f,.5f};
+        config.data.resize(26);
+        for(float v:p)encodeFloat(config,v);
+        encodeFloat(config,0.f);encode32(config,crc32(config.data));
+    }
+    require(host.recall(config),"SA05/06 configuration");
+    ProcessSetup setup{mode,kSample32,8192,double(rate)};
+    require(host.audio->setupProcessing(setup)==kResultOk,"SA05/06 setup");
+    require(host.component->setActive(true)==kResultOk&&host.audio->setProcessing(true)==kResultOk,"SA05/06 activation");
+    host.active=true;
+    Queue q;Changes changes;
+    if(lane>=0){
+        const auto title=lane==3?u"Slot 1 P4":u"Slot 1 P6";
+        bool found=false;
+        for(const auto& info:host.metadata)if(std::u16string_view(info.title)==title){q.id=info.id;found=true;}
+        require(found,"SA06 automated parameter identity");
+        changes.queues={&q};
+    }
+    Stereo input{std::vector<float>(frames),std::vector<float>(frames)},
+           output{std::vector<float>(frames,NAN),std::vector<float>(frames,NAN)};
+    if(effect==Effect::Ambience){input[0][0]=.5f;input[1][0]=.25f;}
+    else {std::fill(input[0].begin(),input[0].end(),.25f);std::fill(input[1].begin(),input[1].end(),-.125f);}
+    for(unsigned first=0;first<frames;){
+        const unsigned n=std::min(length,frames-first);
+        float* in[]{input[0].data()+first,input[1].data()+first};
+        float* out[]{output[0].data()+first,output[1].data()+first};
+        AudioBusBuffers from{},to{};
+        from.numChannels=to.numChannels=2;from.channelBuffers32=in;to.channelBuffers32=out;
+        ProcessContext ctx{};ctx.sampleRate=rate;ctx.state=ProcessContext::kPlaying;
+        ctx.projectTimeSamples=Steinberg::int64(first);
+        ProcessData data{};data.processMode=mode;data.symbolicSampleSize=kSample32;
+        data.numSamples=int32(n);data.numInputs=data.numOutputs=1;data.inputs=&from;data.outputs=&to;
+        data.processContext=&ctx;
+        if(lane>=0){
+            q.points.clear();
+            for(unsigned i=0;i<n;++i){
+                const bool odd=(first+i)%2!=0;
+                q.points.push_back({int32(i),lane==3?(odd?.91:.9):(odd?.51:.5)});
+            }
+            data.inputParameterChanges=&changes;
+        }
+        require(host.audio->process(data)==kResultOk,"SA05/06 public render");
+        first+=n;
+    }
+    for(const auto& channel:output)for(float sample:channel)require(std::isfinite(sample),"SA05/06 unwritten or nonfinite PCM");
+    if(lane>=0){
+        auto expected=config;
+        const float end=lane==3?.91f:.51f;
+        const auto bits=std::bit_cast<std::uint32_t>(end);
+        for(unsigned j=0;j<4;++j)expected.data[26+4*unsigned(lane)+j]=std::uint8_t(bits>>(8*j));
+        expected.data.resize(expected.data.size()-4);encode32(expected,crc32(expected.data));
+        require(host.state().data==expected.data,"SA06 final automated value preserved in project");
+    }
+    host.close();return output;
+}
+
+void auditTailAndDecimator(const char* module,unsigned rate){
+    for(float damp:{.7f,1.f}){
+        const auto reference=auditRender(module,Effect::Ambience,damp,rate,8192,kRealtime);
+        require(peak(reference)>.01,"SA05 uninterrupted wet tail exists");
+        for(unsigned n:{1u,64u,128u,512u,8192u}){
+            const auto realtime=auditRender(module,Effect::Ambience,damp,rate,n,kRealtime);
+            const auto offline=auditRender(module,Effect::Ambience,damp,rate,n,kOffline);
+            require(reference==realtime&&reference==offline,"SA05 hall tail depends on host partition or render mode");
+            std::printf("SA05_NATIVE rate=%u damp=%.1f block=%u peak=%.9g identical realtime/offline PASS\n",rate,damp,n,peak(realtime));
+        }
+    }
+    for(float setting:{.25f,.35f,.65f,.75f})for(int lane:{3,5}){
+        const auto control=auditRender(module,Effect::Degrade,setting,rate,512,kRealtime);
+        require(peak(control)>.05,"SA06 nonautomated reference active");
+        const auto first=auditRender(module,Effect::Degrade,setting,rate,128,kRealtime,lane);
+        const auto second=auditRender(module,Effect::Degrade,setting,rate,512,kOffline,lane);
+        require(peak(first)>.05&&first==second,"SA06 dense unrelated automation starves audio or changes partition");
+        std::printf("SA06_NATIVE rate=%u setting=%.2f lane=%d peak=%.9g control=%.9g identical realtime/offline PASS\n",rate,setting,lane,peak(first),peak(control));
+    }
+}
 }
 
 inline int run(int argc, char** argv)
@@ -418,6 +506,7 @@ inline int run(int argc, char** argv)
     if (argc!=2) return 2;
     try {
         for (unsigned rate : {44100u,48000u,88200u,96000u}) {
+            auditTailAndDecimator(argv[1],rate);
             for (float setting : {.1f,.9f}) {
                 const auto small=run(argv[1],Effect::Degrade,setting,rate,{512},kRealtime);
                 const auto large=run(argv[1],Effect::Degrade,setting,rate,{2048},kOffline);
