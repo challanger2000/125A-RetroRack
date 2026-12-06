@@ -22,11 +22,21 @@ static void render(BeatBoxDSP& d,std::vector<float>& l,std::vector<float>& r,std
     const float* in[]{l.data(),r.data()};float* out[]{a.data(),b.data()};
     d.processReplacing(in,out,int(l.size()));check(d.finite());
 }
-static void record(BeatBoxDSP& d,unsigned voice,unsigned count){
+static void record(BeatBoxDSP& d,unsigned voice,unsigned count,unsigned block=8192,bool leadingSilence=false){
     d.setParameter(10,voice==0?.5f:voice==1?.7f:1.f);
+    if(leadingSilence){
+        std::vector<float> l(257),r(257),a(257,7.f),b(257,-7.f);
+        const auto initial=d.kit();
+        render(d,l,r,a,b);
+        check(a==l&&b==r&&equalKit(d.kit(),initial));
+    }
     std::vector<float> l(count),r(count),a(count),b(count);
     for(unsigned i=0;i<count;++i){l[i]=float(voice+1)/8.f+float(i%7)/128.f;r[i]=float(voice+1)/16.f-float(i%5)/128.f;}
-    render(d,l,r,a,b);
+    for(unsigned first=0;first<count;first+=block){
+        const unsigned n=std::min(block,count-first);
+        const float* in[]{l.data()+first,r.data()+first};float* out[]{a.data()+first,b.data()+first};
+        d.processReplacing(in,out,int(n));check(d.finite());
+    }
     auto kit=d.kit();auto samples=voice==0?kit.hats:voice==1?kit.kicks:kit.snareLeft;
     const unsigned limit=voice==2?(kit.rate>49000?119998:59998):(kit.rate>49000?39998:19998);
     check(samples.size()==std::min(count,limit));
@@ -36,7 +46,7 @@ static void record(BeatBoxDSP& d,unsigned voice,unsigned count){
 }
 int main(){
     unsigned cases=0,rejections=0,frames=0;
-    for(float rate:{44100.f,48000.f,96000.f})for(unsigned mask=0;mask<8;++mask){
+    for(float rate:{44100.f,48000.f,88200.f,96000.f})for(unsigned mask=0;mask<8;++mask){
         auto source=std::make_unique<BeatBoxDSP>(rate),fresh=std::make_unique<BeatBoxDSP>(rate);
         for(unsigned voice=0;voice<3;++voice)if(mask&(1u<<voice))record(*source,voice,257+voice*63);
         auto kit=source->kit();check(kit.recorded==mask);
@@ -75,13 +85,14 @@ int main(){
         ++cases;
     }
     // Real recordings at both capacity classes, including original limit-2.
-    for(float rate:{44100.f,96000.f}){
+    for(float rate:{44100.f,48000.f,88200.f,96000.f})for(unsigned block:{63u,8192u}){
         auto source=std::make_unique<BeatBoxDSP>(rate),fresh=std::make_unique<BeatBoxDSP>(rate);
-        for(unsigned voice=0;voice<3;++voice)record(*source,voice,120000);
+        for(unsigned voice=0;voice<3;++voice)record(*source,voice,120000,block,true);
         std::vector<uint8_t> bytes;wire::Owned kit;
         check(wire::encode(source->kit(),1280024,bytes)&&wire::decode(bytes,kit)&&fresh->restoreKit(kit.view()));
         check(equalKit(fresh->kit(),source->kit()));
-        check(bytes.size()==(rate==44100.f?639992u:1279992u));++cases;
+        check(bytes.size()==(rate<=49000.f?639992u:1279992u));
+        std::printf("BEATBOX_FULL rate=%.0f block=%u exact record/monitor/kit bytes PASS\n",rate,block);++cases;
     }
     std::printf("%u kit round trips, %u independent stereo playback frames, %u malformed/budget/rollback checks, real full-capacity recordings PASS\n",cases,frames,rejections);
 }

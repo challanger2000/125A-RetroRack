@@ -27,6 +27,9 @@ if(BUILD_TESTING)
         target_link_options(probe_original_rack PRIVATE /STACK:33554432)
     endif()
     file(GLOB suite CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp")
+    # Retain previously standalone independent self-audit tests in every regression.
+    list(APPEND suite "${CMAKE_CURRENT_SOURCE_DIR}/tests/audit_curve_exhaustive.cpp"
+                      "${CMAKE_CURRENT_SOURCE_DIR}/tests/audit_rez_stationary.cpp")
     foreach(source IN LISTS suite)
         get_filename_component(name "${source}" NAME_WE)
         add_executable("${name}" "${source}")

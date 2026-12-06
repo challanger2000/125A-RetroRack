@@ -26,7 +26,7 @@ static void verify(const BeatBoxCapture& capture,const std::vector<uint8_t>& exp
 }
 int main(){
     const auto before=mda_snapshot::processStorageBudget.used();unsigned cases=0;
-    for(float rate:{44100.f,48000.f,96000.f}){
+    for(float rate:{44100.f,48000.f,88200.f,96000.f}){
         auto capture=std::make_unique<BeatBoxCapture>();auto dsp=std::make_unique<BeatBoxDSP>(rate);
         dsp->attachCapture(*capture);
         check(capture->request()&&capture->service());verify(*capture,bytes(dsp->kit()));check(capture->cancel());

@@ -23,7 +23,7 @@ static void record(BeatBoxDSP& d,unsigned voice,unsigned count,float amplitude){
 }
 int main(){
     unsigned pairs=0;double worst=0,alias=0;
-    for(float from:{44100.f,48000.f,96000.f})for(float to:{44100.f,48000.f,96000.f}){
+    for(float from:{44100.f,48000.f,88200.f,96000.f})for(float to:{44100.f,48000.f,88200.f,96000.f}){
         auto source=std::make_unique<BeatBoxDSP>(from),dest=std::make_unique<BeatBoxDSP>(to),factory=std::make_unique<BeatBoxDSP>(to);
         auto kit=source->kit();auto l=tone(from,1000,.45f,unsigned(from*.1f)),r=tone(from,700,-.3f,unsigned(from*.1f));
         kit.recorded=4;kit.snareLeft=l;kit.snareRight=r;check(source->restoreKit(kit));

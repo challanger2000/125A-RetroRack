@@ -11,7 +11,7 @@ module SHA256 `1d11d51b1c20bf2aeda4dd813e8e503d442921a1fb6c0ea8bd0f71423bb5a5fd`
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
-- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). Full native gates still pending.
+- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). Full native gates still pending. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 consolidated native test expansion pending.
 - Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
 - W11 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz

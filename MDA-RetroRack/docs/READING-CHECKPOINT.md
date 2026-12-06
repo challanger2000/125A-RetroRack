@@ -296,3 +296,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — scoped RezFilter native closure / full-capacity Looplex
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent 6ec46abae6ccec3a712c84c05300d03d04fea821 verified. Actual scoped Windows job 146280450700 logs inspected. Looplex storage/DSP/adapter and existing relevant test sources read as enumerated in self-audit; added independent full-capacity adapter regression, NOT RUN at commit. Scoped validation requested only; no DSP changes, no package.
+
+
+## Continuation 2026-12-06 — full-capacity Looplex evidence / consolidated BeatBox and audit tests
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent 1708a99f77fc704d6ffea6eaec604b38f4e7ac54 verified. Actual scoped Windows job 146281571679 logs inspected. BeatBoxDSP.hpp, BeatBoxCapture.hpp, BeatBoxKitWire.hpp, BeatBoxKitRate.hpp and test_beatbox_restart.cpp, test_beatbox_capture.cpp, test_beatbox_kit_wire.cpp, test_beatbox_kit_rate.cpp read in full. Relevant CMake test discovery and unchanged SA01/SA04 standalone tests inspected. Existing independent wire oracle extended, no duplicate product DSP implementation. Expanded native tests NOT RUN at commit. One consolidated Windows qualification requested; no package.
