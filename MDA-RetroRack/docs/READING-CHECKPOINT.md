@@ -186,3 +186,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-05 — output trim compatibility
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 6934531c7c4e3d46513cc79466ff1f10f58bd5a2 verified. Native raw logs of run 47473996804 inspected; reopened Processor, output trim path, ProjectPcmRecords, public Looplex/BeatBox and VocInput host oracles and AutomationBlock. Added independent fixture and output comparisons, no product arithmetic changes. New tests not executed yet. No full audit assertion.
+
+
+## Continuation 2026-12-06 — W4 evidence and W5 workflow integration
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read in full, earlier unchanged mandatory reading record retained. Product parent d13c85db07b0beb5453aa677043e1b6a1f5818fa verified, root and MDA AGENTS and current status consulted (no approved MDA release). Reopened actual Windows W4 raw log, current workflow, independent QA runner, SDK file-stream fixture/CMake, exact notice staging script and correction ledger. Scope workflow and evidence only, no product source change. W5 native execution and full audit NOT VERIFIED.

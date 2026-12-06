@@ -29,6 +29,19 @@ jobs:
       - name: Verify clean dependency pin guard
         shell: pwsh
         run: python MDA-RetroRack/tests/check_dependency_pin.py
+      - name: Stage and verify exact pinned dependency notices
+        shell: pwsh
+        run: |
+          python MDA-RetroRack/tests/stage_dependency_notices.py JUCE dependency-notices
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $manifest = Get-Content -LiteralPath dependency-notices/NOTICE-MANIFEST.json -Raw | ConvertFrom-Json
+          $files = @($manifest.files.PSObject.Properties)
+          if ($files.Count -ne 12 -or $manifest.entitlement_verified -ne $false -or $manifest.complete_attribution_verified -ne $false -or $manifest.release_approved -ne $false) { throw 'Unexpected notice manifest' }
+          foreach ($file in $files) {
+            $actual = (Get-FileHash -LiteralPath (Join-Path dependency-notices $file.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -cne $file.Value.sha256) { throw "Staged notice mismatch: $($file.Name)" }
+          }
+          Write-Host "MDA_DEPENDENCY_NOTICES=12 verified staged files; no entitlement or release approval"
       - name: Configure and compile portable regressions on Windows
         shell: pwsh
         run: |
@@ -94,11 +107,28 @@ jobs:
           path: independent-tester
           persist-credentials: false
       - name: Independent Tester and official Steinberg Validator on the same module
+        id: independent
         shell: pwsh
         run: |
           $recipient = @(git log -1 --format=%B | Where-Object { $_.StartsWith('MDA-QA-Recipient: ') })
           & ./MDA-RetroRack/tests/run_independent_qa.ps1 -Bundle 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3' -TesterSource independent-tester -BuildDirectory independent-build -EvidenceDirectory independent-evidence -PrivateTestOnly:($recipient.Count -eq 1)
           exit $LASTEXITCODE
+      - name: Exercise actual pinned Steinberg SDK file streams on the same module
+        if: ${{ !cancelled() && (steps.independent.outcome == 'success' || steps.independent.outcome == 'failure') }}
+        shell: pwsh
+        run: |
+          $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
+          $manifest = Get-Content -LiteralPath independent-evidence/INDEPENDENT-QA.json -Raw | ConvertFrom-Json
+          $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($manifest.module_sha256 -cne $sha) { throw 'SDK stream/independent QA module mismatch' }
+          cmake -S MDA-RetroRack/tests/sdk-file-stream -B stream-check -G "Visual Studio 17 2022" -A x64 "-DMDA_SDK_SOURCE=$pwd/independent-build/_deps/vst3sdk-src"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build stream-check --config Release --target mda_real_sdk_stream --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$pwd/stream-check/Release/mda_real_sdk_stream.exe" $module.FullName "$pwd/stream-scratch"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $sha) { throw 'Module changed during SDK stream test' }
+          Write-Host "MDA_REAL_SDK_STREAM_MODULE_SHA256=$sha"
       - name: Seal the build for local verification
         id: seal
         shell: pwsh
@@ -118,6 +148,7 @@ jobs:
           $qaManifest = Get-Content -LiteralPath independent-evidence/INDEPENDENT-QA.json -Raw | ConvertFrom-Json
           if ($qaManifest.module_sha256 -cne $sha) { throw 'QA/build identity mismatch' }
           Copy-Item -LiteralPath independent-evidence/INDEPENDENT-QA.json -Destination stage
+          Copy-Item -LiteralPath dependency-notices -Destination stage/DEPENDENCY-NOTICES -Recurse
           Copy-Item -LiteralPath MDA-RetroRack/docs/THIRD-PARTY-NOTICES.md -Destination stage
           Copy-Item -LiteralPath MDA-RetroRack/docs/USER-GUIDE.md -Destination stage
           Copy-Item -LiteralPath MDA-RetroRack/research/portable-pilot/LICENSE-mda.txt -Destination stage
