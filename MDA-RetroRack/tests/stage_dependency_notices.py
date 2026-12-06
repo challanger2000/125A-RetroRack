@@ -7,6 +7,38 @@ import json
 import subprocess
 import sys
 
+def same_text_bytes(raw, canonical):
+    # Git clean filters may normalize even a tracked CRLF blob to LF.
+    # Only CRLF/LF equivalence is accepted, never arbitrary content changes.
+    return raw == canonical or raw.replace(b"\r\n", b"\n") == canonical.replace(b"\r\n", b"\n")
+
+if sys.argv[1:] == ["--self-test"]:
+    import tempfile
+    for fixture in (b"A\r\nB\r\n", b"A\r\nB\nC\r\n"):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "README"
+            def fixture_git(*args):
+                return subprocess.check_output(["git", "-C", directory, *args]).strip()
+            fixture_git("init", "-q")
+            fixture_git("config", "user.email", "fixture@example.invalid")
+            fixture_git("config", "user.name", "fixture")
+            fixture_git("config", "core.autocrlf", "false")
+            path.write_bytes(fixture)
+            fixture_git("add", "README")
+            fixture_git("commit", "-qm", "notice fixture")
+            fixture_git("config", "core.autocrlf", "true")
+            blob = fixture_git("rev-parse", "HEAD:README")
+            if fixture_git("status", "--porcelain") or fixture_git("hash-object", "--path=README", "README") == blob:
+                raise SystemExit("Expected clean checkout with filtered-hash mismatch")
+            data = subprocess.check_output(["git", "-C", directory, "cat-file", "blob", blob.decode("ascii")])
+            if data != fixture or not same_text_bytes(path.read_bytes(), data) or not same_text_bytes(data.replace(b"\r\n", b"\n"), data):
+                raise SystemExit("Clean CRLF notice rejected")
+            for bad in (data + b"X", data[:-2], data.replace(b"A", b"X"), data.replace(b"\r\n", b"\r")):
+                if same_text_bytes(bad, data):
+                    raise SystemExit("Changed notice accepted")
+    print("NOTICE_SELFTEST: 2 clean Git fixtures, 4 positive and 8 negative byte comparisons PASS")
+    raise SystemExit(0)
+
 if len(sys.argv) != 3:
     raise SystemExit("usage: stage_dependency_notices.py JUCE NEW_NOTICE_DIRECTORY")
 juce, dest = map(lambda value: Path(value).resolve(), sys.argv[1:])
@@ -38,12 +70,14 @@ for path, expected_blob in expected.items():
     if not src.is_file() or src.stat().st_size == 0:
         raise SystemExit("Required notice missing: " + path)
     blob = git("rev-parse", pin + ":" + path)
-    if blob != expected_blob or git("hash-object", "--path=" + path, str(src)) != blob:
-        raise SystemExit("Notice content mismatch: " + path)
+    if blob != expected_blob:
+        raise SystemExit("Pinned notice blob mismatch: " + path)
     # Write canonical repository bytes, independent of Windows CRLF checkout.
     data = subprocess.check_output(["git", "-C", str(juce), "cat-file", "blob", blob])
     if not data or hashlib.sha1(("blob " + str(len(data)) + "\0").encode("ascii") + data).hexdigest() != blob:
         raise SystemExit("Canonical notice blob mismatch: " + path)
+    if not same_text_bytes(src.read_bytes(), data):
+        raise SystemExit("Working-tree notice content mismatch: " + path)
     contents[path] = data
     manifest[path] = {"git_blob": blob, "sha256": hashlib.sha256(data).hexdigest()}
 dest.mkdir(parents=True, exist_ok=False)

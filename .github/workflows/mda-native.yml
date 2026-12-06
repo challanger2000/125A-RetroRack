@@ -30,8 +30,12 @@ jobs:
         shell: pwsh
         run: python MDA-RetroRack/tests/check_dependency_pin.py
       - name: Stage and verify exact pinned dependency notices
+        id: notices
+        continue-on-error: true
         shell: pwsh
         run: |
+          python MDA-RetroRack/tests/stage_dependency_notices.py --self-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python MDA-RetroRack/tests/stage_dependency_notices.py JUCE dependency-notices
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $manifest = Get-Content -LiteralPath dependency-notices/NOTICE-MANIFEST.json -Raw | ConvertFrom-Json
@@ -129,6 +133,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ((Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $sha) { throw 'Module changed during SDK stream test' }
           Write-Host "MDA_REAL_SDK_STREAM_MODULE_SHA256=$sha"
+      - name: Enforce dependency notice gate before any package
+        if: ${{ !cancelled() && steps.notices.outcome == 'failure' }}
+        shell: pwsh
+        run: throw 'Dependency notice staging failed; no package authorized'
       - name: Seal the build for local verification
         id: seal
         shell: pwsh
