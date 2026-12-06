@@ -36,7 +36,7 @@ struct Rack {
             if(nested){auto callback=std::move(nested);callback();}
             auto n=std::min({size_t(request),input.size()-pos,size_t(7)});
             std::copy_n(input.data()+pos,n,dest);pos+=n;
-            return project_stream::Transfer{project_stream::Status::ok,int(n)};
+            return project_stream::Transfer{project_stream::StreamStatus::ok,int(n)};
         },8192,bytes))return false;
         project_pcm::View v;if(!project_pcm::inspect(bytes,8192,v))return false;
         std::scoped_lock lock(control);

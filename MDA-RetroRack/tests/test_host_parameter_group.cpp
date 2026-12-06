@@ -16,6 +16,30 @@ int main(){
     auto all=[&](unsigned v){for(auto x:saved)check(x==v);};
     auto write=[&](unsigned v){for(auto& x:words)x.store(v,std::memory_order_release);};
     check(capture());all(0);
+    // F05: global writer-busy is not same-thread reentry. Test the actual
+    // ownership guard with two live groups, a denied nested acquisition,
+    // a separate control thread, explicit finish, and scope exit.
+    HostParameterGroup other;
+    for(unsigned i=0;i<64;++i){
+        check(!group.ownedByCurrentThread()&&!other.ownedByCurrentThread());
+        {
+            auto guard=group.begin();check(guard&&group.ownedByCurrentThread());
+            auto denied=group.begin();check(!denied&&group.ownedByCurrentThread());
+            {
+                auto nested=other.begin();check(nested&&other.ownedByCurrentThread()&&group.ownedByCurrentThread());
+                std::thread ui([&]{
+                    check(!group.idle()&&!other.idle());
+                    check(!group.ownedByCurrentThread()&&!other.ownedByCurrentThread());
+                    auto concurrent=group.begin();check(!concurrent&&!group.ownedByCurrentThread());
+                });
+                ui.join();
+            }
+            check(group.ownedByCurrentThread()&&!other.ownedByCurrentThread()&&other.idle());
+            guard.finish();check(group.idle()&&!group.ownedByCurrentThread());
+        }
+        check(group.idle()&&other.idle()&&!group.ownedByCurrentThread()&&!other.ownedByCurrentThread());
+    }
+    std::puts("CODEX_GROUP_OWNERSHIP 64 independent-thread and nested-group controls PASS");
     for(unsigned n=1;n<=200;++n){
         auto previous=saved;
         {
