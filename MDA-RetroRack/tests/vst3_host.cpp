@@ -1131,6 +1131,154 @@ static int auditLoop882(const char* module){
 }
 
 
+// Public ABI: save while the recorder is still writing, not merely playing.
+// Independent fixed-format oracle; never include production parser/DSP.
+static void activeRecordingSaveTest(const char* module){
+    namespace loop=looplex_host_oracle;
+    namespace box=beatbox_host_oracle;
+    constexpr unsigned B=128, initialBoxBlocks=8, saves=4, maxBlocks=200;
+    using Bytes=std::span<const std::uint8_t>;
+    auto word=[](Bytes p,std::size_t offset){
+        require(offset+4<=p.size(),"active recording word bounds");
+        return loop::le32(p.data()+offset);
+    };
+    auto recordedConfig=[](Stream config,unsigned lane,float value){
+        const auto bits=std::bit_cast<std::uint32_t>(value);
+        for(unsigned j=0;j<4;++j)config.data[26+4*lane+j]=std::uint8_t(bits>>(8*j));
+        config.data.resize(config.data.size()-4);encode32(config,crc32(config.data));
+        return config;
+    };
+    struct Saved {Stream state; unsigned frames{};};
+    unsigned checked=0;std::uint64_t replayed=0;
+    for(unsigned rate:{44100u,48000u,88200u,96000u})for(bool beat:{false,true}){
+        const auto base=beat?beatBoxProject():looplexProject();
+        const auto active=recordedConfig(base,beat?10:2,1.f);
+        std::vector<Saved> captures;
+        auto inspect=[&](const Stream& state,const Stream& config){
+            const Bytes p(state.data);
+            constexpr unsigned start=12+86;
+            require(p.size()>=start+8+24+4,"active recording envelope length");
+            require(word(p,0)==(beat?0x3352444du:0x3252444du)&&word(p,4)==86&&word(p,8)==1,
+                    "active recording envelope header");
+            require(std::equal(config.data.begin(),config.data.end(),p.begin()+12),
+                    "active recording parameter state");
+            require(word(p,start)==0&&word(p,start+4)==p.size()-start-12&&
+                    loop::crc(p.first(p.size()-4))==word(p,p.size()-4),"active recording envelope CRC/length");
+            const auto payload=p.subspan(start+8,p.size()-start-12);
+            unsigned frames=0;
+            if(!beat){
+                frames=word(payload,8);
+                require(word(payload,0)==rate&&word(payload,4)==10&&frames&&frames%B==0&&
+                        frames<=maxBlocks*B&&payload.size()==12+4*frames,"active Looplex shape");
+                for(unsigned i=0;i<frames;++i){
+                    require(std::abs(int(loop::sample(p,2*i))-int(32768*loop::left(i/B)))<=2&&
+                            std::abs(int(loop::sample(p,2*i+1))-int(32768*loop::right(i/B)))<=2,
+                            "active Looplex input prefix");
+                }
+            }else{
+                frames=word(payload,20);
+                constexpr unsigned n=initialBoxBlocks*B;
+                require(word(payload,0)==0x314b4242u&&word(payload,4)==std::bit_cast<std::uint32_t>(float(rate))&&
+                        word(payload,8)==7&&word(payload,12)==n&&word(payload,16)==n&&frames&&frames%B==0&&
+                        frames<=maxBlocks*B&&payload.size()==24+4*(2*n+2*frames),"active BeatBox shape");
+                unsigned off=24;
+                for(unsigned ch=0;ch<4;++ch){
+                    const unsigned length=ch<2?n:frames;
+                    for(unsigned i=0;i<length;++i,off+=4)
+                        require(std::bit_cast<float>(word(payload,off))==box::sample(ch,i/B),"active BeatBox input prefix");
+                }
+            }
+            return frames;
+        };
+        Stream finalState;
+        unsigned total=0;
+        {
+            Host h(module);require(h.recall(base),"active recording base");h.start(rate);
+            Queue q;q.id=h.lane;
+            if(beat){
+                bool found=false;
+                for(const auto& info:h.metadata)if(std::u16string_view(info.title)==u"Slot 1 P11"){q.id=info.id;found=true;}
+                require(found,"active BeatBox record parameter");
+            }
+            Changes edits;edits.queues={&q};
+            if(beat)for(unsigned voice=0;voice<2;++voice){
+                q.points={{0,voice==0?.5:.7}};
+                for(unsigned b=0;b<initialBoxBlocks;++b)
+                    h.run(b?nullptr:&edits,box::left(voice,b),box::right(voice,b));
+            }
+            auto record=[&](unsigned b,IParameterChanges* change){
+                const float left=beat?box::left(2,b):loop::left(b);
+                const float right=beat?box::right(2,b):loop::right(b);
+                auto pcm=h.run(change,left,right);
+                for(unsigned i=0;i<B;++i)
+                    require(pcm[2*i]==(beat?.5f*(left+right):left)&&
+                            pcm[2*i+1]==(beat?.5f*(left+right):right),"active record monitor");
+            };
+            q.points={{0,1.}};record(0,&edits);
+            std::atomic<unsigned> calls=1;std::atomic<bool> good=true;
+            std::jthread worker([&](std::stop_token stop){
+                try{
+                    for(unsigned b=1;b<maxBlocks&&!stop.stop_requested();++b){
+                        record(b,nullptr);calls.store(b+1);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                    }
+                }catch(...){good=false;}
+            });
+            unsigned previous=0;
+            for(unsigned s=0;s<saves;++s){
+                const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+                while(calls.load()<=previous&&good.load()&&std::chrono::steady_clock::now()<deadline)
+                    std::this_thread::yield();
+                const auto before=calls.load();
+                require(good.load()&&before>previous&&before<maxBlocks,"active audio worker progress");
+                auto saved=h.state();
+                const auto after=calls.load();
+                const auto frames=inspect(saved,active);
+                require(frames/B>=before&&frames/B<=after+1&&after<maxBlocks,"snapshot not from active callback interval");
+                require(frames/B>previous,"snapshot did not advance");
+                previous=frames/B;captures.push_back({std::move(saved),frames});
+            }
+            worker.request_stop();worker.join();
+            total=calls.load()*B;
+            require(good.load()&&total<maxBlocks*B,"active recording worker completion");
+            q.points={{0,0.}};h.run(&edits,0,0);
+            finalState=h.state();
+            require(inspect(finalState,base)==total,"recording continued after saves");
+            h.close();
+        }
+        for(const auto& saved:captures){
+            // Exact prefix of the subsequently completed capture; cold recall
+            // must play that prefix, not resume recording from a saved edge.
+            if(!beat)for(unsigned i=0;i<2*saved.frames;++i)
+                require(loop::sample(saved.state.data,i)==loop::sample(finalState.data,i),"Looplex saved prefix changed");
+            Host h(module);require(h.recall(saved.state),"active recording cold recall");
+            h.start(rate);require(h.state().data==saved.state.data,"active recording cold state");
+            for(unsigned first=0;first<saved.frames;first+=B){
+                auto pcm=h.run(nullptr,0,0);
+                for(unsigned i=0;i<B;++i){
+                    const unsigned j=first+i;
+                    if(!beat){
+                        require(pcm[2*i]==float(loop::sample(saved.state.data,2*j))/32768.f&&
+                                pcm[2*i+1]==float(loop::sample(saved.state.data,2*j+1))/32768.f,"cold active Looplex playback");
+                    }else{
+                        const unsigned k=j+1;
+                        const float drums=k<initialBoxBlocks*B?1.0001f*box::sample(0,k/B)+1.0001f*box::sample(1,k/B):0.f;
+                        const float left=drums+(k<saved.frames?1.0001f*box::sample(2,k/B):0.f);
+                        const float right=drums+(k<saved.frames?1.0001f*box::sample(3,k/B):0.f);
+                        require(std::abs(pcm[2*i]-left)<1.e-6f&&std::abs(pcm[2*i+1]-right)<1.e-6f,"cold active BeatBox playback");
+                    }
+                }
+            }
+            require(h.state().data==saved.state.data,"cold playback unexpectedly recorded");
+            replayed+=saved.frames;++checked;h.close();
+        }
+        std::printf("ACTIVE_RECORD_SAVE effect=%s rate=%u saves=%u final_frames=%u PASS\n",
+                    beat?"BeatBox":"Looplex",rate,saves,total);
+    }
+    require(checked==32,"active recording coverage");
+    std::printf("ACTIVE_RECORD_SAVE_TOTAL saves=%u cold_frames=%llu PASS\n",checked,static_cast<unsigned long long>(replayed));
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
@@ -1223,6 +1371,7 @@ int main(int argc,char** argv) {
             std::printf("Public VocInput: %u historical pitch scenes, cold and rate recall, 6144 stereo frames and invalid seed rollback PASS\n",scenes);
             return 0;
         }
+        if(argc==3&&std::string_view(argv[2])=="active-record-save"){activeRecordingSaveTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="beatbox-recall"){beatBoxRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="looplex-recall"){looplexRecallTest(argv[1]);return 0;}
         if(argc==3&&std::string_view(argv[2])=="recall-order"){

@@ -201,3 +201,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-06 — W6 results and F08 diagnostic build
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent cb9214dd8feeec1dbac8ec75e733349231ea9d04 verified. Actual W6 log inspected, original F08 audit text, current ProjectStream.hpp, CMake plugin/host/GUI paths, README fixture instructions and relevant native host modes reopened. Scope evidence and diagnostic workflow only; no product source changes, no Linux release authorization or full audit assertion.
+
+
+## Continuation 2026-12-06 — F08 result and public recording-in-progress test
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent db544aafe20486eba18e854659f9f6f2ac335161 verified. Actual F08 log, public host and existing independent Looplex/BeatBox oracles, Processor save/capture/restore, snapshot storage-facing Loop/adapter, BeatBox DSP/capture/wire and mailbox reviewed. New scoped public fixture prepared, not compiled or executed yet; no full audit assertion.
