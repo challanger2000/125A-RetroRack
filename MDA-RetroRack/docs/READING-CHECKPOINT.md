@@ -231,3 +231,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged. START-HERE and A
 ## Continuation 2026-12-06 — W8 package test-system finding
 
 Same Engineering pin, same assignment. W8 raw logs reviewed, pinned JUCE ManifestHelper.cpp, SDK moduleinfocreator.cpp JSON5Writer and jsoncxx.h Document::parse relevant source passages read; actual local verifier input blob 5be41d209b5b32d95afd8792580bf17db1440872 matched prior pin, corrected script executed with 2 positive and 19 negative archive cases. This is test infrastructure only; no native verification of corrected verifier or new Windows build. Parent b07e79e2e510c732b5bb78d83da2236566a60f33 verified. FULL self-audit remains partial.
+
+
+## Continuation 2026-12-06 — SA02 confirmed and candidate correction
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged, START-HERE read complete; existing Audit Contract full-read checkpoint retained. Product parent 98ef4ce927a3aff81316919f108db3a0f6341340 verified. Actual diagnostic run/job logs read; relevant Processor.hpp, PatchVst3.cmake entry/exit, original pinned JUCE process() body, CMake test discovery and five additional state/capture headers inspected. Portable exact-blob positive and mutated negative tests executed. Native corrected candidate still NOT RUN. No public release or private test-package handover. 

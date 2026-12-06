@@ -3,6 +3,7 @@
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
+#include "../AudioCallbackOwner.hpp"
 #include "../ParameterBank.hpp"
 #include "../AutomationStages.hpp"
 #include "../OutputPeak.hpp"
@@ -41,6 +42,7 @@ class Processor final : public juce::AudioProcessor {
     struct Instance;
     struct Graph;
 
+    AudioCallbackOwner callbackOwner;
     std::mutex control;
     project_recall::Order recallOrder;
     automation::HostParameterGroup hostParameterGroup;
@@ -91,6 +93,7 @@ public:
     ~Processor() override;
     const juce::String getName() const override { return "125A MDA RetroRack"; }
     void prepareToPlay(double,int) override;
+    AudioCallbackOwner& callbackOwnership() noexcept {return callbackOwner;}
     bool readyForAudio() const noexcept {return prepared.load(std::memory_order_acquire);}
     void releaseResources() override { prepared.store(false); }
     bool isBusesLayoutSupported(const BusesLayout&) const override;

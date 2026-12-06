@@ -282,6 +282,16 @@ function(mda_patch_vst3)
 [=[        if (pluginInstance == nullptr)
             return kResultFalse;
 
+        // JUCE CriticalSection is recursive on the same thread. A separate
+        // per-instance owner covers both audio paths, including zero-frame
+        // flush and outgoing host callbacks, until process() actually returns.
+        std::optional<mda_rack::AudioCallbackOwner::Guard> mdaProcessOwner;
+        if (auto* owner = dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance))
+        {
+            mdaProcessOwner.emplace (owner->callbackOwnership());
+            if (! *mdaProcessOwner)
+                return kResultFalse;
+        }
         std::optional<ScopedTryLock> mdaCallbackLock;
         mdaCallbackLock.emplace (pluginInstance->getCallbackLock());
         if (! mdaCallbackLock->isLocked())
