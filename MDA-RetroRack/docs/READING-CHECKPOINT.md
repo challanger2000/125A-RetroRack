@@ -226,3 +226,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — own FULL self-audit reopened
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged. START-HERE and AUDIT-COMPLETENESS-CONTRACT read fully; prior unchanged applicable reading record retained. Product parent 0a8c6231c3f49e52b2a5c6b8b5f6b2abb78c56cc verified; MDA AGENTS, current checkpoint and self-audit consulted. New source coverage and actual local oracle results in SELF-AUDIT-V0.1.0.md. New callback-reentry host probe not yet executed. Owner requests no DAW package prior to our own and subsequent Codex audits. No product change, no audit completion assertion.
+
+
+## Continuation 2026-12-06 — W8 package test-system finding
+
+Same Engineering pin, same assignment. W8 raw logs reviewed, pinned JUCE ManifestHelper.cpp, SDK moduleinfocreator.cpp JSON5Writer and jsoncxx.h Document::parse relevant source passages read; actual local verifier input blob 5be41d209b5b32d95afd8792580bf17db1440872 matched prior pin, corrected script executed with 2 positive and 19 negative archive cases. This is test infrastructure only; no native verification of corrected verifier or new Windows build. Parent b07e79e2e510c732b5bb78d83da2236566a60f33 verified. FULL self-audit remains partial.

@@ -30,6 +30,61 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parse_moduleinfo(data):
+    # The pinned Steinberg generator is JSON5Writer, which emits trailing
+    # commas. Accept only that extension; preserve all quoted string bytes.
+    source = data.decode('utf-8-sig')
+    parts = []
+    last = ''
+    i = 0
+    while i < len(source):
+        ch = source[i]
+        if ch == '"':
+            end = i + 1
+            while end < len(source):
+                if source[end] == '\\':
+                    end += 2
+                    continue
+                if source[end] == '"':
+                    break
+                end += 1
+            need(end < len(source), 'Unterminated moduleinfo string')
+            parts.append(source[i:end+1]); last = '"'; i = end+1
+            continue
+        if ch == ',':
+            j = i + 1
+            while j < len(source) and source[j] in ' \t\r\n':
+                j += 1
+            if j < len(source) and source[j] in '}]':
+                need(last and last not in '[{,:', 'Invalid moduleinfo comma')
+                i += 1; last = ','; continue
+        parts.append(ch)
+        if ch not in ' \t\r\n': last = ch
+        i += 1
+    def unique(pairs):
+        result = {}
+        for k, v in pairs:
+            need(k not in result, 'Duplicate moduleinfo key')
+            result[k] = v
+        return result
+    def reject_constant(value):
+        raise ValueError('Non-JSON numeric constant: ' + value)
+    info = json.loads(''.join(parts), object_pairs_hook=unique, parse_constant=reject_constant)
+    need(isinstance(info, dict) and info.get('Name') == BUNDLE[:-5] and
+         info.get('Version') == '0.1.0', 'Incorrect moduleinfo identity')
+    factory, classes = info.get('Factory Info'), info.get('Classes')
+    need(isinstance(factory, dict) and factory.get('Vendor') == '125A Systems' and
+         isinstance(classes, list) and all(isinstance(c, dict) for c in classes),
+         'Incorrect moduleinfo factory/classes')
+    cids = [c.get('CID') for c in classes]
+    need(all(isinstance(cid, str) and re.fullmatch(r'[0-9A-Fa-f]{32}', cid) for cid in cids) and
+         len({cid.lower() for cid in cids}) == len(cids), 'Invalid moduleinfo class ID')
+    categories = [c.get('Category') for c in classes]
+    need(categories.count('Audio Module Class') == 1 and categories.count('Component Controller Class') == 1,
+         'Missing or duplicate component/controller class')
+    return info
+
+
 def verify(stage, archive, module_sha, commit, run):
     need(re.fullmatch(r'[0-9a-f]{64}', module_sha), 'Invalid expected module hash')
     need(re.fullmatch(r'[0-9a-f]{40}', commit), 'Invalid expected commit')
@@ -59,7 +114,7 @@ def verify(stage, archive, module_sha, commit, run):
     need(qa.get('tester_status') == 'PASS' or
          (qa.get('tester_status') == 'WARNING' and qa.get('private_test_only') is True),
          'Non-approved independent status')
-    obj(INFO)
+    parse_moduleinfo(files[INFO])
     notices = obj(NOTICES + 'NOTICE-MANIFEST.json')
     need(notices.get('juce_commit') == PIN and all(notices.get(k) is False for k in
          ('entitlement_verified', 'complete_attribution_verified', 'release_approved')),
@@ -107,7 +162,14 @@ def self_test():
         archive = root / 'build.zip'; commit = 'a' * 40; run = '123'; module = b'fixture, not a VST3'
         digest = sha(module)
         baseline = {name: b'fixture' for name in ROOTS}
-        baseline.update({MODULE: module, INFO: b'{}', 'BUILD.json': json.dumps(dict(commit=commit, run=run,
+        moduleinfo = dict(Name=BUNDLE[:-5], Version='0.1.0', **{'Factory Info': {'Vendor': '125A Systems'},
+            'Classes': [{'CID': 'a'*32, 'Category': 'Audio Module Class', 'Name': 'quoted, } \" string'},
+                        {'CID': 'b'*32, 'Category': 'Component Controller Class'}]})
+        strict_info = json.dumps(moduleinfo).encode()
+        # Generate the same JSON5 trailing commas as the pinned SDK writer.
+        trailing_info = b'{"Name":"125A MDA RetroRack","Version":"0.1.0","Factory Info":{"Vendor":"125A Systems",},"Classes":[{"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Category":"Audio Module Class","Name":"quoted, } \\\" string",},{"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Category":"Component Controller Class",},],}'
+        need(parse_moduleinfo(strict_info) == parse_moduleinfo(trailing_info), 'JSON5 string bytes changed')
+        baseline.update({MODULE: module, INFO: trailing_info, 'BUILD.json': json.dumps(dict(commit=commit, run=run,
             module_sha256=digest, purpose='PRIVATE_DAW_TEST_ONLY', release_approved=False)).encode(),
             'INDEPENDENT-QA.json': json.dumps(dict(module_sha256=digest, tester_exit=0, tester_status='WARNING',
             private_test_only=True, validator_passed=47, validator_failed=0, release_approved=False,
@@ -133,6 +195,13 @@ def self_test():
                 if valid: raise
             else: need(valid, 'Invalid package accepted')
         check(baseline, baseline, True)
+        strict = dict(baseline, **{INFO: strict_info}); check(strict, strict, True)
+        for data in (b'{"Name":,}', b'{,}', trailing_info.replace(b'"Classes":[', b'"Classes":[,'),
+                     trailing_info.replace(b'"Version":"0.1.0"', b'"Version":"9.9.9"'),
+                     trailing_info.replace(b'"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"', b'"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'),
+                     trailing_info.replace(b'"Version":', b'"Version":"0.1.0","Version":'),
+                     trailing_info.replace(b'"Component Controller Class"', b'"Other"')):
+            changed = dict(baseline, **{INFO: data}); check(changed, changed, False)
         check(baseline, dict(baseline, **{MODULE: b'x'}), False)
         missing = dict(baseline); del missing[INFO]; check(baseline, missing, False)
         check(baseline, dict(baseline, **{'extra.txt': b'x'}), False)
@@ -143,7 +212,7 @@ def self_test():
         for field, value in [('tester_status', 'FAIL'), ('private_test_only', False), ('validator_failed', 1), ('release_approved', True)]:
             qa = json.loads(baseline['INDEPENDENT-QA.json']); qa[field] = value
             changed = dict(baseline, **{'INDEPENDENT-QA.json': json.dumps(qa).encode()}); check(changed, changed, False)
-        print('PACKAGE_SELFTEST: 1 valid synthetic archive / 12 rejected fixtures PASS')
+        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 19 rejected fixtures PASS')
 
 
 if __name__ == '__main__':
