@@ -73,6 +73,7 @@ struct Stream final : Borrowed<IBStream> {
     int maxRead=4096;
     bool failRead{};
     bool falseEof{};
+    bool terminalEof{};
     bool rejectSeek{};
     std::function<void()> onRead,onSeek,onQuery;
     tresult PLUGIN_API queryInterface(const TUID id,void** obj)override {
@@ -86,7 +87,7 @@ struct Stream final : Borrowed<IBStream> {
         if(failRead&&pos>=17)return kInternalError;
         const auto n=std::min({data.size()-pos,static_cast<std::size_t>(size),static_cast<std::size_t>(maxRead)});
         if(n)std::memcpy(target,data.data()+pos,n);
-        pos+=n;if(got)*got=static_cast<int32>(n);return !n&&falseEof?kResultFalse:kResultOk;
+        pos+=n;if(got)*got=static_cast<int32>(n);return (!n&&falseEof)||(terminalEof&&pos==data.size())?kResultFalse:kResultOk;
     }
     tresult PLUGIN_API write(void* from,int32 size,int32* written)override {
         if(size<0)return kResultFalse;
@@ -1086,6 +1087,7 @@ static void callbackTimingTest(const char* module){
 #include "AuditKnownFindings.hpp"
 #include "AuditHostText.hpp"
 #include "AuditOriginalEngagement.hpp"
+#include "CodexRegressions.hpp"
 
 static int auditLoop882(const char* module){
     namespace oracle=looplex_host_oracle;
@@ -1126,6 +1128,11 @@ static int auditLoop882(const char* module){
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
+        if(argc==3&&std::string_view(argv[2])=="codex-corrections"){
+            char* args[]{argv[0],argv[1]};
+            const int a=codex_transport::run(2,args),b=codex_bypass::run(2,args),c=codex_dsp::run(2,args),d=codex_state::run(argv[1]);
+            return a||b||c||d?1:0;
+        }
         if(argc==3&&std::string_view(argv[2])=="audit-known-findings")return auditKnownFindings(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-host-text")return auditHostText(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-original-engagement")return audit_original::run(argv[1]);

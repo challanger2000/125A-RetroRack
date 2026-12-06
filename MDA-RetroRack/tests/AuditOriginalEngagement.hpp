@@ -102,12 +102,14 @@ template<class Original> void measure(Fx type,const char* name){
                 }
             }
             rl=l;rr=r;
+            const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie;
+            if(continuousOriginal){float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};ref->processReplacing(ri,ro,int(frames));}
             constexpr unsigned lengths[]{63,128,512,31};
             unsigned block=0;
             for(unsigned at=1;at<=frames;){
                 const unsigned n=std::min(lengths[block++%4],frames-at+1);
                 float* ri[]{rl.data()+at,rr.data()+at};float* ro[]{a.data()+at,b.data()+at};
-                ref->processReplacing(ri,ro,int(n));
+                if(!continuousOriginal)ref->processReplacing(ri,ro,int(n));
                 std::fill_n(x.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 std::fill_n(y.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 float* in[]{l.data()+at,r.data()+at};float* out[]{x.data()+at,y.data()+at};

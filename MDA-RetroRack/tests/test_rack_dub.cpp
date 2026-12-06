@@ -11,7 +11,7 @@ int main(){
  size_t blocks=0,tail=0,recall=0;
  for(float sr:{44100.f,48000.f,96000.f})for(size_t n:{512,8192})for(int scene=0;scene<3;++scene){
   Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));auto id=rack.add(Fx::DubDelay);check(id);
-  batch4_dsp::DubDelay d(sr);
+  rack_dub_delay_dsp::DubDelay d(sr);
   auto set=[&](size_t p,float v){check(rack.set(id,p,v));d.setParameter(int(p),v);};
   if(scene==1){set(0,1.f);set(3,1.f);set(4,1.f);set(5,1.f);}
   if(scene==2){set(0,.15f);set(1,.95f);set(3,.8f);set(5,.8f);}
@@ -31,5 +31,5 @@ int main(){
   ls[0]=.2f;rs[0]=.1f;check(rack.render(ls,rs,as,bs)==Render::ok&&copy.render(ls,rs,xs,ys)==Render::ok&&exact(as,xs)&&exact(bs,ys));
  }
  check(tail>0);
- std::cout<<blocks<<" exact direct blocks; "<<recall<<" exact recall blocks; "<<tail<<" nonzero tail blocks; reset PASS\n";
+ std::cout<<blocks<<" exact corrected-kernel integration blocks; "<<recall<<" exact recall blocks; "<<tail<<" nonzero tail blocks; reset PASS\n";
 }
