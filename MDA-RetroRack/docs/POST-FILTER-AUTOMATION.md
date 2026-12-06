@@ -41,3 +41,5 @@ setting or the post-filter behavior of other effects.
   seven parameter profiles, block sizes from 1 to 1024. Check finite
   stereo and internal detector result for the entire run. This is not an
   output headroom or a sample-accuracy qualification.
+
+SA08: Combo now also preserves the early and late filter states across audio callbacks; the historical tiny-state heuristic could erase significant remaining energy of the later stages. See the independent impulse/partition regression in SELF-AUDIT-V0.1.0.md. The realtime Processor already scopes denormal handling. No gain or coefficient changes.

@@ -271,3 +271,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — W10 and SA07
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior full audit-contract receipt retained. Product parent acaf85845f097b1bde53f68a38a8248cc092c896 verified. W10 raw evidence recorded (previous turn's actual log inspection). Batch7DSP.hpp Combo section, RackCheckedBuffers.hpp Combo section and relevant older comparison tests inspected. Executed exact extracted process-body red/green experiment against isolated member fixture, not full production build. Added full production regression and adapted older reference paths; not yet executed in full context. No CI requested, no package.
+
+
+## Continuation 2026-12-06 — Combo setter / SA08
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior audit-contract reading retained. Product parent cf488bc1364bb63f1d8b5babccf86e63c72d27b7 verified. Actual inherited Combo class and corrected checked routine exact extraction verified; complete constructor/setter and independent PCM oracle now tested locally. New impulse partition red/green and sanitizer tests executed. Native host integration prepared and one consolidated CI triggered; results pending. No package or FULL AUDIT completion assertion.

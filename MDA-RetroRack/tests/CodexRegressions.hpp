@@ -1,5 +1,6 @@
 #pragma once
 #include <numbers>
+#include "ComboStereoOracle.hpp"
 #include <algorithm>
 // Derived from immutable independent Codex counterexamples, corrected expected outcomes.
 namespace codex_transport {
@@ -337,9 +338,9 @@ Stereo fixture(Effect effect, unsigned rate, bool retrigger)
 }
 
 Stereo render(Host& host, Effect effect, float setting, unsigned rate, std::initializer_list<unsigned> lengths,
-              int32 mode, const Stereo& signal)
+              int32 mode, const Stereo& signal,const Stream* overrideConfig=nullptr)
 {
-    require(host.recall(configuration(effect, setting)), "public configuration rejected");
+    require(host.recall(overrideConfig?*overrideConfig:configuration(effect, setting)), "public configuration rejected");
     ProcessSetup setup{mode,kSample32,2048,double(rate)};
     require(host.audio->setupProcessing(setup)==kResultOk,"setup processing");
     require(host.component->setActive(true)==kResultOk&&host.audio->setProcessing(true)==kResultOk,"activate processing");
@@ -479,6 +480,39 @@ Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
     host.close();return output;
 }
 
+
+void auditCombo(const char* module,unsigned rate){
+    constexpr unsigned frames=8192;
+    for(int speaker=0;speaker<7;++speaker)for(float drive:{.25f,.75f})for(float stereo:{.25f,.75f}){
+        const std::array<float,7> params{(float(speaker)+.5f)/6.9f,drive,.5f,.5f,stereo,.3f,.5f};
+        Stream config;
+        for(auto v:{magic,920u,0x3f800000u,0u,1u,1u})encode32(config,v);
+        config.data.push_back(22);config.data.push_back(0);
+        for(unsigned i=0;i<14;++i)encodeFloat(config,i<params.size()?params[i]:0.f);
+        encode32(config,crc32(config.data));
+        Stereo signal{std::vector<float>(frames),std::vector<float>(frames)};
+        signal[0][0]=.5f;signal[1][0]=.25f;
+        signal[0][1003]=-.2f;signal[1][1003]=.1f;
+        ComboStereoOracle reference{float(rate)};
+        for(unsigned k=0;k<params.size();++k)reference.setParameter(int(k),params[k]);
+        Stereo expected{std::vector<float>(frames),std::vector<float>(frames)};
+        const float* in[]{signal[0].data(),signal[1].data()};
+        float* out[]{expected[0].data(),expected[1].data()};
+        reference.processReplacing(in,out,int(frames));
+        require(peak(expected)>.0001,"SA07/08 reference engaged");
+        auto runCombo=[&](unsigned block,int32 mode){
+            Host host(module);
+            auto result=render(host,Effect::Ambience,0.f,rate,{block},mode,signal,&config);
+            host.close();return result;
+        };
+        auto actual=runCombo(64,kRealtime),offline=runCombo(512,kOffline);
+        require(actual==offline&&actual==runCombo(2048,kRealtime),"SA08 Combo partition and render mode");
+        const auto e=compare(expected,actual);
+        require(e.peak<=2.e-6+2.e-6*peak(expected),"SA07/08 Combo independent reference");
+        std::printf("SA07_08_NATIVE rate=%u speaker=%d drive=%.2f stereo=%.2f error=%.9g exact partition PASS\n",rate,speaker,drive,stereo,e.peak);
+    }
+}
+
 void auditTailAndDecimator(const char* module,unsigned rate){
     // Genuine rate and mode changes, not merely unrelated gain/cutoff edits.
     for(auto pair:{std::array<float,2>{.25f,.35f},std::array<float,2>{.65f,.75f},std::array<float,2>{.25f,.75f}}){
@@ -514,6 +548,7 @@ inline int run(int argc, char** argv)
     try {
         for (unsigned rate : {44100u,48000u,88200u,96000u}) {
             auditTailAndDecimator(argv[1],rate);
+            auditCombo(argv[1],rate);
             for (float setting : {.1f,.9f}) {
                 const auto small=run(argv[1],Effect::Degrade,setting,rate,{512},kRealtime);
                 const auto large=run(argv[1],Effect::Degrade,setting,rate,{2048},kOffline);
