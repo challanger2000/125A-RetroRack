@@ -99,7 +99,9 @@ struct Processor::Instance {
         if(setter_history::applies(static_cast<unsigned>(info.type)))appliedSetterHistory.store(dsp.setterHistory(),std::memory_order_release);
     }
     float appliedBypass{};
-    juce::SmoothedValue<float> wet;
+    struct BypassSmoother : juce::SmoothedValue<float> {
+        std::size_t remaining() const noexcept {return static_cast<std::size_t>(this->countdown);}
+    } wet;
 
     Instance(Fx type,unsigned bank,float rate)
         :info{type,bank,{}},dsp(type),parameterCount(static_cast<unsigned>(dsp.count())),preparedRate(rate) {
@@ -269,11 +271,12 @@ bool Processor::rebuildState(float rate,const std::array<float,parameterCount>& 
     return true;
 }
 
-bool Processor::captureSaveValues() noexcept {
+bool Processor::captureSaveValues(bool requireIdle) noexcept {
     ParameterBank::State state;
-    if(!hostParameterGroup.stable([&]{
-        return parameterBank.snapshot(state,32)&&state.epoch==epoch.load(std::memory_order_acquire);
-    }))return false;
+    auto read=[&]{return parameterBank.snapshot(state,32)&&state.epoch==epoch.load(std::memory_order_acquire);};
+    // Ordinary parameter-only projects can save any immutable published bank.
+    // DSP-owned recordings/history still require the audio boundary.
+    if(!(requireIdle?hostParameterGroup.stable(read):read()))return false;
     std::array<float,banks> seeds{};seeds.fill(-1.f);
     for(const auto& owner:saveOwners)if(owner&&owner->info.type==Fx::VocInput){
         const auto bank=owner->info.bank;
@@ -476,9 +479,12 @@ void Processor::renderSegment(juce::AudioBuffer<float>& buffer,bool forcedBypass
 }
 
 void Processor::renderEffect(Instance& instance,std::span<float> l,std::span<float> r) noexcept {
-    const auto n=l.size();
     if(instance.fault.load(std::memory_order_relaxed))return;
-    if(instance.wet.getCurrentValue()==0.f&&!instance.wet.isSmoothing())return;
+    const auto n=instance.wet.getTargetValue()==0.f
+        ?std::min(l.size(),instance.wet.remaining()):l.size();
+    if(n==0)return;
+    // Freeze DSP at the exact end of the fade, not at a host block boundary.
+    l=l.first(n);r=r.first(n);
     auto a=std::span(scratch[0]).first(n), b=std::span(scratch[1]).first(n);
     const auto good=instance.dsp.process(l,r,a,b) && instance.dsp.finite()
                  && std::all_of(a.begin(),a.end(),[](float v){return std::isfinite(v);})
@@ -632,10 +638,10 @@ std::array<float,26> Processor::meter(unsigned bank) {
 
 bool Processor::saveProjectState(juce::MemoryBlock& state) {
     // Reject reentrant mid-group saves before waiting for a control owner.
-    if(!hostParameterGroup.idle())return false;
+    if(hostParameterGroup.ownedByCurrentThread())return false;
     std::scoped_lock lock(control);
     collect();
-    if(!saveCapture.idle()||!hostParameterGroup.idle())return false;
+    if(!saveCapture.idle())return false;
     saveValuesValid=false;
     saveOwners.fill(nullptr);
     // Keep owners alive even if the control request is cancelled while audio
@@ -681,7 +687,7 @@ bool Processor::saveProjectState(juce::MemoryBlock& state) {
             if(!captureSaveValues())return false;
         }else if(!saveValuesValid)return false;
     }else{
-        if(!captureSaveValues())return false;
+        if(!captureSaveValues(false))return false;
     }
     static_assert(banks==project_pcm::banks&&2+4*controlsPerBank==project_pcm::configRow);
     static_assert(static_cast<unsigned>(Fx::Looplex)==project_pcm::looplexType);

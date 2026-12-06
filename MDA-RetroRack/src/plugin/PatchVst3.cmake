@@ -119,6 +119,41 @@ function(mda_patch_vst3)
                     continue;
                 }]=])
 
+    # Optional ProcessContext is not an implicit STOP. A rejected queue must
+    # not publish transport either. MDA does not consume JUCE's playhead in DSP.
+    replace_exact([=[        if (data.processContext != nullptr)
+        {
+            processContext = *data.processContext;
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = (processContext.state & Vst::ProcessContext::kPlaying) != 0;
+        }
+        else
+        {
+            zerostruct (processContext);
+
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = false;
+        }]=]
+[=[        if (dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance) == nullptr)
+        {
+            if (data.processContext != nullptr)
+            {
+                processContext = *data.processContext;
+    
+                if (juceVST3EditController != nullptr)
+                    juceVST3EditController->vst3IsPlaying = (processContext.state & Vst::ProcessContext::kPlaying) != 0;
+            }
+            else
+            {
+                zerostruct (processContext);
+    
+                if (juceVST3EditController != nullptr)
+                    juceVST3EditController->vst3IsPlaying = false;
+            }
+        }
+        // MDA publishes transport only after accepting the entire callback.]=])
+
     # Retain JUCE's bus remapper and lifecycle, but use MDA's sample-local
     # timeline rather than stock last-point delivery for MDA parameters.
     replace_exact([=[        if (data.inputParameterChanges != nullptr)
@@ -259,7 +294,13 @@ function(mda_patch_vst3)
 [=[            // Already held by the nonwaiting entry guard in process().
             pluginInstance->setNonRealtime]=])
     replace_exact([=[        if (auto* changes = data.outputParameterChanges)]=]
-[=[        mdaCallbackLock.reset();
+[=[        if (dynamic_cast<mda_rack::plugin::Processor*> (pluginInstance) != nullptr && data.processContext != nullptr)
+        {
+            processContext = *data.processContext;
+            if (juceVST3EditController != nullptr)
+                juceVST3EditController->vst3IsPlaying = (processContext.state & Vst::ProcessContext::kPlaying) != 0;
+        }
+        mdaCallbackLock.reset();
         if (auto* changes = data.outputParameterChanges)]=])
 
     # The FL Studio lifecycle guard may still wait on the control thread,

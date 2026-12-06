@@ -79,7 +79,7 @@ class Processor final : public juce::AudioProcessor {
     void adopt() noexcept;
     bool restore(const void*, int, bool keepWindow,project_recall::Order::Ticket);
     bool rebuildState(float,const std::array<float,parameterCount>&);
-    bool captureSaveValues() noexcept;
+    bool captureSaveValues(bool requireIdle=true) noexcept;
     void serviceProjectCapture() noexcept;
     void render(juce::AudioBuffer<float>&,bool) noexcept;
     void renderSegment(juce::AudioBuffer<float>&,bool,std::size_t firstFrame,std::size_t frames,const std::array<float,parameterCount>* values) noexcept;
