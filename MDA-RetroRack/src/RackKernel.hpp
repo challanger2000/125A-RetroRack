@@ -14,6 +14,7 @@
 #include "RackDetuneCheckedDSP.hpp"
 #include "../research/portable-pilot/Batch6DSP.hpp"
 #include "RackTrackerDSP.hpp"
+#include "RackVocoderDSP.hpp"
 #include "../research/portable-pilot/Batch7DSP.hpp"
 #include "../research/portable-pilot/RackDitherDSP.hpp"
 #include "../research/portable-pilot/Batch8DSP.hpp"
@@ -49,7 +50,7 @@ class RackKernel {
     using RePsychoPtr=std::unique_ptr<rack_repsycho_dsp::RePsycho>;
     using DetunePtr=std::unique_ptr<rack_detune_checked_dsp::Detune>;
     using Tracker=rack_tracker_dsp::Tracker;
-    using Vocoder=batch6_dsp::Vocoder;
+    using Vocoder=rack_vocoder_dsp::Vocoder;
     using Combo=rack_checked_buffer_dsp::Combo;
     using Leslie=rack_checked_buffer_dsp::Leslie;
     using Shepard=batch7_dsp::Shepard;

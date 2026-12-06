@@ -1,6 +1,7 @@
 #pragma once
 #include <numbers>
 #include "ComboStereoOracle.hpp"
+#include "../research/portable-pilot/Batch6DSP.hpp"
 #include <algorithm>
 // Derived from immutable independent Codex counterexamples, corrected expected outcomes.
 namespace codex_transport {
@@ -513,6 +514,57 @@ void auditCombo(const char* module,unsigned rate){
     }
 }
 
+
+void auditTrackerVocoder(const char* module,unsigned rate){
+    auto configFor=[](unsigned fx,const std::array<float,8>& params){
+        Stream config;
+        for(auto v:{magic,920u,0x3f800000u,0u,1u,1u})encode32(config,v);
+        config.data.push_back(static_cast<std::uint8_t>(fx));config.data.push_back(0);
+        for(unsigned i=0;i<14;++i)encodeFloat(config,i<params.size()?params[i]:0.f);
+        encode32(config,crc32(config.data));return config;
+    };
+    for(unsigned edge:{64u,512u})for(float level:{.25f,.5f}){
+        constexpr unsigned frames=4096;
+        const std::array<float,8> p{1.f,1.f,1.f,.97f,.5f,.8f,.5f,.5f};
+        auto config=configFor(20,p);
+        batch6_dsp::Tracker ref{float(rate)};
+        for(unsigned k=0;k<p.size();++k)ref.setParameter(int(k),p[k]);
+        Stereo signal{std::vector<float>(frames),std::vector<float>(frames)},expected=signal;
+        signal[0][edge-2]=level;signal[0][edge-1]=-ref.fo*level;
+        const float* in[]{signal[0].data(),signal[1].data()};float* out[]{expected[0].data(),expected[1].data()};
+        ref.processReplacing(in,out,int(frames));
+        double energy=0;
+        for(unsigned i=edge;i<frames;++i)energy+=double(expected[1][i])*expected[1][i];
+        require(energy>1.e-10,"SA09 reference tail exists");
+        auto runTracker=[&](unsigned block,int32 mode){Host host(module);auto result=render(host,Effect::Ambience,0.f,rate,{block},mode,signal,&config);host.close();return result;};
+        auto actual=runTracker(64,kRealtime),offline=runTracker(512,kOffline);
+        require(actual==offline&&actual==runTracker(2048,kRealtime),"SA09 partition");
+        require(compare(expected,actual).peak<=1.e-8,"SA09 original uninterrupted tail");
+        std::printf("SA09_NATIVE rate=%u edge=%u level=%.2f error=%.9g PASS\n",rate,edge,level,compare(expected,actual).peak);
+    }
+    for(float bands:{.25f,.75f})for(float swap:{.25f,.75f}){
+        constexpr unsigned frames=8192,edge=4096;
+        const std::array<float,8> p{swap,.5f,0.f,0.f,.3f,.55f,.6667f,bands};
+        auto config=configFor(21,p);
+        batch6_dsp::Vocoder ref{float(rate)};
+        for(unsigned k=0;k<p.size();++k)ref.setParameter(int(k),p[k]);
+        Stereo signal{std::vector<float>(frames),std::vector<float>(frames)},expected=signal;
+        auto& mod=signal[swap>.5f?1:0];auto& carrier=signal[swap>.5f?0:1];
+        for(unsigned i=0;i<edge-2;++i)mod[i]=.25f*std::sin(float(i)*.07f);
+        for(unsigned i=edge;i<frames;++i)carrier[i]=.15f*std::sin(float(i-edge)*.11f);
+        const float* in[]{signal[0].data(),signal[1].data()};float* out[]{expected[0].data(),expected[1].data()};
+        ref.processReplacing(in,out,int(frames));
+        double energy=0;
+        for(unsigned i=edge;i<frames;++i)energy+=double(expected[0][i])*expected[0][i];
+        require(energy>1.e-10,"SA10 reference history engaged");
+        auto runVocoder=[&](unsigned block,int32 mode){Host host(module);auto result=render(host,Effect::Ambience,0.f,rate,{block},mode,signal,&config);host.close();return result;};
+        auto actual=runVocoder(64,kRealtime),offline=runVocoder(512,kOffline);
+        require(actual==offline&&actual==runVocoder(2048,kRealtime),"SA10 partition");
+        require(compare(expected,actual).peak<=2.e-6,"SA10 original uninterrupted history");
+        std::printf("SA10_NATIVE rate=%u bands=%.2f swap=%.2f error=%.9g PASS\n",rate,bands,swap,compare(expected,actual).peak);
+    }
+}
+
 void auditTailAndDecimator(const char* module,unsigned rate){
     // Genuine rate and mode changes, not merely unrelated gain/cutoff edits.
     for(auto pair:{std::array<float,2>{.25f,.35f},std::array<float,2>{.65f,.75f},std::array<float,2>{.25f,.75f}}){
@@ -549,6 +601,7 @@ inline int run(int argc, char** argv)
         for (unsigned rate : {44100u,48000u,88200u,96000u}) {
             auditTailAndDecimator(argv[1],rate);
             auditCombo(argv[1],rate);
+            auditTrackerVocoder(argv[1],rate);
             for (float setting : {.1f,.9f}) {
                 const auto small=run(argv[1],Effect::Degrade,setting,rate,{512},kRealtime);
                 const auto large=run(argv[1],Effect::Degrade,setting,rate,{2048},kOffline);
