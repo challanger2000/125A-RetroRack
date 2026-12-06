@@ -17,3 +17,38 @@ license. Public binary distribution depends on satisfying the applicable
 terms. No commercial entitlement is asserted in this repository. The VST3
 SDK bundled by JUCE is licensed under MIT. Include the exact dependency
 license notices when packaging an authorized test build.
+
+
+## Bundled graphics and compression dependencies
+
+The JUCE-based implementation includes Independent JPEG Group software.
+The pinned JUCE sources include the IJG README and the JUCE-specific
+libjpeg change description, PNG Reference Library license, zlib license
+and README, HarfBuzz Old MIT notice and SheenBidi Apache 2.0 license.
+The pinned JUCE license index also identifies the PreSonus extension
+interfaces as public domain. These acknowledgements are not a claim that
+every source-file attribution has been reviewed.
+
+The Windows VST3 target's declared JUCE module dependencies include
+audio processors/headless, audio basics, GUI extra/basics, graphics,
+events, data structures and core. The build does not target AAX, AU,
+ASIO driver integration, LV2 or the JUCE examples. The actual compiled
+dependency/feature inventory still needs to be checked against the
+final distributable binary. Using ASIO in the DAW does not imply the
+plugin links the ASIO SDK.
+
+Run the staging tool from the exact clean pinned JUCE checkout:
+
+```powershell
+python MDA-RetroRack/tests/stage_dependency_notices.py C:/deps/JUCE C:/stage/DEPENDENCY-NOTICES
+```
+
+All twelve expected file paths and Git blob identities have been
+independently resolved from the complete pinned JUCE repository tree.
+The tool verifies the checkout and writes canonical Git blob contents
+rather than line-ending-transformed working-tree copies. Its manifest
+records the byte hashes of the staged files. Actual staging execution,
+full attribution completeness, branding assets and legal authorization
+remain separate release requirements. Do not copy fonts or private
+branding source trees into a public build.
+
