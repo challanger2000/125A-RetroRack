@@ -246,3 +246,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — SA05 Ambience
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete and prior audit-contract reading retained. Product parent 307320d8679b0f4e0de7158494dc55dc58a147f2 verified. Five further adapter headers fully inspected; inherited Ambience and original test relevant ranges inspected. Exact local production and candidate adapter hashes verified and actual red-before/green-after executed. Native correction verification not run; no new CI triggered, package deferred. See self-audit SA05.
+
+
+## Continuation 2026-12-06 — SA06 Degrade
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE complete, prior full audit-contract reading retained. Product parent 4127c71b19eefd805aa82579543b83903e61482b verified. Five inherited headers and two Degrade tests read fully, post-filter automation document reviewed. Exact source local hash, old negative and new release/sanitizer runs recorded in self-audit SA06. Native verification pending, no additional CI requested. Owner accepts justified correction of historic functional bugs, not sound redesign.
