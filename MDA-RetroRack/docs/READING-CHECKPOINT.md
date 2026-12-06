@@ -196,3 +196,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — W5 packaging false mismatch
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 9f838010328a7594e19ec8bc364f9b1f79724116 verified. Actual W5 log, notice staging and workflow reviewed; upstream exact jpglib README blob checked, standalone Git 2.47.3 line-ending failure reproduced for pure and mixed CRLF. Scope packaging/test workflow only, no full audit assertion.
+
+
+## Continuation 2026-12-06 — W6 results and F08 diagnostic build
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent cb9214dd8feeec1dbac8ec75e733349231ea9d04 verified. Actual W6 log inspected, original F08 audit text, current ProjectStream.hpp, CMake plugin/host/GUI paths, README fixture instructions and relevant native host modes reopened. Scope evidence and diagnostic workflow only; no product source changes, no Linux release authorization or full audit assertion.

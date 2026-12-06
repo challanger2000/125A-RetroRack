@@ -1,0 +1,42 @@
+name: MDA RetroRack - F08 Linux diagnostic fixture
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/mda-v0.1.0]
+    paths: [.github/workflows/mda-linux-fixture.yml]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
+          path: JUCE
+          persist-credentials: false
+      - name: Install diagnostic build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxcomposite-dev libxrender-dev libgl1-mesa-dev xvfb xauth
+      - name: Compile unmodified Linux ABI fixture
+        run: |
+          cmake -S MDA-RetroRack -B vst -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_LOCAL_HOST_FIXTURE=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$PWD/JUCE"
+          cmake --build vst --target MdaRetroRack_VST3 mda_vst3_host mda_gui_audit --parallel 2
+      - name: Public state and GUI diagnostic checks
+        run: |
+          set -euo pipefail
+          module="$PWD/vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-linux/125A MDA RetroRack.so"
+          test -f "$module"
+          sha256sum "$module"
+          ./vst/mda_vst3_host "$module"
+          for mode in rates reject codex-corrections; do
+            ./vst/mda_vst3_host "$module" "$mode"
+          done
+          xvfb-run -a ./vst/mda_gui_audit save-path
+          echo 'F08_LINUX_DIAGNOSTIC=PASS; not a distribution target'
