@@ -291,3 +291,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — W12 and reference precision
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete, previous audit-contract receipt retained. Product parent 9eefa287131b2b30fb45a98d223dbadb776bb744 verified. W12 actual logs inspected, RezFilterDSP.hpp / RezFilterLattice.hpp / modulation test and scoped workflow read. Actual local exact source reproduction and corrected release/sanitizer/negative-control checks executed. Test-only change; scoped Windows run requested; no new native VST3 build, no package.
+
+
+## Continuation 2026-12-06 — scoped RezFilter native closure / full-capacity Looplex
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent 6ec46abae6ccec3a712c84c05300d03d04fea821 verified. Actual scoped Windows job 146280450700 logs inspected. Looplex storage/DSP/adapter and existing relevant test sources read as enumerated in self-audit; added independent full-capacity adapter regression, NOT RUN at commit. Scoped validation requested only; no DSP changes, no package.
