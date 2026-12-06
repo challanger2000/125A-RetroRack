@@ -4,6 +4,7 @@
 #include "../research/portable-pilot/Pilot.hpp"
 #include "../research/portable-pilot/ExtraDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
+#include "RackSplitterDSP.hpp"
 #include "RackStereoDSP.hpp"
 #include "RackDelayDSP.hpp"
 #include "RackDubDelayDSP.hpp"
@@ -39,7 +40,7 @@ class RackKernel {
     using Loudness=extra_dsp::Loudness;
     using SubSynth=batch3_dsp::SubSynth;
     using Stereo=rack_stereo_dsp::Stereo;
-    using Splitter=batch3_dsp::Splitter;
+    using Splitter=rack_splitter_dsp::Splitter;
     using Delay=rack_delay_dsp::Delay;
     using DelayPtr=std::unique_ptr<Delay>;
     using ThruZero=rack_thruzero_dsp::ThruZero;

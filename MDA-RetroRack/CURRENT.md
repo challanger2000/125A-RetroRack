@@ -2,22 +2,22 @@
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package. Latest measured Windows
-candidate: `9eefa287131b2b30fb45a98d223dbadb776bb744`, run
-[47708486289](https://github.com/challanger2000/125A-RetroRack/actions/runs/47708486289),
-module SHA256 `1d11d51b1c20bf2aeda4dd813e8e503d442921a1fb6c0ea8bd0f71423bb5a5fd`.
+candidate: `d656c473685d6c1ef9a1b7699702038055607e2e`, run
+[47713403761](https://github.com/challanger2000/125A-RetroRack/actions/runs/47713403761),
+module SHA256 `803c644241c9d2cc8339ed1c9d0fc73857a7c134b6d24de2f27f4f2c52f2b9fb`.
 
-- W12: 82/83 portable regression groups PASS; RezFilter modulation oracle FAIL, native host and GUI PASS. Independent Tester, Validator and SDK stream NOT RUN on W12. W11 previously 80/80 portable, 47/47 Validator, 16 positive/32 negative SDK stream cases.
+- W13: 86/86 portable, 30/30 public host, 5/5 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
-- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). Full native gates still pending. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 consolidated native test expansion pending.
+- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). W13 consolidated native regressions PASS. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 native PASS in W13. SA11 Splitter stereo history correction local PASS, native verification pending.
 - Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
-- W11 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
+- W13 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
-  43,000-callback diagnostic 48 misses. Not an ASIO measurement.
+  43,000-callback diagnostic 42 misses. Not an ASIO measurement.
 - Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
 - NO-GO for public release: no verified JUCE entitlement, authorized branding
   in package, clean-machine package qualification, physical file chooser,

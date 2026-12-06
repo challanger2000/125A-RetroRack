@@ -301,3 +301,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — full-capacity Looplex evidence / consolidated BeatBox and audit tests
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent 1708a99f77fc704d6ffea6eaec604b38f4e7ac54 verified. Actual scoped Windows job 146281571679 logs inspected. BeatBoxDSP.hpp, BeatBoxCapture.hpp, BeatBoxKitWire.hpp, BeatBoxKitRate.hpp and test_beatbox_restart.cpp, test_beatbox_capture.cpp, test_beatbox_kit_wire.cpp, test_beatbox_kit_rate.cpp read in full. Relevant CMake test discovery and unchanged SA01/SA04 standalone tests inspected. Existing independent wire oracle extended, no duplicate product DSP implementation. Expanded native tests NOT RUN at commit. One consolidated Windows qualification requested; no package.
+
+
+## Continuation 2026-12-06 — W13 and SA11
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete, prior audit-contract receipt retained. Product parent d656c473685d6c1ef9a1b7699702038055607e2e verified. W13 actual log evidence inspected last turn. Current source/docs inventory obtained (not proof of full reading). SpecMeterDSP.hpp, ExtraDSP.hpp, Batch3DSP.hpp and related Splitter dispatch/reference context inspected; exact local full Splitter extraction release and sanitizer comparisons run. New adapter and test committed; native integration pending. No new CI, no package.

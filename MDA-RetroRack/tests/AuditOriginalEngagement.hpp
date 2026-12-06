@@ -104,7 +104,7 @@ template<class Original> void measure(Fx type,const char* name){
             rl=l;rr=r;
             // SA05: the original block-end silence heuristic erases a live hall tail.
             // Use one uninterrupted original render as the partition-independent reference.
-            const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder;
+            const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter;
             if(continuousOriginal){float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};ref->processReplacing(ri,ro,int(frames));}
             constexpr unsigned lengths[]{63,128,512,31};
             unsigned block=0;
