@@ -241,3 +241,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged, START-HERE read 
 ## Continuation 2026-12-06 — SA02 Windows qualification / SA04
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous full Audit Contract reading retained. Product parent 7b8a82f0cd50254c3dfe364b7a3de4d6d832c571 verified. Actual Windows run 47674852145 job 146162163745 logs inspected. Additional sixteen source headers, two restart tests and RezFilter original recurrence inspected as listed in SELF-AUDIT-V0.1.0.md. Exact local production RezFilter source hashes matched. Actual 4356 stationary/hold cases passed and deliberate negative rejected. No product modification or audit completion assertion; no CI trigger.
+
+
+## Continuation 2026-12-06 — SA05 Ambience
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete and prior audit-contract reading retained. Product parent 307320d8679b0f4e0de7158494dc55dc58a147f2 verified. Five further adapter headers fully inspected; inherited Ambience and original test relevant ranges inspected. Exact local production and candidate adapter hashes verified and actual red-before/green-after executed. Native correction verification not run; no new CI triggered, package deferred. See self-audit SA05.
