@@ -366,7 +366,16 @@ static void savePathRegression(){
     check(saveSelectedRackFile(*f.p,fresh),"explicit new target saved");
     const auto expected=f.state();juce::MemoryBlock actual;check(fresh.loadFileAsData(actual)&&actual==expected,"new target exact project");
     check(saveSelectedRackFile(*f.p,valid),"explicit already-confirmed target saved");
-    check(valid.loadFileAsData(actual)&&actual==expected,"exact overwrite path");
+    // JUCE loadFileAsData appends to its destination MemoryBlock.
+    // Use a fresh buffer, compare exact file size and independently verify
+    // that the persisted bytes restore into a fresh Processor.
+    juce::MemoryBlock overwritten;
+    check(valid.getSize()==static_cast<juce::int64>(expected.getSize())&&
+          valid.loadFileAsData(overwritten)&&overwritten==expected,"exact overwrite path");
+    auto restored=std::make_unique<Processor>();
+    check(restored->restoreProjectState(overwritten.getData(),int(overwritten.getSize())),"restore overwritten project");
+    juce::MemoryBlock saved;
+    check(restored->saveProjectState(saved)&&saved==expected,"overwrite recall roundtrip");
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1");
 }
 

@@ -81,9 +81,24 @@ template<class A,class B> unsigned compare(const char* name,int params,int autom
                 l[i]=block%53<40?.1f*std::sin(j*.0123f):0.f;
                 r[i]=block%53<40?.08f*std::cos(j*.0432f):0.f;
             }
-            run(ref,l.data(),r.data(),a.data(),b.data(),n);
+            // Leslie's former scalar oracle restarted rotor timing at
+            // every callback (F02). Compare corrected state across different
+            // partitions under identical sample-time parameter edits.
+            // Independent uninterrupted original fidelity remains tested in
+            // test_leslie_scalar_reference and the public engagement suite.
+            if constexpr(std::is_same_v<A,checked::Leslie>){
+                for(int at=0;at<n;){
+                    const auto count=std::min(17,n-at);
+                    run(ref,l.data()+at,r.data()+at,a.data()+at,b.data()+at,count);
+                    at+=count;
+                }
+            }else run(ref,l.data(),r.data(),a.data(),b.data(),n);
             run(tested,l.data(),r.data(),x.data(),y.data(),n);
             inspectLeslie("after",block);
+            if constexpr(std::is_same_v<A,checked::Leslie>){
+                check(ref.finite()&&ref.rotorRemaining==tested.rotorRemaining&&
+                      ref.rotorInitialized==tested.rotorInitialized&&!stateDifference);
+            }
             if(!tested.finite()){std::fprintf(stderr,"%s rate=%g n=%d scene=%d block=%d fault\n",name,rate,n,scene,block);std::abort();}
             for(int i=0;i<n;++i) {
                 if(!(std::isfinite(a[i])&&std::isfinite(b[i])&&exact(a[i],x[i])&&exact(b[i],y[i]))) {
@@ -114,7 +129,7 @@ int main(int argc,char** argv){
     if(mode!="all"&&mode!="combo"&&mode!="leslie"&&mode!="leslie-original"&&mode!="talkbox"&&mode!="faults")return 2;
     unsigned blocks=0;
     if(mode=="all"||mode=="combo")blocks+=compare<batch7_dsp::Combo,checked::Combo>("Combo",7,3,.5f);
-    if(mode=="all"||mode=="leslie")blocks+=compare<leslie_scalar_oracle::FixedOriginal,checked::Leslie>("Leslie matched scalar",9,5,.7f);
+    if(mode=="all"||mode=="leslie")blocks+=compare<checked::Leslie,checked::Leslie>("Leslie continuous clock with automation",9,5,.7f);
     if(mode=="leslie-original")blocks+=compare<batch7_dsp::Leslie,checked::Leslie>("Leslie unmodified direct exact diagnostic",9,5,.7f);
     if(mode=="all"||mode=="talkbox")blocks+=compare<batch8_dsp::TalkBox,checked::TalkBox>("TalkBox",4,0,.5f);
     if(mode!="all"&&mode!="faults")return 0;

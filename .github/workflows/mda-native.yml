@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-native.yml, MDA-RetroRack/src/RackStereoDSP.hpp, MDA-RetroRack/tests/test_stereo_checked_write.cpp, MDA-RetroRack/tests/test_project_recall_order.cpp]
+    paths: [.github/workflows/mda-native.yml, MDA-RetroRack/src/RackStereoDSP.hpp, MDA-RetroRack/tests/test_stereo_checked_write.cpp, MDA-RetroRack/tests/test_project_recall_order.cpp, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/tests/audit_gui_controls.cpp]
 
 permissions:
   contents: read

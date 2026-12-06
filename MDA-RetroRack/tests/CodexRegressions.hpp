@@ -268,8 +268,8 @@ inline int run(int argc, char** argv) {
                 peak = std::max(peak, std::abs(realtime64[at] - offline512[at]));
             }
             const auto zeroStep = int(std::floor(rate * .005));
-            std::printf("RingMod rate=%.0f bypass slew=%d short-block DSP advances=%d long-block advances=512; reenable differing words=%d/1024 peak_fs=%.9g %s\n",
-                        rate, zeroStep, ((zeroStep + 63) / 64) * 64, unequal, peak, unequal ? "FAIL" : "PASS");
+            std::printf("RingMod rate=%.0f bypass slew=%d reenable differing words=%d/1024 peak_fs=%.9g %s\n",
+                        rate, zeroStep, unequal, peak, unequal ? "FAIL" : "PASS");
             failed += unequal != 0;
         }
         return failed ? 1 : 0;
