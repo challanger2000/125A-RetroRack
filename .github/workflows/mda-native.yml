@@ -164,9 +164,15 @@ jobs:
             ConvertTo-Json | Set-Content -LiteralPath stage/BUILD.json -Encoding utf8
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           Compress-Archive -Path 'stage/*' -DestinationPath build.zip
+          python MDA-RetroRack/tests/verify_private_package.py --self-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python MDA-RetroRack/tests/verify_private_package.py stage build.zip $sha $env:GITHUB_SHA $env:GITHUB_RUN_ID
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host "PRIVATE_ZIP_SHA256=$((Get-FileHash -LiteralPath build.zip -Algorithm SHA256).Hash.ToLowerInvariant())"
           $openssl = 'C:\Program Files\Git\usr\bin\openssl.exe'
           & $openssl cms -encrypt -binary -aes-256-gcm -in build.zip -outform DER -out build.cms -recip recipient.der
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "PRIVATE_CMS_SHA256=$((Get-FileHash -LiteralPath build.cms -Algorithm SHA256).Hash.ToLowerInvariant())"
           'sealed=true' >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         if: steps.seal.outputs.sealed == 'true'

@@ -216,3 +216,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read 
 ## Continuation 2026-12-06 — package verifier
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained; RELEASE-QA reopened. Product parent 8ad686b9d9c6ba977bb276ddd32c77a61d381b48 verified. Reviewed native seal workflow, notice staging, independent manifest and guide. Local archive-only synthetic fixtures actually executed (one positive, twelve negative). No product binary or package verified, no CI trigger.
+
+
+## Continuation 2026-12-06 — W8 private package workflow
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read in full, previous reading record retained. Product parent 94e0b0f378a484525cbecd90d0016ea86f582b2f verified. Reopened exact verifier and native seal workflow; authoritative Branding README and private repository pin checked. Actual local exact-blob self-test and synthetic CMS round trip executed. No license approval or full audit asserted.
