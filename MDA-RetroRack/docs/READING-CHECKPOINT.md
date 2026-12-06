@@ -236,3 +236,8 @@ Same Engineering pin, same assignment. W8 raw logs reviewed, pinned JUCE Manifes
 ## Continuation 2026-12-06 — SA02 confirmed and candidate correction
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged, START-HERE read complete; existing Audit Contract full-read checkpoint retained. Product parent 98ef4ce927a3aff81316919f108db3a0f6341340 verified. Actual diagnostic run/job logs read; relevant Processor.hpp, PatchVst3.cmake entry/exit, original pinned JUCE process() body, CMake test discovery and five additional state/capture headers inspected. Portable exact-blob positive and mutated negative tests executed. Native corrected candidate still NOT RUN. No public release or private test-package handover. 
+
+
+## Continuation 2026-12-06 — SA02 Windows qualification / SA04
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous full Audit Contract reading retained. Product parent 7b8a82f0cd50254c3dfe364b7a3de4d6d832c571 verified. Actual Windows run 47674852145 job 146162163745 logs inspected. Additional sixteen source headers, two restart tests and RezFilter original recurrence inspected as listed in SELF-AUDIT-V0.1.0.md. Exact local production RezFilter source hashes matched. Actual 4356 stationary/hold cases passed and deliberate negative rejected. No product modification or audit completion assertion; no CI trigger.
