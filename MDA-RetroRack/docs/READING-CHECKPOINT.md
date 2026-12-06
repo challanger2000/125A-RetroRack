@@ -206,3 +206,8 @@ Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-H
 ## Continuation 2026-12-06 — F08 result and public recording-in-progress test
 
 Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent db544aafe20486eba18e854659f9f6f2ac335161 verified. Actual F08 log, public host and existing independent Looplex/BeatBox oracles, Processor save/capture/restore, snapshot storage-facing Loop/adapter, BeatBox DSP/capture/wire and mailbox reviewed. New scoped public fixture prepared, not compiled or executed yet; no full audit assertion.
+
+
+## Continuation 2026-12-06 — W7 evidence and release boundary
+
+Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f unchanged; START-HERE read in full, prior unchanged reading record retained. Product parent 685ea5c2a793bea452e109f934c4d24471d25a8c verified. Actual W7 job logs, current status, correction ledger, third-party notices and practical decision reopened. Pinned JUCE CMake version/licence index and conditional translation units inspected; official JUCE 8 EULA sections 1.2, 1.2.1, 1.5–1.10, 1.13–1.15 consulted. Documentation/evidence only; no full audit assertion or CI trigger.

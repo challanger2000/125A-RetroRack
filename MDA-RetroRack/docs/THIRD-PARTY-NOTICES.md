@@ -52,3 +52,27 @@ full attribution completeness, branding assets and legal authorization
 remain separate release requirements. Do not copy fonts or private
 branding source trees into a public build.
 
+
+
+## Measured staging and licensing boundary — 2026-12-06
+
+The exact pinned JUCE CMake project declares version 8.0.17. Its LICENSE.md
+references the [JUCE 8 EULA](https://juce.com/legal/juce-8-licence/), not JUCE 9.
+The current official EULA sections 1.2–1.2.1 list a free perpetual Starter tier
+up to USD 20,000 in the preceding 12 months. For a natural person or unincorporated
+business, the calculation covers all JUCE-related receipts and funding, including
+indirect sources; a separate legal entity must use its wider total revenue and
+funding including affiliates. Sections 1.5–1.10 establish owner and seat obligations
+and allow distribution under a compliant licence. Compilation/test-only computers
+or services do not require additional seats (1.7). This is an eligibility review,
+not confirmation of the owner's personal entitlement or acceptance. Do not select
+AGPL or assert commercial authorisation on the owner's behalf.
+
+Windows runs 47665078336 and 47668470892 verified staging of the twelve known
+canonical notice files, including negative byte-comparison checks. W7 actual
+compilation logs confirm the declared JUCE module groups plus the plugin client.
+They list ARA/LV2 and AAX client translation units; pinned upstream sources guard
+the actual implementations by JUCE_INTERNAL_HAS_LV2, ARA enable flags and
+JucePlugin_Build_AAX. Translation unit presence alone does not establish linked
+SDK use. Full compiled macro/link/PE dependency inventory and clean-machine
+runtime validation remain unverified. No public binary package has been produced.

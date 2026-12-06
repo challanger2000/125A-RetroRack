@@ -1,14 +1,32 @@
-# MDA current status
+# MDA current status — 2026-12-06
 
-Active development branch `develop/mda-v0.1.0`. The 35 original FX are now
-connected to the JUCE VST3 development target. The authoritative original
-asset is staged separately from 125A-Branding. No owner-approved release.
-The Linux VST3 host fixture exercises actual state, audio, automation and
-editor lifecycle. The Windows x64 artifact from run 47242808550 was authenticated
-and tested under Wine. The final Studio Pro test is **NO-GO**. Timed automation,
-concurrent saves, unsupported sample rates and loop recall have reproducible
-failures. Native Windows GUI, Studio Pro and ASIO remain unverified. See
-[the current self-audit](docs/SELF-AUDIT-V0.1.0.md).
+Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
+No owner-approved release or distributable package. Latest measured Windows
+candidate: `685ea5c2a793bea452e109f934c4d24471d25a8c`, run
+[47668470892](https://github.com/challanger2000/125A-RetroRack/actions/runs/47668470892),
+module SHA256 `d54b0097c19113a279581103716060b06ee86e9c01667138a0f7abaacef067cd`.
+
+- PASS: 73 portable regression groups, 29 public VST3 modes, 5 GUI modes,
+  47 Validator tests, 16 actual SDK stream positive and 32 negative cases.
+- PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
+  frames), 32 mixed recorded asset saves during automation, 12 known notice
+  files staged and verified.
+- F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
+- Independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
+  warnings. Strict independent gate remains failed; no sealed artifact.
+- Practical timing: 15,500 callbacks, no measured deadline misses; broader
+  43,000-callback diagnostic 43 misses. Not an ASIO measurement.
+- Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
+- NO-GO for public release: no verified JUCE entitlement, authorized branding
+  in package, clean-machine package qualification, physical file chooser,
+  Studio Pro/ASIO or final independent closure. Extreme TalkBox scope decision
+  remains unchanged; do not extend sample rates to force a green tester report.
+
+See [correction ledger](docs/CODEX-CORRECTION-LEDGER.md),
+[practical qualification](docs/PRACTICAL-QUALIFICATION.md) and
+[third-party notices](docs/THIRD-PARTY-NOTICES.md) for the actual evidence.
+The entries below are historical development checkpoints, not current
+dispositions.
 
 ## Post-audit correction candidates
 

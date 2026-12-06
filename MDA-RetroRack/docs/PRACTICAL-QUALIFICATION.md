@@ -30,3 +30,14 @@ Remaining: actual Studio Pro startup/shutdown and multi-instance operation, norm
 ## Owner scope decision — 2026-12-06
 
 Keep the supported 44.1–96 kHz range, explicitly document the limitation in the user guide and product description. No 176.4/192 kHz expansion and no DSP edits solely to obtain a green CI result. The owner normally uses 44.1 kHz. Preserve the independent raw WARNING result and the exact existing private-test exception; no other warning is waived. No new release approval.
+
+
+## W7 actual qualification — 2026-12-06
+
+Run 47668470892 on 685ea5c2: 73/73 portable, 29/29 host modes, 5/5 GUI,
+47/47 Validator, 16/16 and 32/32 actual SDK stream positive and negative checks,
+32 active-recording saves and 32 mixed stable-recording automation saves PASS.
+15,500 practical callbacks with zero misses; 43 misses in 43,000 broader stress
+callbacks. Tester retains three 192 kHz warnings only. Private package not sealed.
+No duplicate full build for documentation. Owner entitlement and package branding,
+physical chooser and actual DAW/ASIO acceptance still open.
