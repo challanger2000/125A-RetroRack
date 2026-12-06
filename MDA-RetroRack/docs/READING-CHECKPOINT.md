@@ -261,3 +261,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — SA06 rate automation extension
 
 Same Engineering pin, full START-HERE read retained from this turn; product parent 542216cb0f410eeba81804513cdd07c265eea41d verified. Actual old and corrected local tests and immutable source hashes recorded in self-audit; further native verification not yet run. W9 is the earlier SA05/SA06 candidate, not latest extension. Owner fidelity decision applied to demonstrable defect only; no new CI requested.
+
+
+## Continuation 2026-12-06 — W9 evidence, repair stale Ambience oracle
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, prior full audit-contract reading retained. Product parent 3cc822108710b134e7200bf1613e85020cfdc7fb verified. W9 raw logs, both failed tests complete, current Ambience/Degrade adapters and public host test relevant sections inspected. Exact local candidate and original negative comparison executed; independent scalar reference regression passes, full mixed rack check pending. Latest Degrade standalone tests rerun. No product source change; native host extension prepared. FULL audit incomplete.

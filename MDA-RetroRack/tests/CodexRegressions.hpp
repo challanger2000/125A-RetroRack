@@ -416,7 +416,7 @@ Error compare(const Stereo& a, const Stereo& b)
 // SA05/SA06: exercise the actual public automation and audio paths, with
 // one continuous signal and absolute sample-time controls in all partitions.
 Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
-                   unsigned length,int32 mode,int lane=-1) {
+                   unsigned length,int32 mode,int lane=-1,float alternate=0.f) {
     constexpr unsigned frames=8192;
     Host host(module);
     auto config=configuration(effect,setting);
@@ -435,7 +435,7 @@ Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
     host.active=true;
     Queue q;Changes changes;
     if(lane>=0){
-        const auto title=lane==3?u"Slot 1 P4":u"Slot 1 P6";
+        const auto title=lane==2?u"Slot 1 P3":lane==3?u"Slot 1 P4":u"Slot 1 P6";
         bool found=false;
         for(const auto& info:host.metadata)if(std::u16string_view(info.title)==title){q.id=info.id;found=true;}
         require(found,"SA06 automated parameter identity");
@@ -460,7 +460,7 @@ Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
             q.points.clear();
             for(unsigned i=0;i<n;++i){
                 const bool odd=(first+i)%2!=0;
-                q.points.push_back({int32(i),lane==3?(odd?.91:.9):(odd?.51:.5)});
+                q.points.push_back({int32(i),lane==2?double(odd?alternate:setting):lane==3?(odd?.91:.9):(odd?.51:.5)});
             }
             data.inputParameterChanges=&changes;
         }
@@ -470,7 +470,7 @@ Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
     for(const auto& channel:output)for(float sample:channel)require(std::isfinite(sample),"SA05/06 unwritten or nonfinite PCM");
     if(lane>=0){
         auto expected=config;
-        const float end=lane==3?.91f:.51f;
+        const float end=lane==2?alternate:lane==3?.91f:.51f;
         const auto bits=std::bit_cast<std::uint32_t>(end);
         for(unsigned j=0;j<4;++j)expected.data[26+4*unsigned(lane)+j]=std::uint8_t(bits>>(8*j));
         expected.data.resize(expected.data.size()-4);encode32(expected,crc32(expected.data));
@@ -480,6 +480,13 @@ Stereo auditRender(const char* module,Effect effect,float setting,unsigned rate,
 }
 
 void auditTailAndDecimator(const char* module,unsigned rate){
+    // Genuine rate and mode changes, not merely unrelated gain/cutoff edits.
+    for(auto pair:{std::array<float,2>{.25f,.35f},std::array<float,2>{.65f,.75f},std::array<float,2>{.25f,.75f}}){
+        const auto first=auditRender(module,Effect::Degrade,pair[0],rate,128,kRealtime,2,pair[1]);
+        const auto second=auditRender(module,Effect::Degrade,pair[0],rate,512,kOffline,2,pair[1]);
+        require(peak(first)>.05&&first==second,"SA06 genuine rate automation starves audio or changes partition");
+        std::printf("SA06_RATE_NATIVE rate=%u first=%.2f second=%.2f peak=%.9g identical realtime/offline PASS\n",rate,pair[0],pair[1],peak(first));
+    }
     for(float damp:{.7f,1.f}){
         const auto reference=auditRender(module,Effect::Ambience,damp,rate,8192,kRealtime);
         require(peak(reference)>.01,"SA05 uninterrupted wet tail exists");
