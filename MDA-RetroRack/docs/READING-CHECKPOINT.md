@@ -286,3 +286,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-06 — SA10
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent dadac68e51693196f53fa3c7d3f26d7840070ee3 verified. Full inherited Batch6DSP.hpp inspected, current Tracker adapter, relevant dispatch/integration/reference/host paths reviewed. Actual local extracted Vocoder class verified, release and sanitizer tests executed. Native verification pending; one bundled CI requested. No package.
+
+
+## Continuation 2026-12-06 — W12 and reference precision
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE read complete, previous audit-contract receipt retained. Product parent 9eefa287131b2b30fb45a98d223dbadb776bb744 verified. W12 actual logs inspected, RezFilterDSP.hpp / RezFilterLattice.hpp / modulation test and scoped workflow read. Actual local exact source reproduction and corrected release/sanitizer/negative-control checks executed. Test-only change; scoped Windows run requested; no new native VST3 build, no package.

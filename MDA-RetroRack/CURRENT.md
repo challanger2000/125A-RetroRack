@@ -2,23 +2,22 @@
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package. Latest measured Windows
-candidate: `d3a86f9545f12ca8928c20b757485daadacc1906`, run
-[47704115112](https://github.com/challanger2000/125A-RetroRack/actions/runs/47704115112),
-module SHA256 `43be77b198adc600a6e4faa792d1fafdf36b3c76a428b2406094ad14da782009`.
+candidate: `9eefa287131b2b30fb45a98d223dbadb776bb744`, run
+[47708486289](https://github.com/challanger2000/125A-RetroRack/actions/runs/47708486289),
+module SHA256 `1d11d51b1c20bf2aeda4dd813e8e503d442921a1fb6c0ea8bd0f71423bb5a5fd`.
 
-- PASS: 80 portable regression groups, 30 public VST3 modes, 5 GUI modes,
-  47 Validator tests, 16 actual SDK stream positive and 32 negative cases.
+- W12: 82/83 portable regression groups PASS; RezFilter modulation oracle FAIL, native host and GUI PASS. Independent Tester, Validator and SDK stream NOT RUN on W12. W11 previously 80/80 portable, 47/47 Validator, 16 positive/32 negative SDK stream cases.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
-- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09 Tracker tail candidate passes isolated reference tests; native verification pending.
+- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; native rerun pending.
 - Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
-- Independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
+- W11 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
-  43,000-callback diagnostic 49 misses. Not an ASIO measurement.
+  43,000-callback diagnostic 48 misses. Not an ASIO measurement.
 - Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
 - NO-GO for public release: no verified JUCE entitlement, authorized branding
   in package, clean-machine package qualification, physical file chooser,
