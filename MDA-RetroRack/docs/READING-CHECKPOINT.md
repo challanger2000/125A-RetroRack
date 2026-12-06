@@ -311,3 +311,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-06 — SA12
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent f44e1baafd03ff3ab29bfea494914d5b2b4adb26 verified. Splitter complete inherited class, actual adapter, catalog, dispatch and native DSP reference helper inspected; local actual inherited extraction and SA11 exact adapter hash verified. Executed 648 red/green setter comparisons and sanitizer test, reran SA11. Native tests prepared and consolidated build requested. No package.
+
+
+## Continuation 2026-12-06 — W14 and Splitter rack oracle
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE read complete, previous audit-contract receipt retained. Product parent b35ac568d39c688c13bd57d0b49fdc78089eae7a verified. W14 actual logs inspected; complete failing test_rack_splitter.cpp, RackPilot.hpp, RackSplitterDSP.hpp, test_splitter_modes.cpp and related RackKernel dispatch/reset/recall, scoped workflow inspected. Actual local adapter versus uninterrupted full resume oracle 108 cases executed, old negative detected. Full RackPilot test source updated but not executed locally. Scoped native run requested only. No package.

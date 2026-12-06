@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp, MDA-RetroRack/research/portable-pilot/probe_leslie_scalar_math.cpp, MDA-RetroRack/tests/LeslieScalarOracle.hpp, MDA-RetroRack/tests/test_leslie_scalar_reference.cpp, MDA-RetroRack/tests/test_rez_modulation.cpp, MDA-RetroRack/tests/test_looplex_full_capacity.cpp]
+    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp, MDA-RetroRack/research/portable-pilot/probe_leslie_scalar_math.cpp, MDA-RetroRack/tests/LeslieScalarOracle.hpp, MDA-RetroRack/tests/test_leslie_scalar_reference.cpp, MDA-RetroRack/tests/test_rez_modulation.cpp, MDA-RetroRack/tests/test_looplex_full_capacity.cpp, MDA-RetroRack/tests/test_rack_splitter.cpp]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         run: |
           cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build core --config Release --target test_checked_buffer_effects test_talkbox_lpc test_leslie_scalar_reference test_rez_modulation test_looplex_full_capacity probe_original_rack probe_original_looplex --parallel 2
+          cmake --build core --config Release --target test_checked_buffer_effects test_talkbox_lpc test_leslie_scalar_reference test_rez_modulation test_looplex_full_capacity test_rack_splitter probe_original_rack probe_original_looplex --parallel 2
           exit $LASTEXITCODE
       - name: Independently execute every reference and fault suite
         shell: pwsh
@@ -72,4 +72,11 @@ jobs:
         shell: pwsh
         run: |
           & ./core/Release/test_looplex_full_capacity.exe
+          exit $LASTEXITCODE
+
+      - name: Splitter rack integration versus uninterrupted original full mapping
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          & ./core/Release/test_rack_splitter.exe
           exit $LASTEXITCODE
