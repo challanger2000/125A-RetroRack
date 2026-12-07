@@ -96,6 +96,21 @@ jobs:
             if ($code -ne 0) { $failed = 1 }
           }
           exit $failed
+      - name: Capture actual production editor for visual review
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          & "$pwd/vst/Release/mda_gui_audit.exe" snapshot editor-preview
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; source = 'production Editor component, source-built native GUI fixture'; branding = 'unpackaged fixture; official bundle logo may be absent'; purpose = 'visual review only, no plugin binary' } |
+            ConvertTo-Json | Set-Content -LiteralPath editor-preview/PROVENANCE.json -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('editor-preview/PROVENANCE.json') != '' }}
+        with:
+          name: mda-editor-preview
+          path: editor-preview/
+          retention-days: 7
+          if-no-files-found: error
       # Collect independent native diagnostics even when a portable test fails.
       # Never mark the run successful or seal a build with a failed test.
       - name: Enforce portable regression gate

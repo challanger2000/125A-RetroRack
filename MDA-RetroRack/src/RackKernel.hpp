@@ -1,4 +1,5 @@
 #include "VocInputSeed.hpp"
+#include "RackVocInputDSP.hpp"
 #include "SetterHistory.hpp"
 #pragma once
 #include "../research/portable-pilot/Pilot.hpp"
@@ -61,7 +62,7 @@ class RackKernel {
     using Leslie=rack_checked_buffer_dsp::Leslie;
     using Shepard=batch7_dsp::Shepard;
     using Dither=rack_dither_dsp::Dither;
-    using VocInput=batch8_dsp::VocInput;
+    using VocInput=rack_vocinput_dsp::VocInput;
     using TalkBoxPtr=std::unique_ptr<rack_checked_buffer_dsp::TalkBox>;
     using TestTone=tone_dsp::TestTone;
     using Degrade=rack_degrade_dsp::Degrade;

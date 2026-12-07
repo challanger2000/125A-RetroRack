@@ -11,7 +11,7 @@ int main(){
  Buffer l{},r{},a{},b{},x{},y{};size_t blocks=0,recalls=0,rollbacks=0,resets=0,tones=0;
  for(float sr:{44100.f,48000.f,96000.f})for(size_t n:{63,512})for(int scene=0;scene<6;++scene)for(bool swapped:{false,true}){
   auto rack=std::make_unique<Rack>(),copy=std::make_unique<Rack>();check(rack->prepare(sr)&&copy->prepare(sr));auto v=rack->add(Fx::VocInput),t=rack->add(Fx::TalkBox);check(v&&t);
-  batch8_dsp::VocInput vi(sr);batch8_dsp::TalkBox tb(sr);
+  rack_vocinput_dsp::VocInput vi(sr);batch8_dsp::TalkBox tb(sr);
   auto sv=[&](int k,float p){check(rack->set(v,k,p));vi.setParameter(k,p);};auto st=[&](int k,float p){check(rack->set(t,k,p));tb.setParameter(k,p);};
   if(scene==1){sv(1,.75f);}if(scene==2){sv(1,.8f);sv(0,.5f);sv(1,.3f);}if(scene==3){sv(0,.5f);sv(1,.3f);}if(scene==4){sv(1,.2f);sv(0,.9f);sv(1,.6f);}if(scene==5){sv(0,.9f);sv(1,.6f);}
   if(scene){st(0,.9f);st(1,.1f);st(2,scene%2?.8f:0.f);st(3,scene%2?1.f:.25f);}

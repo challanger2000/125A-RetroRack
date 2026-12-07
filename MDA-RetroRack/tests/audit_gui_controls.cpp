@@ -379,8 +379,48 @@ static void savePathRegression(){
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1");
 }
 
+// Source-built production editor snapshot; not a host desktop screenshot.
+static void captureEditor(const juce::File& dir){
+    check(dir.createDirectory().wasOk(),"create screenshot directory");
+    auto capture=[&](const char* name,bool populated){
+        auto p=std::make_unique<Processor>();
+        if(populated)for(auto type:{Fx::Overdrive,Fx::RoundPan,Fx::Delay})
+            check(p->add(type,p->parameterEpoch()),"add screenshot fixture");
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
+        check(bool(editor),"create actual production editor");
+        editor->setVisible(true);
+        const auto bounds=editor->getLocalBounds();
+        check(bounds.getWidth()>0&&bounds.getHeight()>0,"valid editor size");
+        const auto image=editor->createComponentSnapshot(bounds,true,1.f);
+        check(image.isValid()&&image.getWidth()==bounds.getWidth()&&image.getHeight()==bounds.getHeight(),"valid snapshot");
+        // A uniform image is not useful evidence.
+        bool varied=false;const auto first=image.getPixelAt(0,0);
+        for(int y=0;y<image.getHeight()&&!varied;y+=8)
+            for(int x=0;x<image.getWidth();x+=8)
+                if(image.getPixelAt(x,y)!=first){varied=true;break;}
+        check(varied,"snapshot not blank");
+        const auto file=dir.getChildFile(name);
+        check(!file.exists(),"new snapshot path");
+        {
+            auto out=file.createOutputStream();check(out&&out->openedOk(),"open PNG");
+            juce::PNGImageFormat png;
+            check(png.writeImageToStream(image,*out),"encode PNG");
+            out->flush();check(out->getStatus().wasOk(),"flush PNG");
+        }
+        const auto read=juce::ImageFileFormat::loadFrom(file);
+        check(read.isValid()&&read.getWidth()==image.getWidth()&&read.getHeight()==image.getHeight(),"PNG readback");
+        std::printf("EDITOR_SNAPSHOT %s %dx%d\\n",name,image.getWidth(),image.getHeight());
+    };
+    capture("MDA-RetroRack-empty.png",false);
+    capture("MDA-RetroRack-three-effects.png",true);
+}
+
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==3&&std::string_view(argv[1])=="snapshot"){
+        try{captureEditor(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(argv[2])));return 0;}
+        catch(const std::exception& e){std::fprintf(stderr,"EDITOR_SNAPSHOT_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==2&&std::string_view(argv[1])=="save-path"){
         try{savePathRegression();return 0;}catch(const std::exception& e){std::fprintf(stderr,"SAVE_PATH_FAIL %s\n",e.what());return 1;}
     }
