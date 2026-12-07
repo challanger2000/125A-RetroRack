@@ -351,3 +351,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ex
 ## Continuation 2026-12-07 — W17/SA23 and editor capture
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; earlier mandatory reading record retained. Parent 247a84a2705d62bb8b4046f2897391872349a381 verified. Complete inherited VocInput class, seed restoration and mixed rack tests, RackKernel dispatch, Editor.cpp relevant component code, GUI audit fixture and native workflow reviewed. W17 raw logs inspected. Exact complete inherited class extracted and local strict Release test and threshold-only correction actually executed. Source-built snapshot and native integration pending. No package.
+
+
+## Continuation 2026-12-07 — SA24
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; earlier mandatory reading record retained. Parent f10ee7c2ef997ea931b1d9137821e4ea5058ba9f verified. Complete inherited VocInput and actual SA23 adapter, relevant dispatch, seed restoration and existing regression reference reviewed. Local exact source extraction hash checked, release and sanitizer regression run. W18 remains in progress on parent; no native SA24 claim and no package.

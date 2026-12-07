@@ -6,7 +6,7 @@ candidate: `247a84a2705d62bb8b4046f2897391872349a381`, run
 [47725357519](https://github.com/challanger2000/125A-RetroRack/actions/runs/47725357519),
 module SHA256 `d45652b10bffcf73907626e729b673eed9e0ce61133ce731dfe118c871972fce`.
 
-- W17: 98/98 portable, 30/30 public host, 5/5 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA22 native PASS; SA23 VocInput tracking local exact extracted-class Release PASS, native pending.
+- W17: 98/98 portable, 30/30 public host, 5/5 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA22 native PASS; SA23 VocInput tracking local exact extracted-class Release PASS, native pending. SA24 VocInput filter history 144/144 local exact and sanitizer PASS; native pending.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
