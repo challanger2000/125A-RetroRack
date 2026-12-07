@@ -393,3 +393,8 @@ Reconciliation: branch advanced concurrently to 7a1fdb4e3640977383b2918b094103b1
 ## Continuation 2026-12-07 — four extra kernels
 
 Engineering unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f, prior mandatory reading checkpoint retained. Current product parent e246baeb660cf7856bd172129abe24111c0728ec reconciled. Actual ExtraDSP, DeEss, RoundPan, Loudness adapters and partition diagnostic/CMake inspected. Local exact source blobs checked and strict GCC Release and sanitizers executed. No production change, native build or full audit assertion.
+
+
+## Continuation 2026-12-07 — Batch3 partition challenge
+
+Product parent f25bab68e6cbd7fe2e1ac5af0ceb8e15985d95b7 verified. Retained preceding engineering reading checkpoint; reviewed actual Batch3DSP, SubSynth/Stereo/Splitter adapters and prior correction scope. Verified complete extracted classes and exact production adapter blobs; compiled and executed new test and preceding four-kernel regression in strict GCC Release and sanitizers. No product edits or native build, no full audit assertion.
