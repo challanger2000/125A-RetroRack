@@ -486,3 +486,8 @@ Parent 784cda770f19284b9bb648aac658ed0cdb0bee14; START-HERE at Engineering 3ddf6
 ## W22 residual attribution — RezFilter
 
 Parent 1f5d477a3e6559c908977c5d2070c8fd4a9e832f; START-HERE inspected and Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified. Complete active RezFilter DSP/lattice source inspected and locally verified exact blobs, original RezFilter class reviewed, actual Processor default/changed parameter path and previously inspected public reference stimulus applied. Independent direct and historical scalar reconstructions compiled and executed strict Release and sanitizers with detecting negative. Eight native residuals reproduced; dominant state-realization contribution isolated. No new native execution or complete source coverage asserted.
+
+
+## Post-W22 — automation timeline coverage
+
+Parent d1c92a180bbc5ce501358a6c728a62421a7d8327, current START-HERE inspected. All seven automation/ownership headers named in self-audit reopened, plus complete test_automation_curve.cpp, test_automation_stages.cpp, test_automation_projection.cpp and test_automation_final_values.cpp. Actual local three header hashes match product tree; independently executed exhaustive five-frame stage scheduling probe in Release and sanitizers and detecting discrete interpolation mutation. No product modification, no new native run, not full source or assertion coverage.
