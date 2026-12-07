@@ -491,3 +491,8 @@ Parent 1f5d477a3e6559c908977c5d2070c8fd4a9e832f; START-HERE inspected and Engine
 ## Post-W22 — automation timeline coverage
 
 Parent d1c92a180bbc5ce501358a6c728a62421a7d8327, current START-HERE inspected. All seven automation/ownership headers named in self-audit reopened, plus complete test_automation_curve.cpp, test_automation_stages.cpp, test_automation_projection.cpp and test_automation_final_values.cpp. Actual local three header hashes match product tree; independently executed exhaustive five-frame stage scheduling probe in Release and sanitizers and detecting discrete interpolation mutation. No product modification, no new native run, not full source or assertion coverage.
+
+
+## Post-W22 — complete current Processor/wrapper and parameter bank challenge
+
+Parent 896fedb266a723ddd54f757acdb5c97667128884, Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified, current START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT fully inspected. Current Processor.cpp 1–end in consecutive ranges, Processor.hpp, PatchVst3.cmake 1–end, RackKernel.hpp and six parameter/capture/stream/history/preset support headers reviewed in full; six existing tests named in self-audit reopened. Full 451-lane exact local bank regression executed Release, ASan/UBSan and TSan, mutation detected and restored. This reading covers these specific project files, not entire upstream JUCE wrapper or all transitive production/test sources. Native new test NOT RUN; no CI trigger or product code edit.
