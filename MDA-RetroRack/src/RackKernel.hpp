@@ -5,6 +5,8 @@
 #include "../research/portable-pilot/ExtraDSP.hpp"
 #include "RackDeEssDSP.hpp"
 #include "RackLoudnessDSP.hpp"
+#include "RackRoundPanDSP.hpp"
+#include "RackMultiBandDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
 #include "RackSplitterDSP.hpp"
 #include "RackStereoDSP.hpp"
@@ -37,7 +39,7 @@ enum class Fx { Overdrive, RingMod, Envelope, Transient, Image, Limiter, DeEss, 
 class RackKernel {
     using Pilot=mda_pilot::Kernel;
     using DeEss=rack_deess_dsp::DeEss;
-    using RoundPan=extra_dsp::RoundPan;
+    using RoundPan=rack_roundpan_dsp::RoundPan;
     using Bandisto=extra_dsp::Bandisto;
     using Loudness=rack_loudness_dsp::Loudness;
     using SubSynth=batch3_dsp::SubSynth;
@@ -48,7 +50,7 @@ class RackKernel {
     using ThruZero=rack_thruzero_dsp::ThruZero;
     using DubDelay=rack_dub_delay_dsp::DubDelay;
     using DubDelayPtr=std::unique_ptr<DubDelay>;
-    using MultiBand=batch5_dsp::MultiBand;
+    using MultiBand=rack_multiband_dsp::MultiBand;
     using Ambience=rack_ambience_dsp::Ambience;
     using RePsychoPtr=std::unique_ptr<rack_repsycho_dsp::RePsycho>;
     using DetunePtr=std::unique_ptr<rack_detune_checked_dsp::Detune>;

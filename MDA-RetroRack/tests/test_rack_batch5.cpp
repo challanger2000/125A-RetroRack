@@ -1,5 +1,6 @@
 #include "../src/RackPilot.hpp"
 #include "AmbienceTailOracle.hpp"
+#include "MultiBandOracle.hpp"
 #include <bit>
 #include <cstdlib>
 #include <iostream>
@@ -16,7 +17,7 @@ int main(){
  for(float sr:{44100.f,48000.f,96000.f})for(int scene=0;scene<3;++scene){
   std::array<int,4> order{0,1,2,3};do{
    Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));std::array<Id,4> ids{};for(size_t k=0;k<4;++k){ids[k]=rack.add(fx[k]);check(ids[k]);}for(size_t k=0;k<4;++k)check(rack.move(ids[order[k]],k));
-   batch5_dsp::MultiBand m(sr);AmbienceTailOracle v(sr);rack_repsycho_dsp::RePsycho p(sr);batch5_dsp::Detune d(sr);
+   MultiBandOracle m(sr);AmbienceTailOracle v(sr);rack_repsycho_dsp::RePsycho p(sr);batch5_dsp::Detune d(sr);
    auto set=[&](size_t f,size_t k,float value){check(rack.set(ids[f],k,value));switch(f){case 0:m.setParameter(int(k),value);break;case 1:v.setParameter(int(k),value);break;case 2:p.setParameter(int(k),value);break;case 3:d.setParameter(int(k),value);break;}};
    if(scene){set(0,12,scene==1?.8f:.2f);set(0,11,.3f);set(1,0,.4f);set(1,3,.4f);set(2,6,scene==1?1.f:0.f);set(2,3,.05f);set(2,4,1.f);set(3,0,.8f);set(3,3,1.f);}
    auto state=rack.snapshot();check(copy.restore(state));check(!rack.set(ids[0],13,.2f)&&!rack.set(ids[2],7,.2f));

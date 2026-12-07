@@ -7,6 +7,7 @@
 #include "../research/portable-pilot/OriginalBatch3.hpp"
 #include "../research/portable-pilot/OriginalBatch4.hpp"
 #include "../research/portable-pilot/OriginalBatch5.hpp"
+#include "MultiBandOracle.hpp"
 #include "../research/portable-pilot/OriginalBatch6.hpp"
 #include "../research/portable-pilot/OriginalBatch7.hpp"
 #include "../research/portable-pilot/OriginalBatch8.hpp"
@@ -120,6 +121,9 @@ template<class Original> void measure(Fx type,const char* name){
                     float* swappedOut[]{b.data()+at,scratch.data()+1};
                     ref->processReplacing(ri,ro,int(n));
                     rightRef->processReplacing(swappedIn,swappedOut,int(n));
+                }else if(type==Fx::RoundPan){
+                    // SA16: original scalar phase wrapping, independent of host partition.
+                    for(unsigned k=0;k<n;++k){float* oneIn[]{ri[0]+k,ri[1]+k};float* oneOut[]{ro[0]+k,ro[1]+k};ref->processReplacing(oneIn,oneOut,1);}
                 }else if(!continuousOriginal)ref->processReplacing(ri,ro,int(n));
                 std::fill_n(x.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 std::fill_n(y.data()+at,n,std::numeric_limits<float>::quiet_NaN());
@@ -186,7 +190,7 @@ static int run(const char* module,bool only882=false){
     measure<original_batch4::ThruZero>(Fx::ThruZero, "ThruZero");
     measure<original_batch4::DubDelay>(Fx::DubDelay, "DubDelay");
     measure<original_batch4::Degrade>(Fx::Degrade, "Degrade");
-    measure<original_batch5::MultiBand>(Fx::MultiBand, "MultiBand");
+    measure<MultiBandOracle>(Fx::MultiBand, "MultiBand");
     measure<original_batch5::Ambience>(Fx::Ambience, "Ambience");
     measure<original_batch5::RePsycho>(Fx::RePsycho, "RePsycho");
     measure<original_batch5::Detune>(Fx::Detune, "Detune");
