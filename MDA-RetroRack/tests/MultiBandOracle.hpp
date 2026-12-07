@@ -32,7 +32,6 @@ struct MultiBandOracle : batch5_dsp::MultiBand {
         gain1=envelope[0]<1.e-10?0.f:envelope[0];
         gain2=envelope[1]<1.e-10?0.f:envelope[1];
         gain3=envelope[2]<1.e-10?0.f:envelope[2];
-        if(std::abs(first)<1.e-10)fb1=fb2=fb3=0.f;
-        else{fb1=first;fb2=second;fb3=low;}
+        fb1=first;fb2=second;fb3=low;
     }
 };
