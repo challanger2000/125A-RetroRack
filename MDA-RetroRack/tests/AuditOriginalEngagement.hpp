@@ -93,6 +93,8 @@ template<class Original> void measure(Fx type,const char* name){
                 else if(type==Fx::RezFilter){set(1,.35f);set(6,.5f);}
                 else if(type!=Fx::SpecMeter)set(0,.37f);
             }
+            // SA34: keep the original wet drum path, independently add stereo thru.
+            if(type==Fx::BeatBox)ref->setParameter(11,0.f);
             Host h(modulePath);h.start(rate);
             require(h.recall(configuration(type,params)),"original audit config");
             std::vector<float> l(frames+1),r(frames+1),rl(frames+1),rr(frames+1),
@@ -146,6 +148,7 @@ template<class Original> void measure(Fx type,const char* name){
                 if(std::signbit(l[i]))a[i]=-a[i];if(std::signbit(r[i]))b[i]=-b[i];
                 rl[i]=l[i];rr[i]=r[i];
             }
+            if(type==Fx::BeatBox)for(unsigned i=1;i<=frames;++i){a[i]=params[11]*l[i]+a[i];b[i]=params[11]*r[i]+b[i];}
             double dryError=0,wetError=0,peakError=0;std::size_t diffs=0;
             for(unsigned i=1;i<=frames;++i){
                 for(auto values:{std::array<float,3>{a[i],x[i],rl[i]},std::array<float,3>{b[i],y[i],rr[i]}}){

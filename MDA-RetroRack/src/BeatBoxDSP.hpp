@@ -257,7 +257,7 @@ public:
             const float slope = 1.f + dynamics * (envelope + envelope - 1.f);
             const float thru = mix * l;
             out[0][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareLeft[snarePosition] : 0.f));
-            out[1][n] = thru + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareRight[snarePosition] : 0.f));
+            out[1][n] = mix * r + slope * (drums + snareLevel * (snarePosition < snareSamples ? snareRight[snarePosition] : 0.f));
         }
         if(record>=2&&record<=4)publishKitShape();
     }
