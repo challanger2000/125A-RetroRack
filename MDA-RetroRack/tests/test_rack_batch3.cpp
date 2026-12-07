@@ -8,6 +8,8 @@ constexpr size_t n=512;
 using Buffer=std::array<float,n>;
 bool exact(const Buffer& a,const Buffer& b){for(size_t i=0;i<n;++i)if(std::bit_cast<uint32_t>(a[i])!=std::bit_cast<uint32_t>(b[i]))return false;return true;}
 template<class D> void direct(D& d,Buffer& l,Buffer& r){const float* in[]={l.data(),r.data()};float* out[]={l.data(),r.data()};d.processReplacing(in,out,int(n));}
+// Independent original scalar phase timeline (SA22).
+void direct(batch3_dsp::Stereo& d,Buffer& l,Buffer& r){for(size_t i=0;i<n;++i){const float* in[]{l.data()+i,r.data()+i};float* out[]{l.data()+i,r.data()+i};d.processReplacing(in,out,1);}}
 int main(){
  Buffer l{},r{},a{},b{},x{},y{};
  int chain=0,recall=0,rollback=0,reset=0;

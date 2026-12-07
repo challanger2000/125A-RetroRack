@@ -86,6 +86,7 @@ template<class Original> void measure(Fx type,const char* name){
                 else if(type==Fx::VocInput){set(1,.75f);}
                 else if(type==Fx::BeatBox){set(11,.25f);}
                 else if(type==Fx::Detune){set(0,.35f);}
+                else if(type==Fx::Stereo){set(0,.37f);set(3,.8f);set(4,1.f);}
                 else if(type==Fx::Dynamics){set(1,.4f);}
                 else if(type==Fx::RezFilter){set(1,.35f);set(6,.5f);}
                 else if(type!=Fx::SpecMeter)set(0,.37f);
@@ -120,7 +121,7 @@ template<class Original> void measure(Fx type,const char* name){
             for(unsigned at=1;at<=frames;){
                 const unsigned n=std::min(lengths[block++%4],frames-at+1);
                 float* ri[]{rl.data()+at,rr.data()+at};float* ro[]{a.data()+at,b.data()+at};
-                if(type==Fx::RoundPan){
+                if(type==Fx::RoundPan||type==Fx::Stereo){
                     // SA16: original scalar phase wrapping, independent of host partition.
                     for(unsigned k=0;k<n;++k){float* oneIn[]{ri[0]+k,ri[1]+k};float* oneOut[]{ro[0]+k,ro[1]+k};ref->processReplacing(oneIn,oneOut,1);}
                 }else if(!continuousOriginal&&!rightRef)ref->processReplacing(ri,ro,int(n));

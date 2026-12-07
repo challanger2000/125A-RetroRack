@@ -18,7 +18,9 @@ int main(){
         for(int block=0;block<600;++block){
             if(scene&&block%47==0)for(int k=0;k<5;++k){const float v=(scene==7?1.f:float((scene*13+block*7+k*19)%101)/100.f);original.setParameter(k,v);tested.setParameter(k,v);}
             for(int i=0;i<n;++i){const auto j=float(block*n+i);l[i]=block%53<33?.41f*std::sin(j*.0123f):0.f;r[i]=block%53<33?.32f*std::cos(j*.0432f):0.f;}
-            run(original,l.data(),r.data(),a.data(),b.data(),n);run(tested,l.data(),r.data(),x.data(),y.data(),n);
+            // SA22: independent historical scalar reference defines phase chronology.
+            for(int i=0;i<n;++i)run(original,l.data()+i,r.data()+i,a.data()+i,b.data()+i,1);
+            run(tested,l.data(),r.data(),x.data(),y.data(),n);
             const bool stateOK=tested.finite()&&exact(original.phi,tested.phi)&&original.bufpos==tested.bufpos;
             if(!stateOK)std::fprintf(stderr,"Stereo state mismatch rate=%.0f blockSize=%d scene=%d block=%d finite=%d fault=%d phase=%08x/%08x cursor=%d/%d delay=%.9g modulation=%.9g\n",sr,n,scene,block,int(tested.finite()),int(tested.fault),std::bit_cast<uint32_t>(original.phi),std::bit_cast<uint32_t>(tested.phi),original.bufpos,tested.bufpos,tested.fdel,tested.mod);
             check(stateOK);
