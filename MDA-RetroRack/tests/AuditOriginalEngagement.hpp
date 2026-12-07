@@ -8,6 +8,7 @@
 #include "../research/portable-pilot/OriginalBatch4.hpp"
 #include "../research/portable-pilot/OriginalBatch5.hpp"
 #include "MultiBandOracle.hpp"
+#include "TransientOracle.hpp"
 #include "../research/portable-pilot/OriginalBatch6.hpp"
 #include "../research/portable-pilot/OriginalBatch7.hpp"
 #include "../research/portable-pilot/OriginalBatch8.hpp"
@@ -102,6 +103,7 @@ template<class Original> void measure(Fx type,const char* name){
                     l[i]=float(.12*std::sin(6.283185307179586*437*t)+.06*std::cos(6.283185307179586*137*t));
                     r[i]=float(.09*std::sin(6.283185307179586*683*t)-.04*std::cos(6.283185307179586*179*t));
                     if(scene&&(i%4096)==1){l[i]=.6f;r[i]=.4f;}
+                    if(scene&&type==Fx::Transient)r[i]=-l[i];
                     if(bassFixture&&type==Fx::SubSynth){l[i]=r[i]=float(.4*std::sin(6.283185307179586*55.*t));}
                 }
             }
@@ -233,7 +235,7 @@ static int run(const char* module,bool only882=false){
     measure<original_reference::Overdrive>(Fx::Overdrive, "Overdrive");
     measure<original_reference::RingMod>(Fx::RingMod, "RingMod");
     measure<original_reference::Envelope>(Fx::Envelope, "Envelope");
-    measure<original_reference::Transient>(Fx::Transient, "Transient");
+    measure<TransientOracle>(Fx::Transient, "Transient");
     measure<original_reference::Image>(Fx::Image, "Image");
     measure<original_reference::Limiter>(Fx::Limiter, "Limiter");
     measure<original_extra::DeEss>(Fx::DeEss, "DeEss");

@@ -74,7 +74,7 @@ struct Kernel {
             case Fx::Overdrive:{float aa=a>0.f?float(std::sqrt(a)):-float(std::sqrt(-a)),bb=b>0.f?float(std::sqrt(b)):-float(std::sqrt(-b));s[0]=s[0]+c[0]*(p[0]*(aa-a)+a-s[0]);s[1]=s[1]+c[0]*(p[0]*(bb-b)+b-s[1]);x=s[0]*c[1];y=s[1]*c[1];break;}
             case Fx::RingMod:{float g=float(std::sin(s[0]));s[0]=float(std::fmod(s[0]+c[0],6.2831853f));s[1]=(c[1]*s[1]+a)*g;s[2]=(c[1]*s[2]+b)*g;x=s[1];y=s[2];break;}
             case Fx::Envelope:{int mode=int(c[0]);float signal=mode?a+b:b;float v=signal<0.f?-signal:signal;if(v>s[0]){s[0]+=c[1]*(v-s[0]);s[1]=1.f-c[2];}else{s[0]*=c[2]+s[1];s[1]*=.9999f;}if(mode){x=c[3]*signal;if(mode==2){if(s[0]<.01f)x*=100;else x/=s[0];}y=.5f*s[0];}else{x=c[3]*a*s[0];y=x;}break;}
-            case Fx::Transient:{s[4]=c[2]*s[4]+c[1]*a;s[5]=c[2]*s[5]+c[1]*b;float e=s[4]+c[3]*a,f=s[5]+c[3]*b,j=a+b;j=j>0?j:-j;s[0]=j>s[0]?s[0]+c[4]*(j-s[0]):s[0]*c[6];s[1]=j>s[1]?s[1]+c[5]*(j-s[1]):s[1]*c[6];s[2]=j>s[2]?s[2]+c[7]*(j-s[2]):s[2]*release3;s[3]=j>s[3]?s[3]+c[7]*(j-s[3]):s[3]*release4;float g=s[0]-s[1]+s[2]-s[3];x=c[0]*(a+e*g);y=c[0]*(b+f*g);break;}
+            case Fx::Transient:{s[4]=c[2]*s[4]+c[1]*a;s[5]=c[2]*s[5]+c[1]*b;float e=s[4]+c[3]*a,f=s[5]+c[3]*b,j=std::fabs(a)+std::fabs(b);s[0]=j>s[0]?s[0]+c[4]*(j-s[0]):s[0]*c[6];s[1]=j>s[1]?s[1]+c[5]*(j-s[1]):s[1]*c[6];s[2]=j>s[2]?s[2]+c[7]*(j-s[2]):s[2]*release3;s[3]=j>s[3]?s[3]+c[7]*(j-s[3]):s[3]*release4;float g=s[0]-s[1]+s[2]-s[3];x=c[0]*(a+e*g);y=c[0]*(b+f*g);break;}
             case Fx::Image:y=c[3]*b+c[1]*a;x=c[0]*a+c[2]*b;break;
             case Fx::Limiter:{float g=s[0],lev;
                 const float detector=std::fabs(a)+std::fabs(b);
