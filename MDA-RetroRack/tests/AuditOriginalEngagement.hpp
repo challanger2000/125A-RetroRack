@@ -108,23 +108,22 @@ template<class Original> void measure(Fx type,const char* name){
             // Use one uninterrupted original render as the partition-independent reference.
             const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter||type==Fx::DeEss||type==Fx::Transient;
             if(continuousOriginal){float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};ref->processReplacing(ri,ro,int(frames));}
+            // SA19: retain both filter states across callback boundaries.
+            if(rightRef){
+                float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};
+                std::vector<float> scratch(frames+1);
+                float* swappedIn[]{rr.data()+1,rl.data()+1};float* swappedOut[]{b.data()+1,scratch.data()+1};
+                ref->processReplacing(ri,ro,int(frames));rightRef->processReplacing(swappedIn,swappedOut,int(frames));
+            }
             constexpr unsigned lengths[]{63,128,512,31};
             unsigned block=0;
             for(unsigned at=1;at<=frames;){
                 const unsigned n=std::min(lengths[block++%4],frames-at+1);
                 float* ri[]{rl.data()+at,rr.data()+at};float* ro[]{a.data()+at,b.data()+at};
-                if(rightRef){
-                    // SA14: original left-channel law is unchanged. Execute it
-                    // independently for both inputs, without historical crosstalk.
-                    float* swappedIn[]{rr.data()+at,rl.data()+at};
-                    std::vector<float> scratch(n+1);
-                    float* swappedOut[]{b.data()+at,scratch.data()+1};
-                    ref->processReplacing(ri,ro,int(n));
-                    rightRef->processReplacing(swappedIn,swappedOut,int(n));
-                }else if(type==Fx::RoundPan){
+                if(type==Fx::RoundPan){
                     // SA16: original scalar phase wrapping, independent of host partition.
                     for(unsigned k=0;k<n;++k){float* oneIn[]{ri[0]+k,ri[1]+k};float* oneOut[]{ro[0]+k,ro[1]+k};ref->processReplacing(oneIn,oneOut,1);}
-                }else if(!continuousOriginal)ref->processReplacing(ri,ro,int(n));
+                }else if(!continuousOriginal&&!rightRef)ref->processReplacing(ri,ro,int(n));
                 std::fill_n(x.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 std::fill_n(y.data()+at,n,std::numeric_limits<float>::quiet_NaN());
                 float* in[]{l.data()+at,r.data()+at};float* out[]{x.data()+at,y.data()+at};
