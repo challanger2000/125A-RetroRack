@@ -462,3 +462,8 @@ Exact parent 0127945fdbc8caa62eb17a23d613316ff7248699 verified; START-HERE and Q
 ## SA36 follow-up — BeatBox boundary timeline
 
 Parent f29420fcc90baab0e4185171f6bc41fbde7de294 and current START-HERE inspected. Full current BeatBox DSP and actual capture header read locally and blob verified. Reopened Catalog, RackKernel, Processor.hpp, prior BeatBox capture/restart/host/finite/rate migration tests (selected exact paths), user guide. Exact new independent capacity/preview regression compiled and executed in strict Release and sanitizers; two detecting mutations executed. No new native or complete coverage claim.
+
+
+## Post-SA36 — Dither/Shepard
+
+Parent 58d71477a31c2c8415388c6f13abfaac7b2c01f6; current Engineering pin 3ddf6bda8e480c885a75ff7604405646dcbac69f and START-HERE inspected. Full current Dither and both relevant original classes, active Shepard class, current mixed-rack Batch7 test and CMake inspected. Local exact Dither file and exact Shepard class extract compiled with independent tests, strict Release and sanitizers; both detecting local mutations executed and reverted. Also inspected OutputPeak, OutputTrim, ParameterText, CallbackTiming, ProjectRecallOrder, AudioCallbackOwner, their selected existing tests and relevant Processor telemetry call paths. OutputPeak ignores both samples when either member of a stereo pair is nonfinite; public path sanitizes inputs and rejects nonfinite effect outputs, so no reachable production defect established from that static observation. Do not mark the mixed invalid/overload telemetry contract independently complete. Current source/assertion coverage incomplete; no native execution.

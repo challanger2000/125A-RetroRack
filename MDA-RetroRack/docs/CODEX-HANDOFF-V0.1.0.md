@@ -41,3 +41,5 @@ Additional post-W21 portable test (production unchanged): 324 TestTone live mode
 Post-W21 SA36: audit found incorrect BeatBox Dynamics envelope at nonzero Dynamics values; parent 0127945fdbc8caa62eb17a23d613316ff7248699 has 180/240 original differences, local corrected candidate 240/240 exact. New public original-engagement scene sets nonzero Dynamics; native NOT RUN. Update immutable audit pin before independent review; W21 binary is not the corrected candidate.
 
 SA36 follow-up: new portable boundary test (production unchanged) verifies 16 exact preview timelines, 64 partition/in-place comparisons and 36 full-capacity record/capture/cold-replay cases with two detecting mutations. See self-audit; MSVC/public host NOT RUN for this new test, native SA36 remains pending.
+
+Post-SA36 Dither/Shepard test-only extension: 2880 exact Dither reference/partition/in-place comparisons, 972 Shepard partition/in-place and mode-law checks, two detecting mutations. Local release/sanitizers PASS; native NOT RUN. See self-audit; do not extend results to full original fidelity or public VST3 automation.
