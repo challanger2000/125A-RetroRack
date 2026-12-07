@@ -418,3 +418,8 @@ Product parent 8e4d8bcfbfe45cf81f5d09fec8803d1cfe8b5532 verified. Active adapter
 ## Continuation 2026-12-07 — SA31
 
 Parent 254dab6448a1e0adcd85b2afd6d9dc3ba120fb22 verified. Prior unchanged Engineering reading retained. Reviewed actual Batch7/8 kernels, relevant previous portable regressions and host VocInput references. Exact actual VocInput parent and complete inherited extraction verified; actual parent, candidate and independent detector/RNG test executed in local strict Release and sanitizers; prior tracking regression rerun. No native build, no full audit assertion.
+
+
+## Continuation 2026-12-07 — SA32
+
+Parent d94705fc75224bc1724d35a160614e83ec94eb40 verified; prior unchanged Engineering reading retained. Reviewed actual Batch7 Leslie, production adapter, checked-buffer tests, scalar original oracle and public engagement. Local exact complete inherited class and actual production sections verified; old direct diagnostic, candidate delay history and partition oracle, historical negative and unchanged original reference compiled/executed in Release and sanitizers. No unrelated adapter edits, native build or full audit assertion.
