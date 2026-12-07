@@ -398,3 +398,8 @@ Engineering unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f, prior mandato
 ## Continuation 2026-12-07 — Batch3 partition challenge
 
 Product parent f25bab68e6cbd7fe2e1ac5af0ceb8e15985d95b7 verified. Retained preceding engineering reading checkpoint; reviewed actual Batch3DSP, SubSynth/Stereo/Splitter adapters and prior correction scope. Verified complete extracted classes and exact production adapter blobs; compiled and executed new test and preceding four-kernel regression in strict GCC Release and sanitizers. No product edits or native build, no full audit assertion.
+
+
+## Continuation 2026-12-07 — consolidated Batch4 partition challenge
+
+Prior mandatory reading checkpoint retained; verified current MDA source parent 2d4ec5d08baf8e9bffe1a3141e71a483ad8564f9 and exact local inherited Batch4 and three active adapter blobs, reviewed full algorithms and test. Actual release and ASan/UBSan/float-cast-overflow run, historical negative control included. No native build, no DSP modification, no full audit assertion.
