@@ -433,3 +433,8 @@ Parent 05d0250e879aa7e794b40fcb33872b6bf48aa27f and Engineering 3ddf6bda8e480c88
 ## Continuation 2026-12-07 — SA34
 
 Parent 474b7e3fc42ac10a283bcb17bb1c2a3ac36b6744 verified. START-HERE read complete at pinned Engineering revision. Reviewed actual BeatBox complete DSP, capture interface/storage, original BeatBox replacing body, catalog and public reference; prior mandatory coverage retained. Actual complete production parent and candidate verified and local regression executed in strict Release and sanitizers with unattached capture fixture, parent fails. Native, actual public reference and capture integration not rerun. No CI dispatch or full audit assertion.
+
+
+## Continuation 2026-12-07 — SA35
+
+Parent dd6806bbbb5ab73eb8089004444391570f68f0c6 verified; START-HERE read at unchanged Engineering pin. Actual BeatBox DSP, capture, storage, budget and kit validation/write paths reviewed; exact local real capture dependency blobs verified. Executed finite overflow negative, candidate release and sanitizer regression, previous SA34 mix test with real capture header. Native/full project wire execution not rerun. No full audit assertion.

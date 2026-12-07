@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include "BeatBoxCapture.hpp"
 
@@ -116,7 +117,12 @@ class BeatBoxDSP {
     }
 
     float monitor(float left, float right) noexcept {
-        const float input = .5f * (left + right);
+        // Never store nonfinite input in the persistent kit. Preserve the
+        // original mono average unless the intermediate finite-input sum overflows.
+        if (!std::isfinite(left) || !std::isfinite(right))
+            return std::numeric_limits<float>::quiet_NaN();
+        const float sum = left + right;
+        const float input = std::isfinite(sum) ? .5f * sum : .5f * left + .5f * right;
         if (recordPosition == 0 && std::abs(input) < .004f)
             return 0.f;
         switch (record) {
