@@ -472,3 +472,7 @@ Parent 58d71477a31c2c8415388c6f13abfaac7b2c01f6; current Engineering pin 3ddf6bd
 ## W22 native results and TalkBox challenge
 
 Exact W22 source a34ab90cdc566b4ce5d06d195d8b3c7beb0bfbbd, Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified and START-HERE read complete. Actual W22 job logs and current/handoff/practical evidence inspected. Complete active and inherited TalkBox class and CheckedWrites extracts reviewed, local hashes matched; reviewed existing LPC and mixed-rack fixtures. Exact research probe compiled/executed strict Release and sanitizers, detecting mutation executed and reverted. Current untruncated source tree inventory 464 candidate blobs; not full review coverage. No new native run or product source modification.
+
+## W22 artifact inspection / recheck
+
+Parent e40b4ba5684d1152768c2b68a6c05343f0d918bb. Actual downloaded editor artifact provenance, CRC, two PNG hashes and visible default-size images inspected; reopened Editor.cpp full, Processor.cpp 342–529, actual layout/snapshot/file-save test paths and complete three dependency/package scripts. Re-executed matched TalkBox class-extract fixture strict release/sanitizers and separate missing-wet negative. Recursive include inventory attempt reached tool-call limit without complete output; no complete reading assertion. See SELF-AUDIT visual and package boundary notes.
