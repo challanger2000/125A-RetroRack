@@ -448,3 +448,7 @@ Actual W20 native logs and current source/test pins inspected. Reviewed Tracker 
 ## W21 native evidence checkpoint — 2026-12-07
 
 Current Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f and complete START-HERE read; current product/test pin 6bc643eec6120ea279341004092f85d432ffdcff, exact W21 job logs inspected. Current candidate inventory 460 blobs from full untruncated tree; no new blanket reading coverage asserted. Reopened previous R01–R20 evidence matrix, current audit handoff, practical decision and workflow independent/sealing gates. Updated scoped native evidence matrix, recorded actual strict warning failure and unrun critical paths. Documentation only; no code or CI changes.
+
+## W21 follow-up — live TestTone controls
+
+Parent 2d869c6e575acf18f0025653f26e578b39cbeeef verified; START-HERE read complete. Actual retained local TestTone source verified by Git blob and read complete with current sweep test, original parent control implementation context reopened. New exact test compiled/executed in Release and sanitizers, detecting mutant separately executed; native NOT RUN. Parsed actual W21 original-reference log residuals including dedicated bass scenes. No product modifications or CI dispatch; no complete reading assertion.

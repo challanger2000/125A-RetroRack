@@ -35,3 +35,5 @@ No release or main merge authorized. No new product changes in this handoff. No 
 
 
 W20 update: run 47847186238 failed (116/117 portable, 30/32 public host, 6/6 GUI; Tester/Validator/SDK skipped). Current correction batch restores Tracker finite signed phase trajectory and separates TestTone exact sample-clock/partition validation from compiler-sensitive cumulative phase reference. See SELF-AUDIT W20 section. W21 now provides native qualification of the corrected source; independent audit still open, no release or package.
+
+Additional post-W21 portable test (production unchanged): 324 TestTone live mode transitions and 84 active-sweep edits, 1224 exact partition and in-place comparisons, independent restart/control oracle and detecting mutation. See self-audit follow-up; this new test is not part of W21 and has not run on MSVC or through the public host. W21 original residual inventory including bass scenes: 198/278 exact, nontrivial differences concentrated in RezFilter and Combo; audit the documented intentional DSP corrections and reference adequacy independently.
