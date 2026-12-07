@@ -227,6 +227,94 @@ static int runVocInputTracking(const char* module){
     require(cases==48&&oldDifferences>0,"tracking negative controls discriminate");
     std::printf("PUBLIC_VOCINPUT_RESULT cases=%u historical_differences=%u PASS\n",cases,oldDifferences);return 0;
 }
+// SA33/34: public exact-build regression, independent of production adapters.
+// Compare different host partitions/modes and check an analytical target,
+// rather than accepting a dry bypass merely because it is deterministic.
+using BatchPcm=std::array<std::vector<float>,2>;
+static BatchPcm batchRender(const char* module,Fx fx,const std::array<float,13>& p,
+                            BatchPcm& input,float rate,unsigned block,int32 mode){
+    const auto frames=unsigned(input[0].size());
+    require(input[1].size()==frames&&block>0&&block<=512,"batch fixture shape");
+    BatchPcm result{std::vector<float>(frames,std::numeric_limits<float>::quiet_NaN()),
+                    std::vector<float>(frames,std::numeric_limits<float>::quiet_NaN())};
+    Host h(module);h.start(rate,mode);require(h.recall(configuration(fx,p)),"batch recall");
+    for(unsigned at=0;at<frames;){
+        const unsigned n=std::min(block,frames-at);
+        float* in[]{input[0].data()+at,input[1].data()+at};
+        float* out[]{result[0].data()+at,result[1].data()+at};
+        AudioBusBuffers from{},to{};from.numChannels=to.numChannels=2;
+        from.channelBuffers32=in;to.channelBuffers32=out;
+        ProcessContext ctx{};ctx.sampleRate=rate;ctx.state=ProcessContext::kPlaying;
+        ctx.projectTimeSamples=Steinberg::int64(at);
+        ProcessData d{};d.processMode=mode;d.symbolicSampleSize=kSample32;
+        d.numSamples=int(n);d.numInputs=d.numOutputs=1;d.inputs=&from;d.outputs=&to;d.processContext=&ctx;
+        require(h.audio->process(d)==kResultOk,"batch public process");at+=n;
+    }
+    h.close();
+    for(const auto& ch:result)for(float v:ch)require(std::isfinite(v),"batch unwritten or invalid PCM");
+    return result;
+}
+static int runBatchedDsp(const char* module){
+    unsigned mixCases=0,sweepCases=0;
+    for(float rate:{44100.f,48000.f,88200.f,96000.f}){
+        constexpr unsigned n=8192;
+        BatchPcm in{std::vector<float>(n),std::vector<float>(n)};
+        for(int scene=0;scene<3;++scene){
+            for(unsigned i=0;i<n;++i){
+                in[0][i]=scene==1?0.f:.3f*std::sin(float(i)*.07f);
+                in[1][i]=scene==2?0.f:.2f*std::cos(float(i)*.13f);
+            }
+            auto p=rows[static_cast<unsigned>(Fx::BeatBox)].p;
+            const auto wet=batchRender(module,Fx::BeatBox,p,in,rate,63,kRealtime);
+            require(wet!=in&&std::any_of(wet[0].begin(),wet[0].end(),[](float v){return v!=0.f;}),"BeatBox wet engagement");
+            for(float mix:{.25f,1.f}){
+                p[11]=mix;
+                const auto rt=batchRender(module,Fx::BeatBox,p,in,rate,63,kRealtime);
+                const auto offline=batchRender(module,Fx::BeatBox,p,in,rate,512,kOffline);
+                require(rt==offline,"BeatBox realtime/offline partition");
+                for(unsigned ch=0;ch<2;++ch)for(unsigned i=0;i<n;++i)
+                    require(std::abs(rt[ch][i]-(mix*in[ch][i]+wet[ch][i]))<=2e-6f,"BeatBox independent stereo direct mix");
+                ++mixCases;
+            }
+        }
+        // Long, narrow sweep: the former float accumulator could stay at the
+        // starting frequency forever. Compare one active second after the
+        // two-second pause (18 seconds for stepped mode) to an absolute sample-index oracle.
+        constexpr float tau=6.2831853f;
+        const auto pause=2*unsigned(rate);
+        for(int mode:{6,7,8}){
+            // Stepped mode crosses the next integer frequency after 16 seconds.
+            const auto frames=(mode==7?20u:3u)*unsigned(rate);
+            BatchPcm silent{std::vector<float>(frames),std::vector<float>(frames)};
+            auto p=rows[static_cast<unsigned>(Fx::TestTone)].p;
+            p[0]=(mode+.25f)/8.9f;p[1]=.4f;p[2]=.5f;
+            p[3]=mode==8?.99f:.94f;p[4]=mode==8?1.f:.97f;p[5]=1.f;p[6]=0.f;p[7]=1.f;
+            const auto rt=batchRender(module,Fx::TestTone,p,silent,rate,63,kRealtime);
+            const auto offline=batchRender(module,Fx::TestTone,p,silent,rate,512,kOffline);
+            require(rt==offline&&rt[0]==rt[1],"TestTone stereo and realtime/offline partition");
+            float a,b;
+            if(mode==8){a=tau*(200.f*std::floor(100.f*p[3]))/rate;b=tau*(200.f*std::floor(100.f*p[4]))/rate;}
+            else{a=13.f+std::floor(30.f*p[3]);b=13.f+std::floor(30.f*p[4]);if(mode==7)b+=1.f;}
+            const int duration=int(32.f*rate);
+            const float level=std::pow(10.f,.05f*int(60.f*.4f)-3.f);
+            float phase=0;double worst=0,energy=0;
+            for(unsigned i=0;i<frames;++i){
+                float expected=0;
+                if(i>=pause){
+                    const float value=float(double(a)+(double(b)-a)/duration*(i-pause+1));
+                    const float inc=mode==8?value:(tau/rate)*std::pow(10.f,.1f*(mode==7?float(int(value)):value));
+                    expected=level*std::sin(phase);phase=std::fmod(phase+inc,tau);
+                }
+                worst=std::max(worst,std::abs(double(rt[0][i])-expected));energy+=double(expected)*expected;
+            }
+            require(energy>0&&worst<=2e-6,"TestTone independent absolute-time sweep");
+            std::printf("PUBLIC_BATCH_SWEEP rate=%.0f mode=%d max_error=%.9g\n",rate,mode,worst);++sweepCases;
+        }
+    }
+    require(mixCases==24&&sweepCases==12,"batch expected scenario coverage");
+    std::printf("PUBLIC_BATCH_RESULT stereo_mix=%u narrow_sweep=%u PASS\n",mixCases,sweepCases);return 0;
+}
+
 static int runBass(const char* module){
     modulePath=module;counts={};bassFixture=true;rate882Only=false;
     measure<original_batch3::SubSynth>(Fx::SubSynth,"SubSynth");
