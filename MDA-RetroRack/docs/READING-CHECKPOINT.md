@@ -388,3 +388,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT read fully; previous mandatory reading record retained. Parent 0b10470c1202d05f6929d0ccb20b563c510c347e verified; inspected actual Pilot.hpp, RackKernel dispatch, original Transient, catalog, relevant historical tests, original engagement and original diagnostic comparison, manual-only workflow triggers. Exact local parent blob and extracted original classes verified. Actual candidate, independent tests and both prior history regressions compiled and executed in strict GCC Release and sanitizers; old parent negative executed. Public VST3/native and complete audit NOT RUN. No package or CI dispatch.
 
 Reconciliation: branch advanced concurrently to 7a1fdb4e3640977383b2918b094103b1484cf4a3; three changed files inspected, both documentation appendices and new partition batch preserved. Exact concurrent regression rerun on candidate in Release and sanitizers: 10,800/10,800 paired comparisons passed. Production base otherwise unchanged.
+
+
+## Continuation 2026-12-07 — four extra kernels
+
+Engineering unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f, prior mandatory reading checkpoint retained. Current product parent e246baeb660cf7856bd172129abe24111c0728ec reconciled. Actual ExtraDSP, DeEss, RoundPan, Loudness adapters and partition diagnostic/CMake inspected. Local exact source blobs checked and strict GCC Release and sanitizers executed. No production change, native build or full audit assertion.
