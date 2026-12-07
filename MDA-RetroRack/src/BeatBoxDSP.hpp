@@ -36,6 +36,7 @@ class BeatBoxDSP {
     const float rate;
     const int hatSize, snareSize;
     const int kickDelay, snareDelay;
+    const float dynamicsAttack, dynamicsRelease;
     int hatPosition{}, kickPosition{}, snarePosition{}, hatDelay{};
     int hatSamples{5000}, kickSamples{14000}, snareSamples{7000};
     int snarePreview{}, kickPreview{};
@@ -162,7 +163,9 @@ public:
     explicit BeatBoxDSP(float sr) noexcept
         : rate(sr), hatSize(sr > 49000.f ? 40000 : 20000),
           snareSize(sr > 49000.f ? 120000 : 60000),
-          kickDelay(static_cast<int>(.10 * sr)), snareDelay(static_cast<int>(.12 * sr)) {
+          kickDelay(static_cast<int>(.10 * sr)), snareDelay(static_cast<int>(.12 * sr)),
+          dynamicsAttack(static_cast<float>(std::pow(10.0, -1000.0 / sr))),
+          dynamicsRelease(static_cast<float>(std::pow(10.0, -6.0 / sr))) {
         generate();
         update();
     }
@@ -239,8 +242,8 @@ public:
 
             const float sum = l + r, high = sum - previous;
             previous = sum;
-            // The upstream attack and release coefficients are both initialized to zero.
-            envelope = sum < envelope ? 0.f : sum;
+            // Original mdaBeatBox.cpp constructor and dynamics envelope law.
+            envelope = sum < envelope ? envelope * dynamicsRelease : sum - dynamicsAttack * (sum - envelope);
             hatPosition = advance(hatPosition, hatDelay, std::max(hatSize,hatSamples+2), high, hatThreshold);
             const float low = sum + kickState1 * kickCos - kickState2 * kickSin;
             kickState2 = .991f * (kickState1 * kickSin + kickState2 * kickCos);

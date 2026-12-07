@@ -452,3 +452,8 @@ Current Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f and complete S
 ## W21 follow-up — live TestTone controls
 
 Parent 2d869c6e575acf18f0025653f26e578b39cbeeef verified; START-HERE read complete. Actual retained local TestTone source verified by Git blob and read complete with current sweep test, original parent control implementation context reopened. New exact test compiled/executed in Release and sanitizers, detecting mutant separately executed; native NOT RUN. Parsed actual W21 original-reference log residuals including dedicated bass scenes. No product modifications or CI dispatch; no complete reading assertion.
+
+
+## Continuation 2026-12-07 — SA36
+
+Exact parent 0127945fdbc8caa62eb17a23d613316ff7248699 verified; START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT read fully at Engineering pin 3ddf6bda8e480c885a75ff7604405646dcbac69f. Actual BeatBox production header and complete original BeatBox class inspected, host engagement paths, restart, thru, playback-oracle and existing test scope reviewed. Local exact parent and candidate compiled/executed with detecting negative, candidate sanitizer, three unchanged tests rebuilt. Current broader reading coverage remains partial. No new native execution.

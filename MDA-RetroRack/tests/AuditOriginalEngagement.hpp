@@ -86,7 +86,7 @@ template<class Original> void measure(Fx type,const char* name){
                 else if(type==Fx::RePsycho){set(3,0.f);}
                 else if(type==Fx::TalkBox){set(1,.15f);}
                 else if(type==Fx::VocInput){set(1,.75f);}
-                else if(type==Fx::BeatBox){set(11,.25f);}
+                else if(type==Fx::BeatBox){set(9,.75f);set(11,.25f);} // SA36: exercise original nonzero dynamics, not just stereo thru.
                 else if(type==Fx::Detune){set(0,.35f);}
                 else if(type==Fx::Stereo){set(0,.37f);set(3,.8f);set(4,1.f);}
                 else if(type==Fx::Dynamics){set(1,.4f);}

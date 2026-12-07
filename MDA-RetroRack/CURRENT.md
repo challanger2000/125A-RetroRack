@@ -25,6 +25,8 @@ module SHA256 `ad16100edd0793fcc1e6133a8200c386a3bf6674b6b6aca9d2669701bb1c4bbd`
   Studio Pro/ASIO or final independent closure. Extreme TalkBox scope decision
   remains unchanged; do not extend sample rates to force a green tester report.
 
+- Post-W21 SA36: BeatBox original Dynamics envelope defect reproduced (180/240 original comparisons differ at nonzero Dynamics); restored original coefficient law in locally tested candidate (240/240 exact, native NOT RUN). W21 is now historical product evidence; no new native run dispatched.
+
 See [correction ledger](docs/CODEX-CORRECTION-LEDGER.md),
 [practical qualification](docs/PRACTICAL-QUALIFICATION.md) and
 [third-party notices](docs/THIRD-PARTY-NOTICES.md) for the actual evidence.
