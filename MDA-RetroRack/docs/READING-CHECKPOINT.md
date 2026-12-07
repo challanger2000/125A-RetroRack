@@ -457,3 +457,8 @@ Parent 2d869c6e575acf18f0025653f26e578b39cbeeef verified; START-HERE read comple
 ## Continuation 2026-12-07 — SA36
 
 Exact parent 0127945fdbc8caa62eb17a23d613316ff7248699 verified; START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT read fully at Engineering pin 3ddf6bda8e480c885a75ff7604405646dcbac69f. Actual BeatBox production header and complete original BeatBox class inspected, host engagement paths, restart, thru, playback-oracle and existing test scope reviewed. Local exact parent and candidate compiled/executed with detecting negative, candidate sanitizer, three unchanged tests rebuilt. Current broader reading coverage remains partial. No new native execution.
+
+
+## SA36 follow-up — BeatBox boundary timeline
+
+Parent f29420fcc90baab0e4185171f6bc41fbde7de294 and current START-HERE inspected. Full current BeatBox DSP and actual capture header read locally and blob verified. Reopened Catalog, RackKernel, Processor.hpp, prior BeatBox capture/restart/host/finite/rate migration tests (selected exact paths), user guide. Exact new independent capacity/preview regression compiled and executed in strict Release and sanitizers; two detecting mutations executed. No new native or complete coverage claim.
