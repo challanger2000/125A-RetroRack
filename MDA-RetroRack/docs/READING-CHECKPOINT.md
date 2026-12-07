@@ -376,3 +376,8 @@ Verified Engineering main unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f 
 ## Continuation 2026-12-07 — consolidated SA27–28
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged. Parent 5ae46af951a2ba46dff3cdabd3bebc65041be6bd verified. Reviewed Loudness inherited and guarded recurrence, history regression; Limiter Pilot and prior SA26; SubSynth, Delay, MultiBand state boundaries. Exact local parent blobs verified, two candidate kernels and independent regressions compiled/executed in strict GCC Release and sanitizer modes; prior history/stereo tests rerun. No native build dispatched. No full coverage claim.
+
+
+## Continuation 2026-12-07 — six-kernel consolidated partition challenge
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT reopened, prior mandatory reading record retained. Product parent 0b10470c1202d05f6929d0ccb20b563c510c347e verified; MDA AGENTS, current status, actual Pilot.hpp, RackKernel dispatch, finite checks, all-kernel poison fixture and preceding SA27/28 change inspected. Exact complete local Pilot.hpp blob verified. Scoped local release/sanitizer and detecting mutation executed, no native build, no full audit assertion.
