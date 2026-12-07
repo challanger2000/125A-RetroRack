@@ -336,3 +336,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, ST
 ## Continuation 2026-12-07 — SA19
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged, existing mandatory reading record retained; audit contract reopened. Parent 8716494aba39f356d4ebb14b777abcf1d290c9ca verified, concurrent changes inspected. ExtraDSP.hpp, RackLoudnessDSP.hpp, mixed rack tests and public engagement oracle reviewed, CMake test discovery and native workflow trigger checked. Local reconstructed RoundPan/Loudness positive and historical negative controls executed in strict GCC and sanitizers; revised isolation oracle checked locally. Full integration/native gates NOT RUN. No package.
+
+
+## Continuation 2026-12-07 — W15 and SA21
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f prior unchanged reading record retained; audit contract consulted in preceding continuation. Parent bd6edee80f05158911955328c9cd6743d254462e verified. W15 raw job logs inspected. Current and original ThruZero class, checked adapter, checked-write and mixed rack tests, public original engagement path, workflow and independent QA warning policy inspected. Actual local exact-blob SA19 test rerun; SA21 extracted complete original and exact parent adapter reproduced, release and sanitizer regression executed; checked-write regression locally executed with independent oracle. Native full rack and VST3 on new commit NOT RUN. One grouped Windows run requested; no package.

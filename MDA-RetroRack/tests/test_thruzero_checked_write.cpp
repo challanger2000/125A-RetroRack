@@ -1,4 +1,5 @@
 #include "../src/RackThruZeroDSP.hpp"
+#include "ThruZeroHistoryOracle.hpp"
 #include <array>
 #include <bit>
 #include <cstdio>
@@ -11,7 +12,7 @@ template<class D> void run(D& d,const float* l,const float* r,float* a,float* b,
 int main(){
     unsigned blocks=0;std::array<float,512> l{},r{},a{},b{},x{},y{};
     for(float sr:{44100.f,48000.f,96000.f})for(int n:{63,128,512})for(int scene=0;scene<8;++scene){
-        batch4_dsp::ThruZero original(sr);rack_thruzero_dsp::ThruZero tested(sr);
+        ThruZeroHistoryOracle original(sr);rack_thruzero_dsp::ThruZero tested(sr);
         for(int block=0;block<600;++block){
             if(scene&&block%47==0)for(int k=0;k<5;++k){const float v=float((scene*13+block*7+k*19)%101)/100.f;original.setParameter(k,v);tested.setParameter(k,v);}
             for(int i=0;i<n;++i){const auto j=float(block*n+i);l[i]=block%53<33?.41f*std::sin(j*.0123f):0.f;r[i]=block%53<33?.32f*std::cos(j*.043f):0.f;}

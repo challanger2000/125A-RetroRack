@@ -1,4 +1,5 @@
 #include "../src/RackPilot.hpp"
+#include "ThruZeroHistoryOracle.hpp"
 #include <bit>
 #include <cstdlib>
 #include <iostream>
@@ -23,7 +24,7 @@ int main(){
  int chain=0,recall=0,tail=0;
  for(float sr:{44100.f,48000.f,96000.f})for(bool edited:{false,true})for(bool swapped:{false,true}){
   Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));auto delay=rack.add(Fx::Delay),fl=rack.add(Fx::ThruZero);check(delay&&fl);
-  batch4_dsp::Delay d(sr);batch4_dsp::ThruZero z(sr);
+  batch4_dsp::Delay d(sr);ThruZeroHistoryOracle z(sr);
   if(edited){check(rack.set(delay,0,.8f)&&rack.set(delay,4,.9f)&&rack.set(fl,3,.8f)&&rack.set(fl,1,.8f));d.setParameter(0,.8f);d.setParameter(4,.9f);z.setParameter(3,.8f);z.setParameter(1,.8f);}
   check(rack.move(fl,swapped?0:1));auto state=rack.snapshot();check(copy.restore(state));check(!rack.set(delay,6,0)&&!rack.set(fl,5,0));
   for(int block=0;block<100;++block){for(size_t k=0;k<n;++k){const auto i=float(block*n+k);l[k]=block<8?.12f*std::sin(i*.017f):0.f;r[k]=block<8?.09f*std::cos(i*.043f):0.f;}
