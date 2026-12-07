@@ -3,9 +3,9 @@
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package.
 Owner cost guard (2026-12-07): all four MDA Actions workflows are manual-dispatch only. No individual CI runs while local DSP corrections are being batched. Functional correctness first; GUI cosmetics deferred. A run already started before this policy is separate historical evidence. Latest measured Windows
-candidate: `8572326e1519a550e0af7ada19f76e61db75a314` (product/test source `6bc643eec6120ea279341004092f85d432ffdcff`), run
-[47853261545](https://github.com/challanger2000/125A-RetroRack/actions/runs/47853261545),
-module SHA256 `ad16100edd0793fcc1e6133a8200c386a3bf6674b6b6aca9d2669701bb1c4bbd`. W21 functional regression gates PASS; strict independent warning gate not passed.
+candidate: `7834ef02f4b4b45b50e02a8ad8891c69021996c8` (product/test source `a34ab90cdc566b4ce5d06d195d8b3c7beb0bfbbd`), run
+[47917221025](https://github.com/challanger2000/125A-RetroRack/actions/runs/47917221025),
+module SHA256 `565b3fccac73b725d51ad935799b27611a50ecd677b2ac1d45a723c074159612`. W22 functional regression gates PASS; strict independent warning gate not passed.
 
 - W19: 100/100 portable, 31/31 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23/SA24 native PASS; dedicated public VocInput 48/48 PASS. SA25 RingMod stereo isolation 768/768 local exact; SA26 Limiter polarity invariance 576/576 local exact plus 576/576 aligned controls; SA27 Loudness overload chronology 384/384, SA28 Limiter overload polarity 1152/1152 and SA29 Transient polarity-invariant detection 1536/1536 local exact; SA30 Tracker singular-period guard 2880/2880 exact partition comparisons, 360/360 valid-period/ordinary controls; SA31 VocInput near-silence noise selection 5400/5400 exact partition and in-place comparisons; SA32 Leslie full delay history 19,893,600 exact chronological frames and 576/576 partition/in-place comparisons; SA33 TestTone sweep clock 144/144 exact absolute-time comparisons, 216/216 non-sweep controls; SA34 BeatBox stereo Thru Mix 1200/1200 exact mix and in-place comparisons; SA35 BeatBox finite recording/kit snapshots 36/36 local. Current W21 native regression results supersede the earlier local-only qualification status; Tracker W20 correction and revised TestTone oracle both passed.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
@@ -15,17 +15,17 @@ module SHA256 `ad16100edd0793fcc1e6133a8200c386a3bf6674b6b6aca9d2669701bb1c4bbd`
 - SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). W13 consolidated native regressions PASS. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 native PASS in W13. SA11/12 W14 native DSP and 52 VST3 reference cases PASS; 87/88 portable groups, obsolete rack test reference FAIL, updated reference native scoped run 47718712196 PASS. SA13–18 DeEss/Loudness/MultiBand/Round Pan/SubSynth/Transient W15 native suite PASS; SA19 Loudness history, SA20 MultiBand crossover history and SA21 Thru-Zero feedback history W16 native PASS; SA22 Stereo phase W17 native PASS; SA23 VocInput tracking W18 native PASS; SA24 local PASS only. W14 independent Tester/Validator/SDK stream NOT RUN. W13 results below/above remain historical.
 - W21: 118/118 portable, 32/32 public host, 6/6 GUI, 47/47 Steinberg Validator and 16 positive/32 negative SDK stream cases PASS. W20 Tracker and TestTone failures did not recur; 272/272 original engagement scenes (248 discriminating, 24 transparent) and 36 dedicated public stereo-mix/sweep cases PASS. W20 retained as historical red-before evidence. Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
-- W21 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
+- W22 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
-  43,000-callback W21 diagnostic 83 misses, all in 12-active-TalkBox at 96 kHz / 64 or 128 samples. Not an ASIO measurement.
+  43,000-callback W22 diagnostic 42 misses, all in 12-active-TalkBox at 96 kHz / 64 samples. Not an ASIO measurement.
 - Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
 - NO-GO for public release: no verified JUCE entitlement, authorized branding
   in package, clean-machine package qualification, physical file chooser,
   Studio Pro/ASIO or final independent closure. Extreme TalkBox scope decision
   remains unchanged; do not extend sample rates to force a green tester report.
 
-- Post-W21 SA36: BeatBox original Dynamics envelope defect reproduced (180/240 original comparisons differ at nonzero Dynamics); restored original coefficient law in locally tested candidate (240/240 exact, native NOT RUN). W21 is now historical product evidence; no new native run dispatched.
+- W22: SA36 BeatBox original Dynamics envelope corrected and native 240/240 exact. All 122 portable regression groups, 32 public host modes, 6 GUI modes, 47 Validator tests, 16 positive/32 negative SDK stream cases PASS. Native post-W21 TestTone live-control, BeatBox capacity/preview, Dither and Shepard regressions PASS. Nonzero BeatBox Dynamics exercised through public VST3 at all four rates (maximum peak residual 5.96046448e-8 FS in this scene). W22 supersedes earlier qualification evidence. No package sealed. Own complete audit coverage, independent Codex, actual Studio Pro/ASIO/physical GUI and packaging remain outstanding.
 
 See [correction ledger](docs/CODEX-CORRECTION-LEDGER.md),
 [practical qualification](docs/PRACTICAL-QUALIFICATION.md) and

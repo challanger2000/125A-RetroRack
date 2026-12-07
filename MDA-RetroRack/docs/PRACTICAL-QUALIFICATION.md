@@ -58,3 +58,8 @@ Both must exit zero; integrate into the seal step at the next authorized build, 
 ## W21 actual qualification — 2026-12-07
 
 Run [47853261545](https://github.com/challanger2000/125A-RetroRack/actions/runs/47853261545), module ad16100edd0793fcc1e6133a8200c386a3bf6674b6b6aca9d2669701bb1c4bbd. Functional regression and official Validator pass (118 portable, 32 public host, 6 GUI, 47 Validator, 16 positive/32 negative SDK stream checks). Independent raw WARNING retained: 43 PASS/3 expected rate warnings/0 FAIL. Practical timing 15500 callbacks/0 misses; full 43000/83 misses, exclusively twelve active TalkBoxes at 96 kHz (64 samples: 21 without and 21 with automation; 128 samples with automation: 41). This does not change owner scope or establish ASIO readiness. No private recipient, no sealed package, strict gate failed. Independent Codex and complete self-audit remain open; do not start a package-only duplicate build now.
+
+
+## W22 actual qualification — 2026-12-07
+
+Run [47917221025](https://github.com/challanger2000/125A-RetroRack/actions/runs/47917221025), module 565b3fccac73b725d51ad935799b27611a50ecd677b2ac1d45a723c074159612. 122 portable/32 host/6 GUI/47 Validator/16 positive and 32 negative SDK stream groups PASS. Tester 43 PASS/3 rate WARNING/0 FAIL, strict gate FAIL, no sealed package. 15500 practical callbacks / 0 misses; full 43000 / 42 misses only extreme 12 active TalkBoxes at 96 kHz / 64 samples. Previous scope decision unchanged. Actual ASIO/Studio Pro, physical GUI, clean machine, entitlement and independent review NOT RUN/NOT VERIFIED. No duplicate package-only build now.
