@@ -1,7 +1,8 @@
 # MDA current status — 2026-12-07
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
-No owner-approved release or distributable package. Latest measured Windows
+No owner-approved release or distributable package.
+Owner cost guard (2026-12-07): all four MDA Actions workflows are manual-dispatch only. No individual CI runs while local DSP corrections are being batched. Functional correctness first; GUI cosmetics deferred. A run already started before this policy is separate historical evidence. Latest measured Windows
 candidate: `f10ee7c2ef997ea931b1d9137821e4ea5058ba9f`, run
 [47727510881](https://github.com/challanger2000/125A-RetroRack/actions/runs/47727510881),
 module SHA256 `f165061748100a7e5d6a579f237aa8109169de5a0e42c7943a1c3acc3ddc8f7a`.

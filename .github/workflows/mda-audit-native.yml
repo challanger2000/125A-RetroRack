@@ -1,9 +1,7 @@
 name: MDA RetroRack - targeted native self-audit
 on:
   workflow_dispatch:
-  push:
-    branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-audit-native.yml]
+  # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 permissions:
   contents: read
 jobs:

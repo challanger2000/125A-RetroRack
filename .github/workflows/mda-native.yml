@@ -1,9 +1,7 @@
 name: MDA RetroRack - Windows x64 development check
 on:
   workflow_dispatch:
-  push:
-    branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-native.yml, MDA-RetroRack/src/RackStereoDSP.hpp, MDA-RetroRack/tests/test_stereo_checked_write.cpp, MDA-RetroRack/tests/test_project_recall_order.cpp, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/tests/audit_gui_controls.cpp, MDA-RetroRack/tests/CodexRegressions.hpp, MDA-RetroRack/tests/test_beatbox_kit_wire.cpp, MDA-RetroRack/tests/test_beatbox_capture.cpp, MDA-RetroRack/tests/test_beatbox_kit_rate.cpp, MDA-RetroRack/CMakeLists.txt, MDA-RetroRack/tests/test_dsp_band_pan.cpp, MDA-RetroRack/tests/test_multiband_gain.cpp, MDA-RetroRack/tests/test_subsynth_divider.cpp, MDA-RetroRack/tests/test_transient_history.cpp, MDA-RetroRack/tests/test_loudness_history.cpp, MDA-RetroRack/tests/test_thruzero_history.cpp]
+  # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 
 permissions:
   contents: read

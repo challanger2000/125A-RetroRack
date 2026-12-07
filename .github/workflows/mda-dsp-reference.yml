@@ -1,9 +1,7 @@
 name: MDA RetroRack - scoped Windows DSP reference checks
 on:
   workflow_dispatch:
-  push:
-    branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-dsp-reference.yml, MDA-RetroRack/tests/test_checked_buffer_effects.cpp, MDA-RetroRack/src/RackCheckedBuffers.hpp, MDA-RetroRack/tests/test_talkbox_lpc.cpp, MDA-RetroRack/research/portable-pilot/probe_leslie_scalar_math.cpp, MDA-RetroRack/tests/LeslieScalarOracle.hpp, MDA-RetroRack/tests/test_leslie_scalar_reference.cpp, MDA-RetroRack/tests/test_rez_modulation.cpp, MDA-RetroRack/tests/test_looplex_full_capacity.cpp, MDA-RetroRack/tests/test_rack_splitter.cpp]
+  # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 permissions:
   contents: read
 jobs:

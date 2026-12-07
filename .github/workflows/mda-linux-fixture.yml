@@ -1,9 +1,7 @@
 name: MDA RetroRack - F08 Linux diagnostic fixture
 on:
   workflow_dispatch:
-  push:
-    branches: [develop/mda-v0.1.0]
-    paths: [.github/workflows/mda-linux-fixture.yml]
+  # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 permissions:
   contents: read
 jobs:
