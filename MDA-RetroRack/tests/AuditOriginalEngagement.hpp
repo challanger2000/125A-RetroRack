@@ -75,11 +75,12 @@ template<class Original> void measure(Fx type,const char* name){
         try {
             original_batch7::reference_seed=original_batch8::reference_seed=original_batch9::reference_seed=original_tone::reference_seed=1;
             auto ref=std::make_unique<Original>(rate);
-            auto rightRef=type==Fx::Loudness?std::make_unique<Original>(rate):nullptr;
+            auto rightRef=(type==Fx::Loudness||type==Fx::RingMod)?std::make_unique<Original>(rate):nullptr;
             auto params=rows[static_cast<unsigned>(type)].p;
             auto set=[&](unsigned k,float v){ref->setParameter(int(k),v);if(rightRef)rightRef->setParameter(int(k),v);params[k]=v;};
             if(scene){
                 if(type==Fx::Overdrive){set(2,.75f);}
+                else if(type==Fx::RingMod){set(0,.37f);set(2,.8f);}
                 else if(type==Fx::TestTone){set(0,0.f);set(1,.4f);set(6,0.f);}
                 else if(type==Fx::RePsycho){set(3,0.f);}
                 else if(type==Fx::TalkBox){set(1,.15f);}
@@ -109,7 +110,7 @@ template<class Original> void measure(Fx type,const char* name){
             // Use one uninterrupted original render as the partition-independent reference.
             const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter||type==Fx::DeEss||type==Fx::Transient||type==Fx::ThruZero;
             if(continuousOriginal){float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};ref->processReplacing(ri,ro,int(frames));}
-            // SA19: retain both filter states across callback boundaries.
+            // SA19/SA25: independent original left recurrence for each channel.
             if(rightRef){
                 float* ri[]{rl.data()+1,rr.data()+1};float* ro[]{a.data()+1,b.data()+1};
                 std::vector<float> scratch(frames+1);

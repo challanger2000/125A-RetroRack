@@ -361,3 +361,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ea
 ## Continuation 2026-12-07 — W18 / layout consistency
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; earlier mandatory reading record retained. Parent 1fb84e7418f10ea878aa0ffb1f22b2cbe16cea28 verified; concurrent SA24 preserved. W18 raw job logs and artifact metadata inspected. Actual editor layout, GUI test fixture, public VST3 reference/host and workflow reviewed. New layout and public tracking tests require native execution. No package.
+
+
+## Continuation 2026-12-07 — W19/SA25
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged in preceding continuation; earlier mandatory reading record retained. Parent dc8d9867f4ba3c7a84fa68811496141837724925 verified. W19 actual job logs inspected. Full Pilot.hpp, original RingMod recurrence, rack permutation test and public original reference path reviewed. Exact parent blob verified locally, actual candidate and independent regression compiled and executed in strict Release and sanitizers. Other reviewed candidates (SubSynth independent tiny-state guards and historical RezFilter trigger envelope) not changed without additional evidence. No native build or GUI cosmetic work.
