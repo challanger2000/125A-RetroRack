@@ -3,9 +3,9 @@
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package.
 Owner cost guard (2026-12-07): all four MDA Actions workflows are manual-dispatch only. No individual CI runs while local DSP corrections are being batched. Functional correctness first; GUI cosmetics deferred. A run already started before this policy is separate historical evidence. Latest measured Windows
-candidate: `cdd8f76798ec2f1f70b4730b48d75fcdbdc240b1`, run
-[47729467661](https://github.com/challanger2000/125A-RetroRack/actions/runs/47729467661),
-module SHA256 `d4b5a6f3789c348aa4f8e27416b49506af4c0107bd4a3009ae3627b0f02b133a`.
+candidate: `af3b072cbb10e1ccc57d8a50dc341435dc4a49aa`, run
+[47847186238](https://github.com/challanger2000/125A-RetroRack/actions/runs/47847186238),
+module SHA256 `91e5305e950929b94db10aad73852fbf3e6db8fa5aacf39556f3c95ba38ed700`. W20 NO-GO; see correction batch below.
 
 - W19: 100/100 portable, 31/31 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23/SA24 native PASS; dedicated public VocInput 48/48 PASS. SA25 RingMod stereo isolation 768/768 local exact; SA26 Limiter polarity invariance 576/576 local exact plus 576/576 aligned controls; SA27 Loudness overload chronology 384/384, SA28 Limiter overload polarity 1152/1152 and SA29 Transient polarity-invariant detection 1536/1536 local exact; SA30 Tracker singular-period guard 2880/2880 exact partition comparisons, 360/360 valid-period/ordinary controls; SA31 VocInput near-silence noise selection 5400/5400 exact partition and in-place comparisons; SA32 Leslie full delay history 19,893,600 exact chronological frames and 576/576 partition/in-place comparisons; SA33 TestTone sweep clock 144/144 exact absolute-time comparisons, 216/216 non-sweep controls; SA34 BeatBox stereo Thru Mix 1200/1200 exact mix and in-place comparisons; SA35 BeatBox finite recording/kit snapshots 36/36 local, native pending.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
@@ -13,12 +13,12 @@ module SHA256 `d4b5a6f3789c348aa4f8e27416b49506af4c0107bd4a3009ae3627b0f02b133a`
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
 - SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). W13 consolidated native regressions PASS. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 native PASS in W13. SA11/12 W14 native DSP and 52 VST3 reference cases PASS; 87/88 portable groups, obsolete rack test reference FAIL, updated reference native scoped run 47718712196 PASS. SA13–18 DeEss/Loudness/MultiBand/Round Pan/SubSynth/Transient W15 native suite PASS; SA19 Loudness history, SA20 MultiBand crossover history and SA21 Thru-Zero feedback history W16 native PASS; SA22 Stereo phase W17 native PASS; SA23 VocInput tracking W18 native PASS; SA24 local PASS only. W14 independent Tester/Validator/SDK stream NOT RUN. W13 results below/above remain historical.
-- Consolidated Windows qualification required on post-SA35 source: 117 portable groups (115 test_*.cpp and two explicit audit executables), 32 public host modes including new audit-dsp-batch, six GUI modes, independent Tester/Validator and actual SDK streams. Manual-only workflow; no new run dispatched. New public batch test source NOT RUN. Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
+- W20: 116/117 portable, 30/32 host, 6/6 GUI PASS; actual new audit-dsp-batch PASS. Tracker original-reference regression and TestTone portable oracle FAIL; both addressed in one locally tested correction batch, native verification pending (118 portable groups). Independent Tester/Validator and SDK streams skipped in W20. Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
 - W19 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
-  43,000-callback diagnostic 42 misses. Not an ASIO measurement.
+  43,000-callback W20 diagnostic 48 misses. Not an ASIO measurement.
 - Windows x64, 32-bit sample processing, documented 44.1–96 kHz.
 - NO-GO for public release: no verified JUCE entitlement, authorized branding
   in package, clean-machine package qualification, physical file chooser,

@@ -28,3 +28,6 @@ Earlier baseline:
 9. Explicit final coverage matrix PASS/FAIL/NOT RUN; report no FULL AUDIT if critical paths unverified. Corrected source must then pass independent review and actual Studio Pro acceptance, not before.
 
 No release or main merge authorized. No new product changes in this handoff. No claim that Codex has already audited.
+
+
+W20 update: run 47847186238 failed (116/117 portable, 30/32 public host, 6/6 GUI; Tester/Validator/SDK skipped). Current correction batch restores Tracker finite signed phase trajectory and separates TestTone exact sample-clock/partition validation from compiler-sensitive cumulative phase reference. See SELF-AUDIT W20 section. New exact source requires consolidated native qualification and independent audit; no release or package.

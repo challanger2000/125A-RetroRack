@@ -438,3 +438,8 @@ Parent 474b7e3fc42ac10a283bcb17bb1c2a3ac36b6744 verified. START-HERE read comple
 ## Continuation 2026-12-07 — SA35
 
 Parent dd6806bbbb5ab73eb8089004444391570f68f0c6 verified; START-HERE read at unchanged Engineering pin. Actual BeatBox DSP, capture, storage, budget and kit validation/write paths reviewed; exact local real capture dependency blobs verified. Executed finite overflow negative, candidate release and sanitizer regression, previous SA34 mix test with real capture header. Native/full project wire execution not rerun. No full audit assertion.
+
+
+## Continuation 2026-12-07 — W20 correction batch
+
+Actual W20 native logs and current source/test pins inspected. Reviewed Tracker active adapter and complete inherited/original Tracker class, portable startup regression and public engagement stimulus; local verified adapter and inherited class tested against exact source, original signed behavior restored for finite nonzero period. Actual TestTone source and previous oracle verified by Git hashes; revised local clock and phase oracle, strict release/sanitizer runs and detecting negative executed. W20 native failure preserved, new candidate Windows and full audit not complete.
