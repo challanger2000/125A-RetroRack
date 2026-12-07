@@ -80,6 +80,8 @@ struct Kernel {
                 const float detector=std::fabs(a)+std::fabs(b);
                 if(p[4]>.5){lev=float(1.0/(1.0+c[0]*detector));if(g>lev)g=g-c[2]*(g-lev);else g=g+c[3]*(lev-g);}
                 else{lev=float(.5*g*detector);if(lev>c[0])g=g-c[2]*(lev-c[0]);else g=g+float(c[3]*(1.0-g));}
+                // A finite attenuation gain cannot reverse polarity after overload.
+                if(g<0.f&&std::isfinite(g))g=0.f;
                 s[0]=g;x=a*c[1]*g;y=b*c[1]*g;break;}
             }
             ol[i]=x;or_[i]=y;

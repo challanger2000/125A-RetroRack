@@ -371,3 +371,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged in 
 ## Continuation 2026-12-07 — SA26
 
 Verified Engineering main unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f in preceding continuation; existing mandatory reading record retained. Inspected actual Pilot.hpp, pinned original Limiter, original public engagement, known-finding recall probe, relevant RackKernel dispatch, SubSynth and Loudness history paths. Exact complete local Pilot.hpp and regression executed in strict GCC and sanitizers. No native build requested. No claim of full source closure.
+
+
+## Continuation 2026-12-07 — consolidated SA27–28
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged. Parent 5ae46af951a2ba46dff3cdabd3bebc65041be6bd verified. Reviewed Loudness inherited and guarded recurrence, history regression; Limiter Pilot and prior SA26; SubSynth, Delay, MultiBand state boundaries. Exact local parent blobs verified, two candidate kernels and independent regressions compiled/executed in strict GCC Release and sanitizer modes; prior history/stereo tests rerun. No native build dispatched. No full coverage claim.
