@@ -443,3 +443,8 @@ Parent dd6806bbbb5ab73eb8089004444391570f68f0c6 verified; START-HERE read at unc
 ## Continuation 2026-12-07 — W20 correction batch
 
 Actual W20 native logs and current source/test pins inspected. Reviewed Tracker active adapter and complete inherited/original Tracker class, portable startup regression and public engagement stimulus; local verified adapter and inherited class tested against exact source, original signed behavior restored for finite nonzero period. Actual TestTone source and previous oracle verified by Git hashes; revised local clock and phase oracle, strict release/sanitizer runs and detecting negative executed. W20 native failure preserved, new candidate Windows and full audit not complete.
+
+
+## W21 native evidence checkpoint — 2026-12-07
+
+Current Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f and complete START-HERE read; current product/test pin 6bc643eec6120ea279341004092f85d432ffdcff, exact W21 job logs inspected. Current candidate inventory 460 blobs from full untruncated tree; no new blanket reading coverage asserted. Reopened previous R01–R20 evidence matrix, current audit handoff, practical decision and workflow independent/sealing gates. Updated scoped native evidence matrix, recorded actual strict warning failure and unrun critical paths. Documentation only; no code or CI changes.

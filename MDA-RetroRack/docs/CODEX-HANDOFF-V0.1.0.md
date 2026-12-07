@@ -1,13 +1,17 @@
 # 125A MDA RetroRack V0.1.0 — independent Codex audit handoff
 
-Repository: challanger2000/125A-RetroRack. Scope MDA-RetroRack only, branch develop/mda-v0.1.0. Current product source candidate 68447f3a812c2db1980420e00b4ddc9bbb7805c2 (subsequent qualification-only host changes do not modify product source). Not yet built on Windows. Prior independently audited candidate 776b2d07c5e2535d89b4dc5ad6a4e414674c4aff; immutable Codex evidence fb9313db5496a38422df62a7562bf8f004440dea; pre-correction audit pin fa011878ebdd5decd87098905adec6d637c6a7e7. Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f. Do not review the EMU main branch by mistake.
+Repository: challanger2000/125A-RetroRack. Scope MDA-RetroRack only, branch develop/mda-v0.1.0. Current product/test audit pin 6bc643eec6120ea279341004092f85d432ffdcff. Actual W21 Windows verification 8572326e1519a550e0af7ada19f76e61db75a314 differs only by the workflow trigger; module SHA256 ad16100edd0793fcc1e6133a8200c386a3bf6674b6b6aca9d2669701bb1c4bbd. Audit this immutable product/test revision, not a moving branch. Prior independently audited candidate 776b2d07c5e2535d89b4dc5ad6a4e414674c4aff; immutable Codex evidence fb9313db5496a38422df62a7562bf8f004440dea; pre-correction audit pin fa011878ebdd5decd87098905adec6d637c6a7e7. Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f. Do not review the EMU main branch by mistake.
 
 ## Auftrag
 Eigenständiger vollständiger, adversarialer funktionaler und Quellcode-Audit des korrigierten Kandidaten. Zuerst 125A-Engineering/START-HERE.md und QA/AUDIT-COMPLETENESS-CONTRACT.md sowie alle relevanten verbindlichen Quellen vollständig lesen; eigene Lese- und Abdeckungsnachweise führen. Nicht die Ergebnisse des Implementierers als eigenen PASS übernehmen. Vor Änderungen zuerst Findings mit Quellpfad, Revision, reproduzierbarer Gegenprobe, erwartetem/tatsächlichem Ergebnis und Praxisrelevanz dokumentieren. Alle 35 Originaleffekte erhalten; keine zusätzliche Oversampling-/Limiter-Änderung oder Optimierung des Extremfalls zwölf aktiver TalkBoxen ohne nachgewiesenen praktischen Bedarf.
 
+## Current native evidence (W21)
+
+Run [47853261545](https://github.com/challanger2000/125A-RetroRack/actions/runs/47853261545), job 146747277171. 118/118 portable, 32/32 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative actual SDK streams PASS on current module. 272 original engagement scenes PASS, not exhaustive fidelity. W20 Tracker and TestTone failures closed in scoped native tests. Product Tester 43 PASS/3 expected 192k WARNING/0 FAIL, strict gate remains failed, no artifact. Practical timing 15500/0 misses, full 43000/83 misses confined to twelve active TalkBoxes at 96k/64 or 128. Scope decision unchanged. This is implementer evidence, not independent review. FULL self-audit remains partial; independent Codex must establish its own coverage. Do not treat this handoff as final QA.
+
 ## Historical evidence (not current candidate)
 
-W19 native source cdd8f76798ec2f1f70b4730b48d75fcdbdc240b1: run 47729467661. 100 portable, 31 public host, 6 GUI, 47 validator, 16 positive/32 negative SDK stream cases passed. Independent Tester 43 PASS/3 documented rate warnings/0 FAIL. New SA25–35 corrections and expanded portable tests are only locally verified in their recorded scope; exact current Windows product and public host mode audit-dsp-batch NOT RUN.
+W19 native source cdd8f76798ec2f1f70b4730b48d75fcdbdc240b1: run 47729467661. 100 portable, 31 public host, 6 GUI, 47 validator, 16 positive/32 negative SDK stream cases passed. Independent Tester 43 PASS/3 documented rate warnings/0 FAIL. SA25–35 local-only status belongs to W19 historical baseline, superseded by W21 scoped evidence.
 
 Earlier baseline:
 - Run https://github.com/challanger2000/125A-RetroRack/actions/runs/47564380570 ; job 145812695182.
@@ -30,4 +34,4 @@ Earlier baseline:
 No release or main merge authorized. No new product changes in this handoff. No claim that Codex has already audited.
 
 
-W20 update: run 47847186238 failed (116/117 portable, 30/32 public host, 6/6 GUI; Tester/Validator/SDK skipped). Current correction batch restores Tracker finite signed phase trajectory and separates TestTone exact sample-clock/partition validation from compiler-sensitive cumulative phase reference. See SELF-AUDIT W20 section. New exact source requires consolidated native qualification and independent audit; no release or package.
+W20 update: run 47847186238 failed (116/117 portable, 30/32 public host, 6/6 GUI; Tester/Validator/SDK skipped). Current correction batch restores Tracker finite signed phase trajectory and separates TestTone exact sample-clock/partition validation from compiler-sensitive cumulative phase reference. See SELF-AUDIT W20 section. W21 now provides native qualification of the corrected source; independent audit still open, no release or package.
