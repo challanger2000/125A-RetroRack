@@ -496,3 +496,69 @@ Parent d1c92a180bbc5ce501358a6c728a62421a7d8327, current START-HERE inspected. A
 ## Post-W22 — complete current Processor/wrapper and parameter bank challenge
 
 Parent 896fedb266a723ddd54f757acdb5c97667128884, Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified, current START-HERE and QA/AUDIT-COMPLETENESS-CONTRACT fully inspected. Current Processor.cpp 1–end in consecutive ranges, Processor.hpp, PatchVst3.cmake 1–end, RackKernel.hpp and six parameter/capture/stream/history/preset support headers reviewed in full; six existing tests named in self-audit reopened. Full 451-lane exact local bank regression executed Release, ASan/UBSan and TSan, mutation detected and restored. This reading covers these specific project files, not entire upstream JUCE wrapper or all transitive production/test sources. Native new test NOT RUN; no CI trigger or product code edit.
+
+
+## Consolidated direct-source revision ledger (2026-12-07)
+
+Current parent 7f01561cbcb21d515ee440e59a1e483333866eb6, reference baseline fa011878ebdd5decd87098905adec6d637c6a7e7, prior direct-source reading recorded in self-audit checkpoint 16. Exact untruncated tree comparison. Direct delta review complete in current and immediately preceding scoped reads; carry exact unchanged source records forward, not old functional PASS. No blanket transitive/assertion coverage claim.
+
+| Direct source | Current blob | Reading status |
+| --- | --- | --- |
+| src/AudioCallbackOwner.hpp | `9002f71fb66a2a72edcf9ca3f2591066e7c1e20e` | added; re-examined |
+| src/AutomationBlock.hpp | `527ee77969d8b939cbec299edaae72a948141481` | unchanged from recorded baseline |
+| src/AutomationCurve.hpp | `ee1e43ae998c60dfd3741d55cbb883980b7e7c09` | unchanged from recorded baseline |
+| src/AutomationRender.hpp | `ec33a9ee8a543a38aea9d220cd8b65cd80b27321` | unchanged from recorded baseline |
+| src/AutomationStages.hpp | `6242bb9c454209512da9f067287c2e2c4e093f38` | unchanged from recorded baseline |
+| src/BeatBoxCapture.hpp | `208cd87878624f2a87f1e947a0147b998ec6b22c` | unchanged from recorded baseline |
+| src/BeatBoxDSP.hpp | `e15da7dddb26f9900b759e5450d6f7b04a7464ac` | changed; re-examined |
+| src/BeatBoxKitRate.hpp | `3abd9cce498b5d4b204263f070a17aff2986a4ff` | unchanged from recorded baseline |
+| src/BeatBoxKitWire.hpp | `cd34b60a4a4736eaaafbbe8005ffc3c44d815651` | unchanged from recorded baseline |
+| src/CallbackTiming.hpp | `4d98c1731bf4d3bad9fa3633f8b93890d3f5665f` | unchanged from recorded baseline |
+| src/Catalog.hpp | `139141d3edbba1412282b8bade0da743de537b5b` | changed; re-examined |
+| src/DynamicsDSP.hpp | `9fc52617e092e49971a8b3495ac2a77e0907a91e` | unchanged from recorded baseline |
+| src/HostParameterGroup.hpp | `4569fc441c5c5166963ef896ee2f32d6ca59c6a2` | changed; re-examined |
+| src/LooplexAdapter.hpp | `17cf52566920c452ae024eeb302f019ac723cd33` | unchanged from recorded baseline |
+| src/OutputPeak.hpp | `d571b72a13cea345c033dd444b25a0ea682605f9` | unchanged from recorded baseline |
+| src/OutputTrim.hpp | `c70074063eccaf62720cf7dbe0e586b113901028` | unchanged from recorded baseline |
+| src/ParameterBank.hpp | `c04f622947e944e65d466e2aee7925f7d2ec652b` | unchanged from recorded baseline |
+| src/ParameterText.hpp | `1ab2b64de0017dd72e20416697b52cac3ef2c36f` | added; re-examined |
+| src/ParameterWriteActivity.hpp | `976016b6d9b21853b76f391a8b6acbae7c314307` | unchanged from recorded baseline |
+| src/ProjectCaptureMailbox.hpp | `6729c711512a5e110d5b442fb350715abcbd2046` | unchanged from recorded baseline |
+| src/ProjectLoopState.hpp | `586061c6449f931991f4b61cb79b58eb1ba6ce4d` | unchanged from recorded baseline |
+| src/ProjectPcmRecords.hpp | `d15ebf5a0c9365c6a15cb5d10009afa00de63697` | changed; re-examined |
+| src/ProjectRecallOrder.hpp | `745e30aea2bbbd1b4f3f69787a550ad67c2a0df2` | unchanged from recorded baseline |
+| src/ProjectStream.hpp | `20d3176cce0a290601ff8ea046746ff1bca7de30` | changed; re-examined |
+| src/RackAmbienceDSP.hpp | `7eb027b73254e6765f60550f8e48ad1f236e4fc3` | changed; re-examined |
+| src/RackCheckedBuffers.hpp | `d14344b17b87d8a3c5fe5f698855511d24eeb6f1` | changed; re-examined |
+| src/RackDeEssDSP.hpp | `556c0cb5461a8d777f9383f6365fa69a064b049a` | added; re-examined |
+| src/RackDelayDSP.hpp | `0ab6715d27a60c5a789cfdd84fd1a8bf4dcd4bdc` | unchanged from recorded baseline |
+| src/RackDetuneCheckedDSP.hpp | `0233c9a93d21c391063899363bf861608ec22958` | unchanged from recorded baseline |
+| src/RackDubDelayDSP.hpp | `c4e3f52494be0e2278ad1e5a470281dbbb85c62b` | changed; re-examined |
+| src/RackKernel.hpp | `6874e528aafe1d64678f41db9f6bf2715d830a03` | changed; re-examined |
+| src/RackLoudnessDSP.hpp | `03b69149592c66cc9c9998bb00fb99be7563a8e3` | added; re-examined |
+| src/RackMultiBandDSP.hpp | `06f771191db4064dcdea8bcae5cb76de9ae1ff0c` | added; re-examined |
+| src/RackPilot.hpp | `a6397114c987c0bb458f1e5d6b05cca7b58430e6` | unchanged from recorded baseline |
+| src/RackRePsychoDSP.hpp | `979a4150d1f263be4f3cd9098e640f6ea8efcdd8` | changed; re-examined |
+| src/RackRoundPanDSP.hpp | `83e3e9a589e5e57e10b743cc3e71c607962d2745` | added; re-examined |
+| src/RackSplitterDSP.hpp | `0683cd752df118fb718a2fccecc3eec026ef8499` | added; re-examined |
+| src/RackStereoDSP.hpp | `bf6da6453abbfc0c1eb48f323ca74af7fb0e980e` | changed; re-examined |
+| src/RackSubSynthDSP.hpp | `597161b14c64441a24b15ea0c6bf3885ac683036` | added; re-examined |
+| src/RackThruZeroDSP.hpp | `33634f33dbd6ea592062b42724260e6265638dc0` | changed; re-examined |
+| src/RackTrackerDSP.hpp | `45fc3c2bd8f9f2be5b3e5f9bbd091d1808ff9ee3` | added; re-examined |
+| src/RackVocInputDSP.hpp | `44694616721c93f6c8806b9d4ba39068a637a695` | added; re-examined |
+| src/RackVocoderDSP.hpp | `a6e84e44812d72ff7daad2ed2c10ac46c98a1d0a` | added; re-examined |
+| src/RecordedPcmRate.hpp | `9fe8528cb370cd0f356ef9a7ad03c5a7011c852b` | unchanged from recorded baseline |
+| src/RecordedPcmWire.hpp | `545ebbe83be450cf79e6d9078f075e30517fa562` | unchanged from recorded baseline |
+| src/RezFilterDSP.hpp | `dd9f3e3f70c404d77ac523a827d2003c7ac444ee` | unchanged from recorded baseline |
+| src/SetterHistory.hpp | `c1859c49a6777019b2ffffdbcf087db4870611c2` | added; re-examined |
+| src/SpecMeterDSP.hpp | `33c51f55b9fe736e22e84212cd96db752792cda5` | unchanged from recorded baseline |
+| src/VocInputSeed.hpp | `76a9a20c2902c3b1e7a4bb3e6a13987fe40919d4` | unchanged from recorded baseline |
+| src/plugin/Editor.cpp | `3c92143764824eb29ec1473a6ebcfe75176a938a` | changed; re-examined |
+| src/plugin/PatchVst3.cmake | `206b65d397d399aeb204ea4aeabc712a0f5562e6` | changed; re-examined |
+| src/plugin/Processor.cpp | `872619df1a71d758018148b7313015f8612ca881` | changed; re-examined |
+| src/plugin/Processor.hpp | `75b308f936c0be94059c487976f7bc3962d90c46` | changed; re-examined |
+| src/plugin/RackPresetFile.hpp | `e4cff8da5d64e17a4b635ecbf76a2adc35974b5f` | added; re-examined |
+
+Changed transitive production headers inspected as in self-audit; current complete test-assertion reconciliation set (81 changed/new paths; many already reviewed in earlier recorded individual checkpoints, not all established complete): tests/audit_curve_exhaustive.cpp (1e471cb883e0); tests/audit_rez_stationary.cpp (9016b405473d); tests/test_all_kernels.cpp (923fa5002967); tests/test_ambience_checked_write.cpp (a86a3665bbc7); tests/test_ambience_tail.cpp (297f779efd5c); tests/test_audio_callback_owner.cpp (d865fcd5e1f4); tests/test_automation_exhaustive.cpp (b2412334caa2); tests/test_batch3_partition.cpp (9b5a4bb29896); tests/test_batch4_partition.cpp (b2bd4f87170c); tests/test_batch56_partition.cpp (740ab5b8ac37); tests/test_beatbox_boundary_timeline.cpp (ebbb3fa1b688); tests/test_beatbox_capture.cpp (da28faa7249f); tests/test_beatbox_dynamics.cpp (40f5ee80e111); tests/test_beatbox_host_oracle.cpp (82b8bb0c022c); tests/test_beatbox_kit_rate.cpp (323a5f415a41); tests/test_beatbox_kit_wire.cpp (70ccde4b18f8); tests/test_beatbox_record_finite.cpp (96ff9e7f8e8f); tests/test_beatbox_thru.cpp (398f2220b4ce); tests/test_checked_buffer_effects.cpp (2d88b697397d); tests/test_codex_continuous_dsp.cpp (4b95f4ad396e); tests/test_combo_cursor.cpp (cb74d75a4b1a); tests/test_combo_modulation.cpp (bcef0179900e); tests/test_combo_partition.cpp (c3f9f2c4091b); tests/test_combo_setter.cpp (4f89cb57492b); tests/test_deess_history.cpp (09099fbaa88d); tests/test_degrade_decimator_automation.cpp (d3451981f517); tests/test_degrade_rate_timeline.cpp (1ae1f77b8058); tests/test_dither_shepard_controls.cpp (1717ea4bac79); tests/test_dsp_band_pan.cpp (e61f6304038d); tests/test_dsp_history_batch.cpp (6fd80cef4b5c); tests/test_dub_delay_checked_write.cpp (9e7f383f42d4); tests/test_extra_partition_batch.cpp (01412edb4da9); tests/test_final_dsp_partition.cpp (8cd1d6cafa8f); tests/test_host_parameter_group.cpp (22365ec6bbac); tests/test_leslie_delay_history.cpp (7d236de08a67); tests/test_leslie_scalar_reference.cpp (5d406ef86453); tests/test_limiter_overload.cpp (1c431a50200b); tests/test_limiter_stereo.cpp (ba5091a7e8f6); tests/test_looplex_full_capacity.cpp (b2743fc71ab1); tests/test_loudness_history.cpp (6f7fa5234f30); tests/test_loudness_isolation.cpp (2ae13c3a9f2b); tests/test_loudness_overload.cpp (f8dc9275c605); tests/test_multiband_gain.cpp (4804304f6015); tests/test_parameter_bank_full_layout.cpp (dcb8fc554777); tests/test_parameter_text.cpp (d7d74b355ff6); tests/test_pilot_partition_batch.cpp (b8d810a66a99); tests/test_project_recall_order.cpp (7d278e3f454b); tests/test_project_stream.cpp (45c0ed98a682); tests/test_rack_batch3.cpp (981a5032c49a); tests/test_rack_batch5.cpp (9cba7a7be4e0); tests/test_rack_batch6.cpp (04d0dfafabc2); tests/test_rack_batch7.cpp (7c7fa0f1e715); tests/test_rack_batch8.cpp (0d1026ac29bd); tests/test_rack_degrade.cpp (9545ef7f6ad0); tests/test_rack_delay.cpp (dee3114832a3); tests/test_rack_dub.cpp (293a08a09933); tests/test_rack_extra.cpp (de721e17a691); tests/test_rack_extra4.cpp (2f1423f27972); tests/test_rack_splitter.cpp (cd38f1b32316); tests/test_repsycho_checked_write.cpp (a59212dc147b); tests/test_rez_modulation.cpp (2520935d70e5); tests/test_ringmod_isolation.cpp (213d23a1d1fd); tests/test_setter_history_wire.cpp (787d49c244cd); tests/test_splitter_history.cpp (a4d30dc6b7d9); tests/test_splitter_modes.cpp (b5f096c94e98); tests/test_stereo_checked_write.cpp (47ab82520ae1); tests/test_stereo_phase.cpp (6a3e91cd0230); tests/test_subsynth_divider.cpp (1de8568534b9); tests/test_thruzero_checked_write.cpp (a80edce523b4); tests/test_thruzero_history.cpp (7befa2548c0d); tests/test_tone_live_controls.cpp (591b1a455670); tests/test_tone_sweep_clock.cpp (4f7c30d9035b); tests/test_tracker_engagement.cpp (ca85d31778e0); tests/test_tracker_period.cpp (ecd5e9d80d64); tests/test_tracker_tail.cpp (e5dbeac6ab7c); tests/test_transient_history.cpp (06d68bf3a095); tests/test_transient_polarity.cpp (f7429e844868); tests/test_vocinput_history.cpp (094ffcaa20dd); tests/test_vocinput_noise_partition.cpp (ba5e28818fbe); tests/test_vocinput_tracking.cpp (169cb6a0235f); tests/test_vocoder_history.cpp (fc474088a591).
+
+New full-layout bank test exact local blob dcb8fc554777b75932e894ed41ea7f3318b46007 actual strict Release and sanitizers and detecting mutation; scope described in self-audit. The new test itself has been inspected in full. No production modification; native two post-W22 tests still pending. No new build.
