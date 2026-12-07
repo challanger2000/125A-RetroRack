@@ -164,6 +164,56 @@ template<class Original> void measure(Fx type,const char* name){
     else if(!discriminating){++counts.unresolved;std::printf("PUBLIC_ORIGINAL_UNRESOLVED name=%s no discriminating fixture\n",name);}
     else ++counts.effects;
 }
+// Dedicated public VST3 partition regression for SA23/24; independent original
+// uninterrupted reference and an original partitioned negative control.
+static int runVocInputTracking(const char* module){
+    unsigned cases=0,oldDifferences=0;
+    for(float rate:{44100.f,48000.f,88200.f,96000.f})for(float mode:{.5f,1.f})for(int scene=0;scene<2;++scene){
+        const unsigned n=unsigned(rate);
+        std::vector<float> l(n),r(n),refL(n),refR(n),oldL(n),oldR(n);
+        double phase=0.;
+        for(unsigned i=0;i<n;++i){
+            const double hz=scene==0?100.+400.*i/n:(i<n/2?80.:450.);
+            phase+=6.283185307179586*hz/rate;l[i]=float(.5*std::sin(phase));
+        }
+        auto init=[&](original_batch8::VocInput& d){d.setParameter(1,.5f);d.setParameter(0,mode);d.setParameter(4,.75f);};
+        original_batch8::reference_seed=1;original_batch8::VocInput original(rate);init(original);
+        float* in[]{l.data(),r.data()};float* out[]{refL.data(),refR.data()};
+        original.processReplacing(in,out,int(n));
+        auto params=rows[static_cast<unsigned>(Fx::VocInput)].p;
+        params[0]=mode;params[4]=.75f;params[5]=.5f;
+        auto config=configuration(Fx::VocInput,params);
+        config.data[3]=0x34;config.data.resize(config.data.size()-4);
+        encode32(config,crc32(config.data));
+        for(unsigned block:{63u,128u,512u}){
+            original_batch8::reference_seed=1;original_batch8::VocInput old(rate);init(old);
+            Host h(module);require(h.recall(config),"tracking seeded configuration");h.start(rate);
+            std::vector<float> x(n),y(n);
+            for(unsigned at=0;at<n;){
+                const unsigned count=std::min(block,n-at);
+                float* input[]{l.data()+at,r.data()+at};float* historical[]{oldL.data()+at,oldR.data()+at};
+                old.processReplacing(input,historical,int(count));
+                float* actual[]{x.data()+at,y.data()+at};AudioBusBuffers from{},to{};
+                from.numChannels=to.numChannels=2;from.channelBuffers32=input;to.channelBuffers32=actual;
+                ProcessData d{};d.processMode=kRealtime;d.symbolicSampleSize=kSample32;
+                d.numSamples=int(count);d.numInputs=d.numOutputs=1;d.inputs=&from;d.outputs=&to;
+                require(h.audio->process(d)==kResultOk,"tracking actual process");at+=count;
+            }
+            h.close();
+            double worst=0,oldWorst=0;
+            for(unsigned i=0;i<n;++i){
+                require(std::isfinite(y[i])&&x[i]==l[i],"tracking finite and dry channel");
+                worst=std::max(worst,std::abs(double(y[i])-refR[i]));
+                oldWorst=std::max(oldWorst,std::abs(double(oldR[i])-refR[i]));
+            }
+            require(worst<=2e-6,"tracking uninterrupted reference mismatch");
+            oldDifferences+=oldWorst>2e-6;++cases;
+            std::printf("PUBLIC_VOCINPUT rate=%.0f mode=%.2f scene=%d block=%u error=%.9g historical_error=%.9g\n",rate,mode,scene,block,worst,oldWorst);
+        }
+    }
+    require(cases==48&&oldDifferences>0,"tracking negative controls discriminate");
+    std::printf("PUBLIC_VOCINPUT_RESULT cases=%u historical_differences=%u PASS\n",cases,oldDifferences);return 0;
+}
 static int runBass(const char* module){
     modulePath=module;counts={};bassFixture=true;rate882Only=false;
     measure<original_batch3::SubSynth>(Fx::SubSynth,"SubSynth");

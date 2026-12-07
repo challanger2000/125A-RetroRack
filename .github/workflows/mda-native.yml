@@ -76,7 +76,7 @@ jobs:
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           $failed = 0
           # Consolidated qualification: output trim automation and recorded PCM compatibility.
-          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'active-record-save', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication', 'vocinput-recall', 'callback-timing', 'all-effects', 'native-editor', 'master-recall', 'output-trim', 'module-bypass-lifecycle', 'activation-guard', 'callback-ownership', 'audit-callback-reentry', 'audit-known-findings', 'audit-host-text', 'audit-original-engagement', 'audit-subsynth-bass', 'audit-882', 'audit-loop-882', 'codex-corrections')) {
+          foreach ($mode in @('state', 'rates', 'recall-order', 'looplex-lifecycle', 'looplex-recall', 'beatbox-recall', 'active-record-save', 'atomic-save', 'offsets', 'automation-ramp', 'automation-isolation', 'automation-endpoints', 'automation-publication', 'vocinput-recall', 'callback-timing', 'all-effects', 'native-editor', 'master-recall', 'output-trim', 'module-bypass-lifecycle', 'activation-guard', 'callback-ownership', 'audit-callback-reentry', 'audit-known-findings', 'audit-host-text', 'audit-original-engagement', 'audit-subsynth-bass', 'audit-vocinput-tracking', 'audit-882', 'audit-loop-882', 'codex-corrections')) {
             Write-Host "PUBLIC_HOST_MODE=$mode"
             if ($mode -eq 'state') {
               & $hostExe.FullName $module.FullName
@@ -88,7 +88,7 @@ jobs:
             if ($code -ne 0) { $failed = 1 }
           }
           $gui = Get-Item -LiteralPath 'vst/Release/mda_gui_audit.exe'
-          foreach ($mode in @('findings', 'coverage', 'meter-882', 'resource', 'save-path')) {
+          foreach ($mode in @('findings', 'coverage', 'meter-882', 'resource', 'save-path', 'layout')) {
             if ($mode -eq 'findings') { & $gui.FullName }
             else { & $gui.FullName $mode }
             $code = $LASTEXITCODE

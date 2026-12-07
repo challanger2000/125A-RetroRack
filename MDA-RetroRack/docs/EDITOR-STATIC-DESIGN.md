@@ -17,3 +17,7 @@ The panel uses drawn Carbon weave and separate dark module rows. Keep original
 MDA control labels and parameter order. Frequency bands from SpecMeter are
 read-only. Use an intentional normalized presentation where an original
 physical mapping has not yet been verified.
+
+## Consistent controls (owner visual feedback, 2026-12-07)
+
+Header action buttons: 104 x 34 logical px, 6 px gaps; row actions: 80 x 28, 6 px gaps. Bypass uses the same rectangular button with a latched colour rather than a different checkbox shape. All editable values: 64 x 18 logical px, identical dark fill, outline and text styling. Master/trim captions and control widths align. The full-width Add Effect action and module panels are intentional structural exceptions. GUI regression inspects the actual child bounds for each of the 35 effects; rerender both PNGs for owner review.

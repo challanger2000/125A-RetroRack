@@ -2,19 +2,19 @@
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package. Latest measured Windows
-candidate: `247a84a2705d62bb8b4046f2897391872349a381`, run
-[47725357519](https://github.com/challanger2000/125A-RetroRack/actions/runs/47725357519),
-module SHA256 `d45652b10bffcf73907626e729b673eed9e0ce61133ce731dfe118c871972fce`.
+candidate: `f10ee7c2ef997ea931b1d9137821e4ea5058ba9f`, run
+[47727510881](https://github.com/challanger2000/125A-RetroRack/actions/runs/47727510881),
+module SHA256 `f165061748100a7e5d6a579f237aa8109169de5a0e42c7943a1c3acc3ddc8f7a`.
 
-- W17: 98/98 portable, 30/30 public host, 5/5 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA22 native PASS; SA23 VocInput tracking local exact extracted-class Release PASS, native pending. SA24 VocInput filter history 144/144 local exact and sanitizer PASS; native pending.
+- W18: 99/99 portable, 30/30 public host, 5/5 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23 native 128/128 PASS; SA24 local 144/144 PASS, native pending. Owner-requested GUI width correction and dedicated public VocInput tracking regression pending native verification.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
 - SA02 same-thread callback correction: 12/12 native cases PASS. SA04 RezFilter stationary/hold portable oracle PASS (4356 cases), not full modulation qualification.
-- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). W13 consolidated native regressions PASS. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 native PASS in W13. SA11/12 W14 native DSP and 52 VST3 reference cases PASS; 87/88 portable groups, obsolete rack test reference FAIL, updated reference native scoped run 47718712196 PASS. SA13–18 DeEss/Loudness/MultiBand/Round Pan/SubSynth/Transient W15 native suite PASS; SA19 Loudness history, SA20 MultiBand crossover history and SA21 Thru-Zero feedback history W16 native PASS; SA22 Stereo phase W17 native PASS; SA23 VocInput tracking local PASS only. W14 independent Tester/Validator/SDK stream NOT RUN. W13 results below/above remain historical.
+- SA05 Ambience / SA06 Degrade native W10 PASS. SA07/08 Combo native W11 PASS (112 public comparison cases). SA09/10 Tracker/Vocoder native W12 PASS (32 exact public comparisons). RezFilter oracle precision fix passed local double and extended checks; scoped native MSVC run 47712262800 PASS (64 cases). W13 consolidated native regressions PASS. Scoped Windows run 47712616668 PASS: eight full-capacity Looplex scenes, 22,106,168 exact stereo frames and 66,312,000 exact stored sample values. BeatBox and SA01/SA04 native PASS in W13. SA11/12 W14 native DSP and 52 VST3 reference cases PASS; 87/88 portable groups, obsolete rack test reference FAIL, updated reference native scoped run 47718712196 PASS. SA13–18 DeEss/Loudness/MultiBand/Round Pan/SubSynth/Transient W15 native suite PASS; SA19 Loudness history, SA20 MultiBand crossover history and SA21 Thru-Zero feedback history W16 native PASS; SA22 Stereo phase W17 native PASS; SA23 VocInput tracking W18 native PASS; SA24 local PASS only. W14 independent Tester/Validator/SDK stream NOT RUN. W13 results below/above remain historical.
 - Own FULL self-audit remains PARTIAL / NOT VERIFIED; no user test package until own audit/corrections and independent Codex audit.
 - F08 Linux diagnostic fixture: PASS at db544aa; Linux is not a release target.
-- W17 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
+- W18 independent Tester: 43 PASS / 3 WARNING / 0 FAIL, only documented 192 kHz
   warnings. Strict independent gate remains failed; no sealed artifact.
 - Practical timing: 15,500 callbacks, no measured deadline misses; broader
   43,000-callback diagnostic 42 misses. Not an ASIO measurement.

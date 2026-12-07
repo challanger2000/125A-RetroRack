@@ -1351,6 +1351,7 @@ int main(int argc,char** argv) {
         if(argc==3&&std::string_view(argv[2])=="audit-known-findings")return auditKnownFindings(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-host-text")return auditHostText(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-original-engagement")return audit_original::run(argv[1]);
+        if(argc==3&&std::string_view(argv[2])=="audit-vocinput-tracking")return audit_original::runVocInputTracking(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-subsynth-bass")return audit_original::runBass(argv[1]);
         if(argc==3&&std::string_view(argv[2])=="audit-882")return audit_original::run(argv[1],true);
         if(argc==3&&std::string_view(argv[2])=="audit-loop-882")return auditLoop882(argv[1]);

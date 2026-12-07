@@ -379,6 +379,46 @@ static void savePathRegression(){
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1");
 }
 
+// Inspect actual child component bounds, not a duplicated layout model.
+static void layoutRegression(){
+    unsigned buttons=0,fields=0,scenes=0;
+    for(const auto& effect:effects){
+        auto p=std::make_unique<Processor>();
+        check(p->add(effect.type,p->parameterEpoch()),"layout add");
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
+        check(bool(editor),"layout actual editor");
+        editor->setVisible(true);
+        const auto bank=p->view().rows[0].bank;
+        auto group=[&](juce::String prefix,std::array<const char*,4> names,int width,int height){
+            juce::Rectangle<int> prior{};
+            for(auto name:names){
+                auto* b=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+name));
+                check(b&&b->isVisible(),"actual rectangular button");
+                auto r=b->getBounds();
+                check(r.getWidth()==width&&r.getHeight()==height,"equal button dimensions");
+                if(!prior.isEmpty())check(r.getY()==prior.getY()&&r.getX()-prior.getRight()==6,"equal button gap and baseline");
+                prior=r;++buttons;
+            }
+        };
+        group("mda-header-",{"load","save","output","bypass"},104,34);
+        group("mda-row-"+juce::String(bank)+"-",{"up","down","bypass","remove"},80,28);
+        auto field=[&](unsigned index){
+            auto* slider=dynamic_cast<juce::Slider*>(findID(*editor,"mda-param-"+juce::String(index)));
+            check(slider!=nullptr,"actual slider");
+            auto* label=findChild<juce::Label>(*slider);
+            check(label&&label->getWidth()==64&&label->getHeight()==18,"equal actual value field dimensions");
+            check(slider->findColour(juce::Slider::textBoxBackgroundColourId)==juce::Colour(0xff17191c),"equal field background");
+            check(slider->findColour(juce::Slider::textBoxOutlineColourId)==juce::Colour(0xff54585e),"equal field outline");
+            ++fields;
+        };
+        field(masterIndex);field(trimIndex);
+        for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
+        ++scenes;
+    }
+    check(scenes==35&&buttons==280&&fields>70,"complete layout inventory");
+    std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u PASS\n",scenes,buttons,fields);
+}
+
 // Source-built production editor snapshot; not a host desktop screenshot.
 static void captureEditor(const juce::File& dir){
     check(dir.createDirectory().wasOk(),"create screenshot directory");
@@ -417,6 +457,9 @@ static void captureEditor(const juce::File& dir){
 
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="layout"){
+        try{layoutRegression();return 0;}catch(const std::exception& e){std::fprintf(stderr,"GUI_LAYOUT_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==3&&std::string_view(argv[1])=="snapshot"){
         try{captureEditor(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String::fromUTF8(argv[2])));return 0;}
         catch(const std::exception& e){std::fprintf(stderr,"EDITOR_SNAPSHOT_FAIL %s\n",e.what());return 1;}

@@ -356,3 +356,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ea
 ## Continuation 2026-12-07 — SA24
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; earlier mandatory reading record retained. Parent f10ee7c2ef997ea931b1d9137821e4ea5058ba9f verified. Complete inherited VocInput and actual SA23 adapter, relevant dispatch, seed restoration and existing regression reference reviewed. Local exact source extraction hash checked, release and sanitizer regression run. W18 remains in progress on parent; no native SA24 claim and no package.
+
+
+## Continuation 2026-12-07 — W18 / layout consistency
+
+Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; earlier mandatory reading record retained. Parent 1fb84e7418f10ea878aa0ffb1f22b2cbe16cea28 verified; concurrent SA24 preserved. W18 raw job logs and artifact metadata inspected. Actual editor layout, GUI test fixture, public VST3 reference/host and workflow reviewed. New layout and public tracking tests require native execution. No package.

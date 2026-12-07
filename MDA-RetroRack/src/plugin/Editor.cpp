@@ -6,6 +6,18 @@ namespace mda_rack::plugin {
 namespace {
 const auto canvas=juce::Colour(0xff17191c), panel=juce::Colour(0xff24282d);
 const auto edge=juce::Colour(0xff54585e), text=juce::Colour(0xffe6e5e3), red=juce::Colour(0xffde4435);
+constexpr int fieldWidth=64, fieldHeight=18, rowActionWidth=80, actionHeight=28, actionGap=6;
+constexpr int headerActionWidth=104, headerActionHeight=34;
+void styleAction(juce::TextButton& b) {
+    b.setColour(juce::TextButton::buttonColourId,panel);
+    b.setColour(juce::TextButton::buttonOnColourId,red.darker(.35f));
+    b.setColour(juce::TextButton::textColourOffId,text);
+    b.setColour(juce::TextButton::textColourOnId,text);
+}
+void styleBypass(juce::TextButton& b) {
+    styleAction(b);
+    b.setClickingTogglesState(true);
+}
 
 juce::String string(std::string_view value) {
     return juce::String::fromUTF8(value.data(),static_cast<int>(value.size()));
@@ -34,7 +46,10 @@ public:
          processor(p),index(hostIndex),epoch(expected),defaultValue(initial) {
         setRange(0.,100.,.1);
         setTextValueSuffix("%");
-        setTextBoxStyle(TextBoxBelow,false,64,18);
+        setTextBoxStyle(TextBoxBelow,false,fieldWidth,fieldHeight);
+        setColour(textBoxBackgroundColourId,canvas);
+        setColour(textBoxOutlineColourId,edge);
+        setColour(textBoxHighlightColourId,red.darker(.35f));
         setColour(rotarySliderFillColourId,red);
         setColour(textBoxTextColourId,text);
         setComponentID("mda-param-"+juce::String(index));
@@ -83,7 +98,7 @@ class Row final : public juce::Component {
     const unsigned epoch;
     juce::Label title;
     juce::TextButton up{"Up"},down{"Down"},remove{"Remove"};
-    juce::ToggleButton bypass{"Bypass"};
+    juce::TextButton bypass{"Bypass"};
     struct Cell { std::unique_ptr<juce::Label> label; std::unique_ptr<Control> control; };
     std::vector<Cell> cells;
     std::array<float,26> meter{};
@@ -96,8 +111,11 @@ public:
         title.setFont(juce::FontOptions(15.f,juce::Font::bold));
         title.setColour(juce::Label::textColourId,text);
         addAndMakeVisible(title);
-        for(auto* button : {&up,&down,&remove}) addAndMakeVisible(button);
-        addAndMakeVisible(bypass);
+        const auto prefix="mda-row-"+juce::String(info.bank)+"-";
+        up.setComponentID(prefix+"up");down.setComponentID(prefix+"down");
+        remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");
+        for(auto* button : {&up,&down,&remove,&bypass}) {styleAction(*button);addAndMakeVisible(button);}
+        styleBypass(bypass);
         up.setEnabled(!first);
         down.setEnabled(!last);
         up.onClick=[this]{processor.move(info.bank,-1,epoch);};
@@ -157,11 +175,11 @@ public:
         }
     }
     void resized() override {
-        auto header=getLocalBounds().removeFromTop(34).reduced(5,3);
-        remove.setBounds(header.removeFromRight(76));
-        bypass.setBounds(header.removeFromRight(77));
-        down.setBounds(header.removeFromRight(56));
-        up.setBounds(header.removeFromRight(48));
+        auto header=getLocalBounds().removeFromTop(34).reduced(6,3);
+        for(auto* action:{&remove,&bypass,&down,&up}){
+            action->setBounds(header.removeFromRight(rowActionWidth).withHeight(actionHeight));
+            header.removeFromRight(actionGap);
+        }
         title.setBounds(header);
         constexpr int perRow=9;
         const auto cellWidth=(getWidth()-12)/perRow;
@@ -198,8 +216,8 @@ public:
         g.setFont(juce::FontOptions(22.f,juce::Font::bold));
         g.drawText("MDA RetroRack",117,18,190,43,juce::Justification::centredLeft);
         g.setFont(juce::FontOptions(13.f));
-        g.drawText("Master Mix",760,12,76,15,juce::Justification::centred);
-        g.drawText("Output Trim",673,12,82,15,juce::Justification::centred);
+        g.drawText("Master Mix",832,12,76,15,juce::Justification::centred);
+        g.drawText("Output Trim",750,12,76,15,juce::Justification::centred);
     }
 };
 
@@ -209,7 +227,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
     juce::Viewport viewport;
     juce::Component list;
     juce::TextButton add{"Add Effect"},load{"Load Rack"},save{"Save Rack"};
-    juce::ToggleButton bypass{"Bypass"};
+    juce::TextButton bypass{"Bypass"};
     juce::TextButton output{"OUT --"};
     juce::Label status;
     std::unique_ptr<Control> master,trim;
@@ -258,7 +276,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             master=std::make_unique<Control>(processor,masterIndex,epoch,1.f);
             master->setTitle("Master Mix");
             content.addAndMakeVisible(*master);
-            master->setBounds(759,24,80,54);
+            master->setBounds(832,24,76,54);
             trim=std::make_unique<Control>(processor,trimIndex,epoch,1.f);
             trim->setTitle("Output Trim");
             trim->setTooltip("Output attenuation: 100% unity, 0% mute; not a limiter.");
@@ -269,7 +287,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             };
             trim->setTextValueSuffix({});
             content.addAndMakeVisible(*trim);
-            trim->setBounds(673,24,80,54);
+            trim->setBounds(750,24,76,54);
             const juce::ScopedValueSetter scoped(applySize,true);
             setSize(view.width,juce::roundToInt(float(view.width)*initialHeight/initialWidth));
         }
@@ -294,7 +312,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
         const auto warnings=processor.outputWarnings();
         const float peak=processor.outputSamplePeak();
         const auto db=peak>0.f?juce::String(20.0*std::log10(double(peak)),1):juce::String("-inf");
-        const auto label=(warnings&OutputPeak::invalid)?juce::String("OUT INVALID"):juce::String("OUT ")+db+" dBFS"+((warnings&OutputPeak::overload)?"  OVER":"");
+        const auto label=(warnings&OutputPeak::invalid)?juce::String("OUT INVALID"):juce::String((warnings&OutputPeak::overload)?"OVER ":"OUT ")+db+" dBFS";
         output.setButtonText(label);
         output.setColour(juce::TextButton::buttonColourId,warnings?red:panel);
         bypass.setToggleState(processor.parameter(bypassIndex).getValue()>=.5f,juce::dontSendNotification);
@@ -305,11 +323,13 @@ public:
     explicit Editor(Processor& p):AudioProcessorEditor(p),processor(p) {
         addAndMakeVisible(content);
         content.setSize(initialWidth,initialHeight);
-        for(auto* button : {&load,&save})content.addAndMakeVisible(button);
-        content.addAndMakeVisible(bypass);
+        load.setComponentID("mda-header-load");save.setComponentID("mda-header-save");
+        output.setComponentID("mda-header-output");bypass.setComponentID("mda-header-bypass");
+        for(auto* button : {&load,&save,&bypass}){styleAction(*button);content.addAndMakeVisible(button);}
+        styleBypass(bypass);styleAction(output);styleAction(add);
         content.addAndMakeVisible(status);
         content.addAndMakeVisible(output);
-        output.setBounds(552,27,119,34);
+        output.setBounds(530,27,headerActionWidth,headerActionHeight);
         output.setTooltip("Last callback sample peak. OVER is latched until clicked. No output limiting.");
         output.onClick=[this]{processor.acknowledgeOutputWarnings();};
         content.addAndMakeVisible(viewport);
@@ -318,9 +338,9 @@ public:
         viewport.setViewedComponent(&list,false);
         viewport.setScrollBarsShown(true,false);
         list.addAndMakeVisible(add);
-        load.setBounds(330,27,105,34);
-        save.setBounds(445,27,105,34);
-        bypass.setBounds(838,27,70,34);
+        load.setBounds(310,27,headerActionWidth,headerActionHeight);
+        save.setBounds(420,27,headerActionWidth,headerActionHeight);
+        bypass.setBounds(640,27,headerActionWidth,headerActionHeight);
         load.onClick=[this]{choose(false);};
         save.onClick=[this]{choose(true);};
         bypass.onClick=[this]{
