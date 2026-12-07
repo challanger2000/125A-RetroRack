@@ -476,3 +476,8 @@ Exact W22 source a34ab90cdc566b4ce5d06d195d8b3c7beb0bfbbd, Engineering main 3ddf
 ## W22 artifact inspection / recheck
 
 Parent e40b4ba5684d1152768c2b68a6c05343f0d918bb. Actual downloaded editor artifact provenance, CRC, two PNG hashes and visible default-size images inspected; reopened Editor.cpp full, Processor.cpp 342–529, actual layout/snapshot/file-save test paths and complete three dependency/package scripts. Re-executed matched TalkBox class-extract fixture strict release/sanitizers and separate missing-wet negative. Recursive include inventory attempt reached tool-call limit without complete output; no complete reading assertion. See SELF-AUDIT visual and package boundary notes.
+
+
+## W22 residual attribution — Combo
+
+Parent 784cda770f19284b9bb648aac658ed0cdb0bee14; START-HERE at Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f inspected. Actual W22 original-reference rows regrouped and scoped current/original Combo classes, ComboStereoOracle, Combo modulation and partition fixtures, public measure reference timeline and active RezFilter DSP/lattice and modulation fixture inspected. Independent scalar reconstruction of the four nontrivial Combo differences executed in Release and sanitizers with detecting negative, source and results in self-audit. No complete source coverage or new native execution claimed.
