@@ -413,3 +413,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ST
 ## Continuation 2026-12-07 — Batch5/6 consolidation
 
 Product parent 8e4d8bcfbfe45cf81f5d09fec8803d1cfe8b5532 verified. Active adapters and inherited class extractions checked against pinned repository. Retained local combined regression and sanitizer evidence inspected, strict release recompiled and rerun. No product edits or native build, no full audit assertion.
+
+
+## Continuation 2026-12-07 — SA31
+
+Parent 254dab6448a1e0adcd85b2afd6d9dc3ba120fb22 verified. Prior unchanged Engineering reading retained. Reviewed actual Batch7/8 kernels, relevant previous portable regressions and host VocInput references. Exact actual VocInput parent and complete inherited extraction verified; actual parent, candidate and independent detector/RNG test executed in local strict Release and sanitizers; prior tracking regression rerun. No native build, no full audit assertion.

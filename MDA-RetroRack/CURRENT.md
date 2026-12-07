@@ -7,7 +7,7 @@ candidate: `cdd8f76798ec2f1f70b4730b48d75fcdbdc240b1`, run
 [47729467661](https://github.com/challanger2000/125A-RetroRack/actions/runs/47729467661),
 module SHA256 `d4b5a6f3789c348aa4f8e27416b49506af4c0107bd4a3009ae3627b0f02b133a`.
 
-- W19: 100/100 portable, 31/31 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23/SA24 native PASS; dedicated public VocInput 48/48 PASS. SA25 RingMod stereo isolation 768/768 local exact; SA26 Limiter polarity invariance 576/576 local exact plus 576/576 aligned controls; SA27 Loudness overload chronology 384/384, SA28 Limiter overload polarity 1152/1152 and SA29 Transient polarity-invariant detection 1536/1536 local exact; SA30 Tracker singular-period guard 2880/2880 exact partition comparisons, 360/360 valid-period/ordinary controls, native pending.
+- W19: 100/100 portable, 31/31 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23/SA24 native PASS; dedicated public VocInput 48/48 PASS. SA25 RingMod stereo isolation 768/768 local exact; SA26 Limiter polarity invariance 576/576 local exact plus 576/576 aligned controls; SA27 Loudness overload chronology 384/384, SA28 Limiter overload polarity 1152/1152 and SA29 Transient polarity-invariant detection 1536/1536 local exact; SA30 Tracker singular-period guard 2880/2880 exact partition comparisons, 360/360 valid-period/ordinary controls; SA31 VocInput near-silence noise selection 5400/5400 exact partition and in-place comparisons, native pending.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
   frames), 32 mixed recorded asset saves during automation, 12 known notice
   files staged and verified.
