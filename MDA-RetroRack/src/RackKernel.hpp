@@ -8,6 +8,7 @@
 #include "RackRoundPanDSP.hpp"
 #include "RackMultiBandDSP.hpp"
 #include "../research/portable-pilot/Batch3DSP.hpp"
+#include "RackSubSynthDSP.hpp"
 #include "RackSplitterDSP.hpp"
 #include "RackStereoDSP.hpp"
 #include "RackDelayDSP.hpp"
@@ -42,7 +43,7 @@ class RackKernel {
     using RoundPan=rack_roundpan_dsp::RoundPan;
     using Bandisto=extra_dsp::Bandisto;
     using Loudness=rack_loudness_dsp::Loudness;
-    using SubSynth=batch3_dsp::SubSynth;
+    using SubSynth=rack_subsynth_dsp::SubSynth;
     using Stereo=rack_stereo_dsp::Stereo;
     using Splitter=rack_splitter_dsp::Splitter;
     using Delay=rack_delay_dsp::Delay;

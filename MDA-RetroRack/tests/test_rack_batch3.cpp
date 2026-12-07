@@ -13,7 +13,7 @@ int main(){
  int chain=0,recall=0,rollback=0,reset=0;
  for(float sr:{44100.f,48000.f,96000.f})for(int scene=0;scene<5;++scene)for(bool swapped:{false,true}){
   Rack rack,copy;check(rack.prepare(sr)&&copy.prepare(sr));auto sub=rack.add(Fx::SubSynth),st=rack.add(Fx::Stereo);check(sub&&st);
-  batch3_dsp::SubSynth u(sr);batch3_dsp::Stereo v(sr);
+  rack_subsynth_dsp::SubSynth u(sr);batch3_dsp::Stereo v(sr);
   if(scene){float mode=(scene-1)*.3f;check(rack.set(sub,0,mode)&&rack.set(sub,5,.9f)&&rack.set(st,3,.75f)&&rack.set(st,4,.9f));u.setParameter(0,mode);u.setParameter(5,.9f);v.setParameter(3,.75f);v.setParameter(4,.9f);}
   check(rack.move(st,swapped?0:1));auto state=rack.snapshot();check(copy.restore(state));
   check(!rack.set(sub,6,.2f)&&!rack.set(st,5,.2f));

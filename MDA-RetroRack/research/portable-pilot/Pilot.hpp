@@ -84,7 +84,7 @@ struct Kernel {
             ol[i]=x;or_[i]=y;
         }
         if(fx==Fx::Overdrive||fx==Fx::Envelope){for(int i=0;i<2;++i)if(std::fabs(s[i])<=1.e-10)s[i]=0;}
-        if(fx==Fx::Transient&&s[0]<1.e-10)s.fill(0);
+        // The mono detector can be zero while stereo filter states are live.
         return true;
     }
 };
