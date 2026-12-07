@@ -366,3 +366,8 @@ Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged; ea
 ## Continuation 2026-12-07 — W19/SA25
 
 Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified unchanged in preceding continuation; earlier mandatory reading record retained. Parent dc8d9867f4ba3c7a84fa68811496141837724925 verified. W19 actual job logs inspected. Full Pilot.hpp, original RingMod recurrence, rack permutation test and public original reference path reviewed. Exact parent blob verified locally, actual candidate and independent regression compiled and executed in strict Release and sanitizers. Other reviewed candidates (SubSynth independent tiny-state guards and historical RezFilter trigger envelope) not changed without additional evidence. No native build or GUI cosmetic work.
+
+
+## Continuation 2026-12-07 — SA26
+
+Verified Engineering main unchanged at 3ddf6bda8e480c885a75ff7604405646dcbac69f in preceding continuation; existing mandatory reading record retained. Inspected actual Pilot.hpp, pinned original Limiter, original public engagement, known-finding recall probe, relevant RackKernel dispatch, SubSynth and Loudness history paths. Exact complete local Pilot.hpp and regression executed in strict GCC and sanitizers. No native build requested. No claim of full source closure.

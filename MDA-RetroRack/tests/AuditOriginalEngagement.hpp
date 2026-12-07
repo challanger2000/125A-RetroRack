@@ -106,6 +106,9 @@ template<class Original> void measure(Fx type,const char* name){
                 }
             }
             rl=l;rr=r;
+            // SA26: drive the original linked limiter with aligned magnitudes;
+            // restore original channel polarity after the reference render.
+            if(type==Fx::Limiter)for(unsigned i=1;i<=frames;++i){rl[i]=std::fabs(l[i]);rr[i]=std::fabs(r[i]);}
             // SA05: the original block-end silence heuristic erases a live hall tail.
             // Use one uninterrupted original render as the partition-independent reference.
             const bool continuousOriginal=type==Fx::Degrade||type==Fx::RePsycho||type==Fx::DubDelay||type==Fx::Leslie||type==Fx::Ambience||type==Fx::Tracker||type==Fx::Vocoder||type==Fx::Splitter||type==Fx::DeEss||type==Fx::Transient||type==Fx::ThruZero;
@@ -137,6 +140,10 @@ template<class Original> void measure(Fx type,const char* name){
                 require(h.audio->process(d)==kResultOk,"original audit render");at+=n;
             }
             h.close();
+            if(type==Fx::Limiter)for(unsigned i=1;i<=frames;++i){
+                if(std::signbit(l[i]))a[i]=-a[i];if(std::signbit(r[i]))b[i]=-b[i];
+                rl[i]=l[i];rr[i]=r[i];
+            }
             double dryError=0,wetError=0,peakError=0;std::size_t diffs=0;
             for(unsigned i=1;i<=frames;++i){
                 for(auto values:{std::array<float,3>{a[i],x[i],rl[i]},std::array<float,3>{b[i],y[i],rr[i]}}){

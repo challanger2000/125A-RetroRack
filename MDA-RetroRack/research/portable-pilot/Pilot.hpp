@@ -77,8 +77,9 @@ struct Kernel {
             case Fx::Transient:{s[4]=c[2]*s[4]+c[1]*a;s[5]=c[2]*s[5]+c[1]*b;float e=s[4]+c[3]*a,f=s[5]+c[3]*b,j=a+b;j=j>0?j:-j;s[0]=j>s[0]?s[0]+c[4]*(j-s[0]):s[0]*c[6];s[1]=j>s[1]?s[1]+c[5]*(j-s[1]):s[1]*c[6];s[2]=j>s[2]?s[2]+c[7]*(j-s[2]):s[2]*release3;s[3]=j>s[3]?s[3]+c[7]*(j-s[3]):s[3]*release4;float g=s[0]-s[1]+s[2]-s[3];x=c[0]*(a+e*g);y=c[0]*(b+f*g);break;}
             case Fx::Image:y=c[3]*b+c[1]*a;x=c[0]*a+c[2]*b;break;
             case Fx::Limiter:{float g=s[0],lev;
-                if(p[4]>.5){lev=float(1.0/(1.0+c[0]*std::fabs(a+b)));if(g>lev)g=g-c[2]*(g-lev);else g=g+c[3]*(lev-g);}
-                else{lev=float(.5*g*std::fabs(a+b));if(lev>c[0])g=g-c[2]*(lev-c[0]);else g=g+float(c[3]*(1.0-g));}
+                const float detector=std::fabs(a)+std::fabs(b);
+                if(p[4]>.5){lev=float(1.0/(1.0+c[0]*detector));if(g>lev)g=g-c[2]*(g-lev);else g=g+c[3]*(lev-g);}
+                else{lev=float(.5*g*detector);if(lev>c[0])g=g-c[2]*(lev-c[0]);else g=g+float(c[3]*(1.0-g));}
                 s[0]=g;x=a*c[1]*g;y=b*c[1]*g;break;}
             }
             ol[i]=x;or_[i]=y;
