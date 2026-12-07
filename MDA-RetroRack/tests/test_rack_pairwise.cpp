@@ -35,6 +35,7 @@ int main(int argc,char** argv){
     constexpr std::array<float,4> rates{44100.f,48000.f,88200.f,96000.f};
     size_t pairs=0,blocks=0,words=0,changes=0,bothDry=0,edited=0;
     for(float rate:rates)for(size_t i=0;i<std::size(effects);++i)for(size_t j=i+1;j<std::size(effects);++j){
+        if(negative&&!(rate==44100.f&&effects[i].type==Fx::RingMod&&effects[j].type==Fx::SpecMeter))continue;
         currentRate=rate;firstFx=i;secondFx=j;step=0;
         auto rack=std::make_unique<Rack>();check(rack->prepare(rate));
         const std::array<Id,2> ids{rack->add(effects[i].type),rack->add(effects[j].type)};
@@ -90,9 +91,9 @@ int main(int argc,char** argv){
         }
         ++pairs;
     }
+    // In negative mode only the actual PCM assertion may signal detection.
+    if(negative){std::fputs("NEGATIVE NOT DETECTED\n",stderr);return 0;}
     check(pairs==2380&&blocks==28560&&bothDry==pairs&&changes>0&&edited>0);
-    // Negative run must fail at the changed oracle, never return a PASS.
-    check(!negative);
     std::printf("PAIRWISE %zu pair-rate scenarios, %zu stereo blocks, %zu exact PCM words, %zu changed stages, %zu both-bypassed blocks, %zu live setters PASS\n",
                 pairs,blocks,words,changes,bothDry,edited);
 }
