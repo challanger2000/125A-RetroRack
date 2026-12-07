@@ -49,3 +49,5 @@ SA36 follow-up: new portable boundary test (production unchanged) verifies 16 ex
 Post-SA36 Dither/Shepard test-only extension: 2880 exact Dither reference/partition/in-place comparisons, 972 Shepard partition/in-place and mode-law checks, two detecting mutations. Local release/sanitizers and W22 MSVC PASS. See self-audit; do not extend results to full original fidelity or public VST3 automation.
 
 W22 Combo residual attribution: independent scalar model reproduces all four nontrivial native peak/SSE differences from original callback-tail cleanup, with detecting negative. No new product change. RezFilter time-varying residual attribution remains separate, no claim of unmodified-original fidelity.
+
+W22 RezFilter residual attribution: 8/8 native diagnostic residuals reproduced using exact local production headers and independent float historical/double direct-form scalar models. Difference under shared modulation law dominates; intentional stable state realization retained. Actual listening/fidelity acceptance and full audit remain open. No product change, no CI dispatch. See self-audit and research probe.

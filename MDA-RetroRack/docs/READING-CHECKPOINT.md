@@ -481,3 +481,8 @@ Parent e40b4ba5684d1152768c2b68a6c05343f0d918bb. Actual downloaded editor artifa
 ## W22 residual attribution — Combo
 
 Parent 784cda770f19284b9bb648aac658ed0cdb0bee14; START-HERE at Engineering 3ddf6bda8e480c885a75ff7604405646dcbac69f inspected. Actual W22 original-reference rows regrouped and scoped current/original Combo classes, ComboStereoOracle, Combo modulation and partition fixtures, public measure reference timeline and active RezFilter DSP/lattice and modulation fixture inspected. Independent scalar reconstruction of the four nontrivial Combo differences executed in Release and sanitizers with detecting negative, source and results in self-audit. No complete source coverage or new native execution claimed.
+
+
+## W22 residual attribution — RezFilter
+
+Parent 1f5d477a3e6559c908977c5d2070c8fd4a9e832f; START-HERE inspected and Engineering main 3ddf6bda8e480c885a75ff7604405646dcbac69f verified. Complete active RezFilter DSP/lattice source inspected and locally verified exact blobs, original RezFilter class reviewed, actual Processor default/changed parameter path and previously inspected public reference stimulus applied. Independent direct and historical scalar reconstructions compiled and executed strict Release and sanitizers with detecting negative. Eight native residuals reproduced; dominant state-realization contribution isolated. No new native execution or complete source coverage asserted.
