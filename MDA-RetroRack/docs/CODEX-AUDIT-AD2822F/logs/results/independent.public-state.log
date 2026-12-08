@@ -1,0 +1,7 @@
+VST3_FILE_STREAM requested_bytes=144 direct_accepted=1 direct_left=0.790569425 bounded_accepted=1
+VST3_SAVE_CONCURRENT changed=0 status=0 bytes=144 coherent=1 before=144 after=144
+VST3_SAVE_CONCURRENT changed=1 status=0 bytes=144 coherent=1 before=144 after=144
+VST3_MIXED_ASSETS rate=44100 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=48000 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=88200 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=96000 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1

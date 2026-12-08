@@ -1,0 +1,4 @@
+RingMod rate=44100 bypass slew=220 short-block DSP advances=256 long-block advances=512; reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=48000 bypass slew=240 short-block DSP advances=256 long-block advances=512; reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=88200 bypass slew=441 short-block DSP advances=448 long-block advances=512; reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=96000 bypass slew=480 short-block DSP advances=512 long-block advances=512; reenable differing words=0/1024 peak_fs=0 PASS

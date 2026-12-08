@@ -1,0 +1,397 @@
+[  1%] Building CXX object CMakeFiles/test_all_kernels.dir/tests/test_all_kernels.cpp.o
+[  1%] Building CXX object CMakeFiles/test_ambience_tail.dir/tests/test_ambience_tail.cpp.o
+[  2%] Building CXX object CMakeFiles/test_ambience_checked_write.dir/tests/test_ambience_checked_write.cpp.o
+[  2%] Linking CXX executable test_ambience_checked_write
+[  2%] Built target test_ambience_checked_write
+[  2%] Building CXX object CMakeFiles/test_audio_callback_owner.dir/tests/test_audio_callback_owner.cpp.o
+[  3%] Linking CXX executable test_ambience_tail
+[  3%] Built target test_ambience_tail
+[  4%] Building CXX object CMakeFiles/test_automation_block.dir/tests/test_automation_block.cpp.o
+[  4%] Linking CXX executable test_audio_callback_owner
+[  4%] Built target test_audio_callback_owner
+[  5%] Building CXX object CMakeFiles/test_automation_curve.dir/tests/test_automation_curve.cpp.o
+[  5%] Linking CXX executable test_automation_block
+[  5%] Built target test_automation_block
+[  5%] Building CXX object CMakeFiles/test_automation_exhaustive.dir/tests/test_automation_exhaustive.cpp.o
+[  5%] Linking CXX executable test_automation_curve
+[  5%] Built target test_automation_curve
+[  5%] Building CXX object CMakeFiles/test_automation_final_values.dir/tests/test_automation_final_values.cpp.o
+[  6%] Linking CXX executable test_automation_final_values
+[  7%] Linking CXX executable test_automation_exhaustive
+[  7%] Built target test_automation_final_values
+[  7%] Building CXX object CMakeFiles/test_automation_projection.dir/tests/test_automation_projection.cpp.o
+[  7%] Built target test_automation_exhaustive
+[  8%] Building CXX object CMakeFiles/test_automation_render.dir/tests/test_automation_render.cpp.o
+[  8%] Linking CXX executable test_automation_projection
+[  8%] Built target test_automation_projection
+[  9%] Building CXX object CMakeFiles/test_automation_stages.dir/tests/test_automation_stages.cpp.o
+[  9%] Linking CXX executable test_automation_render
+[  9%] Built target test_automation_render
+[  9%] Building CXX object CMakeFiles/test_batch3_partition.dir/tests/test_batch3_partition.cpp.o
+[  9%] Linking CXX executable test_automation_stages
+[  9%] Built target test_automation_stages
+[  9%] Building CXX object CMakeFiles/test_batch4_partition.dir/tests/test_batch4_partition.cpp.o
+[  9%] Linking CXX executable test_all_kernels
+[  9%] Built target test_all_kernels
+[ 10%] Building CXX object CMakeFiles/test_batch56_partition.dir/tests/test_batch56_partition.cpp.o
+[ 11%] Linking CXX executable test_batch3_partition
+[ 11%] Built target test_batch3_partition
+[ 12%] Building CXX object CMakeFiles/test_beatbox_boundary_timeline.dir/tests/test_beatbox_boundary_timeline.cpp.o
+[ 12%] Linking CXX executable test_beatbox_boundary_timeline
+[ 12%] Built target test_beatbox_boundary_timeline
+[ 12%] Building CXX object CMakeFiles/test_beatbox_capture.dir/tests/test_beatbox_capture.cpp.o
+[ 12%] Linking CXX executable test_batch4_partition
+[ 12%] Built target test_batch4_partition
+[ 12%] Building CXX object CMakeFiles/test_beatbox_dynamics.dir/tests/test_beatbox_dynamics.cpp.o
+[ 12%] Linking CXX executable test_batch56_partition
+[ 12%] Built target test_batch56_partition
+[ 12%] Building CXX object CMakeFiles/test_beatbox_host_oracle.dir/tests/test_beatbox_host_oracle.cpp.o
+[ 13%] Linking CXX executable test_beatbox_dynamics
+[ 13%] Built target test_beatbox_dynamics
+[ 14%] Building CXX object CMakeFiles/test_beatbox_kit_rate.dir/tests/test_beatbox_kit_rate.cpp.o
+[ 15%] Linking CXX executable test_beatbox_capture
+[ 15%] Linking CXX executable test_beatbox_host_oracle
+[ 15%] Built target test_beatbox_capture
+[ 15%] Building CXX object CMakeFiles/test_beatbox_kit_wire.dir/tests/test_beatbox_kit_wire.cpp.o
+[ 15%] Built target test_beatbox_host_oracle
+[ 15%] Building CXX object CMakeFiles/test_beatbox_record_finite.dir/tests/test_beatbox_record_finite.cpp.o
+[ 16%] Linking CXX executable test_beatbox_kit_wire
+[ 16%] Built target test_beatbox_kit_wire
+[ 16%] Building CXX object CMakeFiles/test_beatbox_restart.dir/tests/test_beatbox_restart.cpp.o
+[ 17%] Linking CXX executable test_beatbox_record_finite
+[ 17%] Built target test_beatbox_record_finite
+[ 18%] Building CXX object CMakeFiles/test_beatbox_thru.dir/tests/test_beatbox_thru.cpp.o
+[ 18%] Linking CXX executable test_beatbox_thru
+[ 18%] Linking CXX executable test_beatbox_kit_rate
+[ 18%] Built target test_beatbox_thru
+[ 19%] Building CXX object CMakeFiles/test_callback_timing.dir/tests/test_callback_timing.cpp.o
+[ 19%] Built target test_beatbox_kit_rate
+[ 19%] Building CXX object CMakeFiles/test_checked_buffer_effects.dir/tests/test_checked_buffer_effects.cpp.o
+[ 19%] Linking CXX executable test_beatbox_restart
+[ 19%] Built target test_beatbox_restart
+[ 19%] Building CXX object CMakeFiles/test_codex_continuous_dsp.dir/tests/test_codex_continuous_dsp.cpp.o
+[ 19%] Linking CXX executable test_callback_timing
+[ 19%] Built target test_callback_timing
+[ 19%] Building CXX object CMakeFiles/test_cold_loop_recall.dir/tests/test_cold_loop_recall.cpp.o
+[ 19%] Linking CXX executable test_cold_loop_recall
+[ 19%] Built target test_cold_loop_recall
+[ 20%] Building CXX object CMakeFiles/test_combo_cursor.dir/tests/test_combo_cursor.cpp.o
+[ 20%] Linking CXX executable test_combo_cursor
+[ 20%] Built target test_combo_cursor
+[ 20%] Building CXX object CMakeFiles/test_combo_modulation.dir/tests/test_combo_modulation.cpp.o
+[ 21%] Linking CXX executable test_combo_modulation
+[ 21%] Built target test_combo_modulation
+[ 21%] Building CXX object CMakeFiles/test_combo_partition.dir/tests/test_combo_partition.cpp.o
+[ 22%] Linking CXX executable test_checked_buffer_effects
+[ 22%] Built target test_checked_buffer_effects
+[ 22%] Building CXX object CMakeFiles/test_combo_setter.dir/tests/test_combo_setter.cpp.o
+[ 23%] Linking CXX executable test_combo_partition
+[ 23%] Built target test_combo_partition
+[ 24%] Building CXX object CMakeFiles/test_deess_history.dir/tests/test_deess_history.cpp.o
+[ 25%] Linking CXX executable test_codex_continuous_dsp
+[ 25%] Built target test_codex_continuous_dsp
+[ 26%] Building CXX object CMakeFiles/test_degrade_decimator_automation.dir/tests/test_degrade_decimator_automation.cpp.o
+[ 26%] Linking CXX executable test_combo_setter
+[ 26%] Built target test_combo_setter
+[ 26%] Building CXX object CMakeFiles/test_degrade_modulation.dir/tests/test_degrade_modulation.cpp.o
+[ 26%] Linking CXX executable test_deess_history
+[ 26%] Built target test_deess_history
+[ 26%] Building CXX object CMakeFiles/test_degrade_rate_timeline.dir/tests/test_degrade_rate_timeline.cpp.o
+[ 27%] Linking CXX executable test_degrade_modulation
+[ 27%] Built target test_degrade_modulation
+[ 27%] Building CXX object CMakeFiles/test_delay_checked_write.dir/tests/test_delay_checked_write.cpp.o
+[ 28%] Linking CXX executable test_degrade_rate_timeline
+[ 28%] Built target test_degrade_rate_timeline
+[ 29%] Building CXX object CMakeFiles/test_detune_boundary.dir/tests/test_detune_boundary.cpp.o
+[ 29%] Linking CXX executable test_degrade_decimator_automation
+[ 29%] Built target test_degrade_decimator_automation
+[ 29%] Building CXX object CMakeFiles/test_detune_checked_write.dir/tests/test_detune_checked_write.cpp.o
+[ 30%] Linking CXX executable test_detune_checked_write
+[ 30%] Built target test_detune_checked_write
+[ 30%] Building CXX object CMakeFiles/test_detune_endpoint.dir/tests/test_detune_endpoint.cpp.o
+[ 30%] Linking CXX executable test_delay_checked_write
+[ 30%] Built target test_delay_checked_write
+[ 30%] Building CXX object CMakeFiles/test_dither_shepard_controls.dir/tests/test_dither_shepard_controls.cpp.o
+[ 30%] Linking CXX executable test_dither_shepard_controls
+[ 30%] Built target test_dither_shepard_controls
+[ 31%] Building CXX object CMakeFiles/test_dsp_band_pan.dir/tests/test_dsp_band_pan.cpp.o
+[ 31%] Linking CXX executable test_dsp_band_pan
+[ 31%] Built target test_dsp_band_pan
+[ 32%] Building CXX object CMakeFiles/test_dsp_history_batch.dir/tests/test_dsp_history_batch.cpp.o
+[ 32%] Linking CXX executable test_dsp_history_batch
+[ 32%] Built target test_dsp_history_batch
+[ 32%] Building CXX object CMakeFiles/test_dub_delay_checked_write.dir/tests/test_dub_delay_checked_write.cpp.o
+[ 33%] Linking CXX executable test_dub_delay_checked_write
+[ 33%] Built target test_dub_delay_checked_write
+[ 33%] Building CXX object CMakeFiles/test_extra_partition_batch.dir/tests/test_extra_partition_batch.cpp.o
+[ 33%] Linking CXX executable test_detune_boundary
+[ 33%] Built target test_detune_boundary
+[ 34%] Building CXX object CMakeFiles/test_final_dsp_partition.dir/tests/test_final_dsp_partition.cpp.o
+[ 35%] Linking CXX executable test_detune_endpoint
+[ 35%] Built target test_detune_endpoint
+[ 36%] Building CXX object CMakeFiles/test_host_parameter_group.dir/tests/test_host_parameter_group.cpp.o
+[ 36%] Linking CXX executable test_host_parameter_group
+[ 36%] Built target test_host_parameter_group
+[ 36%] Building CXX object CMakeFiles/test_leslie_delay_history.dir/tests/test_leslie_delay_history.cpp.o
+[ 36%] Linking CXX executable test_extra_partition_batch
+[ 36%] Built target test_extra_partition_batch
+[ 36%] Building CXX object CMakeFiles/test_leslie_scalar_reference.dir/tests/test_leslie_scalar_reference.cpp.o
+[ 37%] Linking CXX executable test_leslie_scalar_reference
+[ 37%] Built target test_leslie_scalar_reference
+[ 37%] Building CXX object CMakeFiles/test_limiter_overload.dir/tests/test_limiter_overload.cpp.o
+[ 38%] Linking CXX executable test_leslie_delay_history
+[ 38%] Built target test_leslie_delay_history
+[ 39%] Building CXX object CMakeFiles/test_limiter_stereo.dir/tests/test_limiter_stereo.cpp.o
+[ 39%] Linking CXX executable test_limiter_overload
+[ 39%] Built target test_limiter_overload
+[ 40%] Building CXX object CMakeFiles/test_looplex_adapter_snapshot.dir/tests/test_looplex_adapter_snapshot.cpp.o
+[ 40%] Linking CXX executable test_final_dsp_partition
+[ 40%] Built target test_final_dsp_partition
+[ 40%] Building CXX object CMakeFiles/test_looplex_full_capacity.dir/tests/test_looplex_full_capacity.cpp.o
+[ 40%] Linking CXX executable test_limiter_stereo
+[ 40%] Built target test_limiter_stereo
+[ 40%] Building CXX object CMakeFiles/test_looplex_host_oracle.dir/tests/test_looplex_host_oracle.cpp.o
+[ 40%] Linking CXX executable test_looplex_adapter_snapshot
+[ 40%] Built target test_looplex_adapter_snapshot
+[ 41%] Building CXX object CMakeFiles/test_looplex_recorded_pcm.dir/tests/test_looplex_recorded_pcm.cpp.o
+[ 42%] Linking CXX executable test_looplex_full_capacity
+[ 42%] Built target test_looplex_full_capacity
+[ 43%] Building CXX object CMakeFiles/test_looplex_restart.dir/tests/test_looplex_restart.cpp.o
+[ 43%] Linking CXX executable test_looplex_host_oracle
+[ 43%] Built target test_looplex_host_oracle
+[ 43%] Building CXX object CMakeFiles/test_loudness_history.dir/tests/test_loudness_history.cpp.o
+[ 43%] Linking CXX executable test_looplex_recorded_pcm
+[ 43%] Built target test_looplex_recorded_pcm
+[ 43%] Building CXX object CMakeFiles/test_loudness_isolation.dir/tests/test_loudness_isolation.cpp.o
+[ 44%] Linking CXX executable test_loudness_history
+[ 44%] Built target test_loudness_history
+[ 44%] Building CXX object CMakeFiles/test_loudness_overload.dir/tests/test_loudness_overload.cpp.o
+[ 44%] Linking CXX executable test_looplex_restart
+[ 44%] Built target test_looplex_restart
+[ 45%] Building CXX object CMakeFiles/test_multiband_gain.dir/tests/test_multiband_gain.cpp.o
+[ 46%] Linking CXX executable test_loudness_isolation
+[ 46%] Built target test_loudness_isolation
+[ 47%] Building CXX object CMakeFiles/test_output_peak.dir/tests/test_output_peak.cpp.o
+[ 47%] Linking CXX executable test_loudness_overload
+[ 47%] Built target test_loudness_overload
+[ 47%] Building CXX object CMakeFiles/test_output_trim.dir/tests/test_output_trim.cpp.o
+[ 47%] Linking CXX executable test_output_peak
+[ 47%] Built target test_output_peak
+[ 47%] Building CXX object CMakeFiles/test_parameter_bank.dir/tests/test_parameter_bank.cpp.o
+[ 48%] Linking CXX executable test_output_trim
+[ 48%] Linking CXX executable test_multiband_gain
+[ 48%] Built target test_output_trim
+[ 50%] Building CXX object CMakeFiles/test_parameter_bank_full_layout.dir/tests/test_parameter_bank_full_layout.cpp.o
+[ 50%] Built target test_multiband_gain
+[ 51%] Building CXX object CMakeFiles/test_parameter_bank_view.dir/tests/test_parameter_bank_view.cpp.o
+[ 51%] Linking CXX executable test_parameter_bank
+[ 51%] Linking CXX executable test_parameter_bank_view
+[ 51%] Built target test_parameter_bank
+[ 51%] Linking CXX executable test_parameter_bank_full_layout
+[ 51%] Building CXX object CMakeFiles/test_parameter_prepublication.dir/tests/test_parameter_prepublication.cpp.o
+[ 51%] Built target test_parameter_bank_view
+[ 51%] Building CXX object CMakeFiles/test_parameter_text.dir/tests/test_parameter_text.cpp.o
+[ 51%] Built target test_parameter_bank_full_layout
+[ 51%] Building CXX object CMakeFiles/test_parameter_write_activity.dir/tests/test_parameter_write_activity.cpp.o
+[ 52%] Linking CXX executable test_parameter_text
+[ 52%] Built target test_parameter_text
+[ 53%] Building CXX object CMakeFiles/test_pcm_snapshot.dir/tests/test_pcm_snapshot.cpp.o
+[ 53%] Linking CXX executable test_parameter_write_activity
+[ 53%] Built target test_parameter_write_activity
+[ 53%] Building CXX object CMakeFiles/test_pcm_snapshot_cancel.dir/tests/test_pcm_snapshot_cancel.cpp.o
+[ 53%] Linking CXX executable test_pcm_snapshot
+[ 53%] Built target test_pcm_snapshot
+[ 53%] Building CXX object CMakeFiles/test_pcm_storage_budget.dir/tests/test_pcm_storage_budget.cpp.o
+[ 54%] Linking CXX executable test_parameter_prepublication
+[ 54%] Built target test_parameter_prepublication
+[ 54%] Building CXX object CMakeFiles/test_pilot_partition_batch.dir/tests/test_pilot_partition_batch.cpp.o
+[ 55%] Linking CXX executable test_pcm_snapshot_cancel
+[ 55%] Linking CXX executable test_pilot_partition_batch
+[ 55%] Built target test_pcm_snapshot_cancel
+[ 56%] Building CXX object CMakeFiles/test_project_capture_mailbox.dir/tests/test_project_capture_mailbox.cpp.o
+[ 56%] Built target test_pilot_partition_batch
+[ 57%] Building CXX object CMakeFiles/test_project_direct_wire.dir/tests/test_project_direct_wire.cpp.o
+[ 58%] Linking CXX executable test_pcm_storage_budget
+[ 58%] Built target test_pcm_storage_budget
+[ 58%] Building CXX object CMakeFiles/test_project_idle_capture.dir/tests/test_project_idle_capture.cpp.o
+[ 58%] Linking CXX executable test_project_direct_wire
+[ 58%] Built target test_project_direct_wire
+[ 58%] Building CXX object CMakeFiles/test_project_loop_state.dir/tests/test_project_loop_state.cpp.o
+[ 58%] Linking CXX executable test_project_capture_mailbox
+[ 58%] Built target test_project_capture_mailbox
+[ 58%] Building CXX object CMakeFiles/test_project_mixed_pcm.dir/tests/test_project_mixed_pcm.cpp.o
+[ 59%] Linking CXX executable test_project_loop_state
+[ 59%] Built target test_project_loop_state
+[ 60%] Building CXX object CMakeFiles/test_project_pcm_records.dir/tests/test_project_pcm_records.cpp.o
+[ 61%] Linking CXX executable test_project_idle_capture
+[ 61%] Built target test_project_idle_capture
+[ 61%] Building CXX object CMakeFiles/test_project_recall_order.dir/tests/test_project_recall_order.cpp.o
+[ 62%] Linking CXX executable test_project_recall_order
+[ 62%] Built target test_project_recall_order
+[ 62%] Building CXX object CMakeFiles/test_project_stream.dir/tests/test_project_stream.cpp.o
+[ 62%] Linking CXX executable test_project_pcm_records
+[ 62%] Built target test_project_pcm_records
+[ 62%] Building CXX object CMakeFiles/test_rack_batch3.dir/tests/test_rack_batch3.cpp.o
+[ 62%] Linking CXX executable test_project_mixed_pcm
+[ 62%] Built target test_project_mixed_pcm
+[ 63%] Building CXX object CMakeFiles/test_rack_batch5.dir/tests/test_rack_batch5.cpp.o
+[ 64%] Linking CXX executable test_project_stream
+[ 64%] Built target test_project_stream
+[ 65%] Building CXX object CMakeFiles/test_rack_batch6.dir/tests/test_rack_batch6.cpp.o
+[ 65%] Linking CXX executable test_rack_batch6
+[ 65%] Built target test_rack_batch6
+[ 65%] Linking CXX executable test_rack_batch3
+[ 65%] Building CXX object CMakeFiles/test_rack_batch7.dir/tests/test_rack_batch7.cpp.o
+[ 65%] Built target test_rack_batch3
+[ 65%] Building CXX object CMakeFiles/test_rack_batch8.dir/tests/test_rack_batch8.cpp.o
+[ 65%] Linking CXX executable test_rack_batch5
+[ 65%] Built target test_rack_batch5
+[ 66%] Building CXX object CMakeFiles/test_rack_degrade.dir/tests/test_rack_degrade.cpp.o
+[ 67%] Linking CXX executable test_rack_batch7
+[ 67%] Built target test_rack_batch7
+[ 68%] Building CXX object CMakeFiles/test_rack_delay.dir/tests/test_rack_delay.cpp.o
+[ 68%] Linking CXX executable test_rack_batch8
+[ 68%] Built target test_rack_batch8
+[ 68%] Building CXX object CMakeFiles/test_rack_dub.dir/tests/test_rack_dub.cpp.o
+[ 68%] Linking CXX executable test_rack_degrade
+[ 68%] Built target test_rack_degrade
+[ 68%] Building CXX object CMakeFiles/test_rack_extra.dir/tests/test_rack_extra.cpp.o
+[ 69%] Linking CXX executable test_rack_dub
+[ 69%] Built target test_rack_dub
+[ 69%] Building CXX object CMakeFiles/test_rack_extra4.dir/tests/test_rack_extra4.cpp.o
+[ 69%] Linking CXX executable test_rack_delay
+[ 69%] Built target test_rack_delay
+[ 70%] Building CXX object CMakeFiles/test_rack_file_transaction.dir/tests/test_rack_file_transaction.cpp.o
+[ 70%] Linking CXX executable test_rack_extra4
+[ 71%] Linking CXX executable test_rack_extra
+[ 71%] Built target test_rack_extra4
+[ 72%] Building CXX object CMakeFiles/test_rack_last.dir/tests/test_rack_last.cpp.o
+[ 72%] Linking CXX executable test_rack_file_transaction
+[ 72%] Built target test_rack_extra
+[ 72%] Building CXX object CMakeFiles/test_rack_pairwise.dir/tests/test_rack_pairwise.cpp.o
+[ 72%] Built target test_rack_file_transaction
+[ 72%] Building CXX object CMakeFiles/test_rack_pilot.dir/tests/test_rack_pilot.cpp.o
+[ 72%] Linking CXX executable test_rack_last
+[ 72%] Built target test_rack_last
+[ 73%] Building CXX object CMakeFiles/test_rack_splitter.dir/tests/test_rack_splitter.cpp.o
+[ 74%] Linking CXX executable test_rack_pairwise
+[ 74%] Built target test_rack_pairwise
+[ 75%] Building CXX object CMakeFiles/test_rack_state.dir/tests/test_rack_state.cpp.o
+[ 75%] Linking CXX executable test_rack_splitter
+[ 75%] Built target test_rack_splitter
+[ 75%] Building CXX object CMakeFiles/test_recorded_pcm_rate.dir/tests/test_recorded_pcm_rate.cpp.o
+[ 76%] Linking CXX executable test_recorded_pcm_rate
+[ 76%] Built target test_recorded_pcm_rate
+[ 76%] Building CXX object CMakeFiles/test_recorded_pcm_wire.dir/tests/test_recorded_pcm_wire.cpp.o
+In file included from /usr/include/c++/14/algorithm:60,
+                 from /workspace/retro-mda-ad2822/MDA-RetroRack/tests/../src/../research/portable-pilot/LooplexDSP.hpp:4,
+                 from /workspace/retro-mda-ad2822/MDA-RetroRack/tests/../src/RecordedPcmWire.hpp:2,
+                 from /workspace/retro-mda-ad2822/MDA-RetroRack/tests/test_recorded_pcm_wire.cpp:1:
+In function ‘constexpr typename __gnu_cxx::__enable_if<std::__is_scalar<_Tp>::__value, void>::__type std::__fill_a1(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = short int*; _Tp = short int]’,
+    inlined from ‘constexpr void std::__fill_a(_FIte, _FIte, const _Tp&) [with _FIte = short int*; _Tp = short int]’ at /usr/include/c++/14/bits/stl_algobase.h:998:21,
+    inlined from ‘constexpr _OutputIterator std::__fill_n_a(_OutputIterator, _Size, const _Tp&, random_access_iterator_tag) [with _OutputIterator = short int*; _Size = long unsigned int; _Tp = short int]’ at /usr/include/c++/14/bits/stl_algobase.h:1154:20,
+    inlined from ‘constexpr _OI std::fill_n(_OI, _Size, const _Tp&) [with _OI = short int*; _Size = long unsigned int; _Tp = short int]’ at /usr/include/c++/14/bits/stl_algobase.h:1183:29,
+    inlined from ‘static constexpr _ForwardIterator std::__uninitialized_default_n_1<true>::__uninit_default_n(_ForwardIterator, _Size) [with _ForwardIterator = short int*; _Size = long unsigned int]’ at /usr/include/c++/14/bits/stl_uninitialized.h:668:29,
+    inlined from ‘static constexpr _ForwardIterator std::__uninitialized_default_n_1<true>::__uninit_default_n(_ForwardIterator, _Size) [with _ForwardIterator = short int*; _Size = long unsigned int]’ at /usr/include/c++/14/bits/stl_uninitialized.h:660:9,
+    inlined from ‘constexpr _ForwardIterator std::__uninitialized_default_n(_ForwardIterator, _Size) [with _ForwardIterator = short int*; _Size = long unsigned int]’ at /usr/include/c++/14/bits/stl_uninitialized.h:712:20,
+    inlined from ‘constexpr _ForwardIterator std::__uninitialized_default_n_a(_ForwardIterator, _Size, allocator<_Tp>&) [with _ForwardIterator = short int*; _Size = long unsigned int; _Tp = short int]’ at /usr/include/c++/14/bits/stl_uninitialized.h:779:44,
+    inlined from ‘constexpr void std::vector<_Tp, _Alloc>::_M_default_initialize(size_type) [with _Tp = short int; _Alloc = std::allocator<short int>]’ at /usr/include/c++/14/bits/stl_vector.h:1720:36,
+    inlined from ‘constexpr std::vector<_Tp, _Alloc>::vector(size_type, const allocator_type&) [with _Tp = short int; _Alloc = std::allocator<short int>]’ at /usr/include/c++/14/bits/stl_vector.h:558:30,
+    inlined from ‘bool mda_rack::recorded_pcm::decode(std::span<const unsigned char>, Owned&)’ at /workspace/retro-mda-ad2822/MDA-RetroRack/tests/../src/RecordedPcmWire.hpp:48:81,
+    inlined from ‘int main()’ at /workspace/retro-mda-ad2822/MDA-RetroRack/tests/test_recorded_pcm_wire.cpp:40:67:
+/usr/include/c++/14/bits/stl_algobase.h:952:18: warning: ‘void* __builtin_memset(void*, int, long unsigned int)’ specified bound 18446744073709551614 exceeds maximum object size 9223372036854775807 [-Wstringop-overflow=]
+  952 |         *__first = __tmp;
+      |         ~~~~~~~~~^~~~~~~
+[ 77%] Linking CXX executable test_recorded_pcm_wire
+[ 77%] Built target test_recorded_pcm_wire
+[ 77%] Building CXX object CMakeFiles/test_repsycho_checked_write.dir/tests/test_repsycho_checked_write.cpp.o
+[ 77%] Linking CXX executable test_repsycho_checked_write
+[ 77%] Built target test_repsycho_checked_write
+[ 78%] Building CXX object CMakeFiles/test_rez_modulation.dir/tests/test_rez_modulation.cpp.o
+[ 78%] Linking CXX executable test_rez_modulation
+[ 78%] Built target test_rez_modulation
+[ 79%] Building CXX object CMakeFiles/test_ringmod_isolation.dir/tests/test_ringmod_isolation.cpp.o
+[ 79%] Linking CXX executable test_rack_pilot
+[ 79%] Built target test_rack_pilot
+[ 79%] Building CXX object CMakeFiles/test_setter_history_wire.dir/tests/test_setter_history_wire.cpp.o
+[ 79%] Linking CXX executable test_ringmod_isolation
+[ 79%] Built target test_ringmod_isolation
+[ 79%] Building CXX object CMakeFiles/test_snapshot_direct_copy.dir/tests/test_snapshot_direct_copy.cpp.o
+[ 79%] Linking CXX executable test_rack_state
+[ 79%] Linking CXX executable test_snapshot_direct_copy
+[ 79%] Built target test_rack_state
+[ 80%] Building CXX object CMakeFiles/test_snapshot_loop.dir/tests/test_snapshot_loop.cpp.o
+[ 80%] Built target test_snapshot_direct_copy
+[ 81%] Building CXX object CMakeFiles/test_splitter_history.dir/tests/test_splitter_history.cpp.o
+[ 82%] Linking CXX executable test_setter_history_wire
+[ 82%] Linking CXX executable test_splitter_history
+[ 82%] Built target test_setter_history_wire
+[ 82%] Building CXX object CMakeFiles/test_splitter_modes.dir/tests/test_splitter_modes.cpp.o
+[ 82%] Built target test_splitter_history
+[ 82%] Building CXX object CMakeFiles/test_stereo_checked_write.dir/tests/test_stereo_checked_write.cpp.o
+[ 83%] Linking CXX executable test_stereo_checked_write
+[ 84%] Linking CXX executable test_splitter_modes
+[ 84%] Built target test_stereo_checked_write
+[ 84%] Built target test_splitter_modes
+[ 84%] Building CXX object CMakeFiles/test_stereo_phase.dir/tests/test_stereo_phase.cpp.o
+[ 85%] Building CXX object CMakeFiles/test_subsynth_divider.dir/tests/test_subsynth_divider.cpp.o
+[ 85%] Linking CXX executable test_snapshot_loop
+[ 85%] Built target test_snapshot_loop
+[ 85%] Building CXX object CMakeFiles/test_talkbox_lpc.dir/tests/test_talkbox_lpc.cpp.o
+[ 85%] Linking CXX executable test_stereo_phase
+[ 85%] Built target test_stereo_phase
+[ 85%] Building CXX object CMakeFiles/test_thruzero_checked_write.dir/tests/test_thruzero_checked_write.cpp.o
+[ 86%] Linking CXX executable test_thruzero_checked_write
+[ 86%] Built target test_thruzero_checked_write
+[ 86%] Building CXX object CMakeFiles/test_thruzero_history.dir/tests/test_thruzero_history.cpp.o
+[ 87%] Linking CXX executable test_talkbox_lpc
+[ 87%] Built target test_talkbox_lpc
+[ 88%] Building CXX object CMakeFiles/test_tone_live_controls.dir/tests/test_tone_live_controls.cpp.o
+[ 88%] Linking CXX executable test_thruzero_history
+[ 88%] Linking CXX executable test_subsynth_divider
+[ 88%] Built target test_thruzero_history
+[ 89%] Building CXX object CMakeFiles/test_tone_sweep_clock.dir/tests/test_tone_sweep_clock.cpp.o
+[ 89%] Built target test_subsynth_divider
+[ 89%] Building CXX object CMakeFiles/test_tracker_engagement.dir/tests/test_tracker_engagement.cpp.o
+[ 90%] Linking CXX executable test_tracker_engagement
+[ 90%] Built target test_tracker_engagement
+[ 90%] Building CXX object CMakeFiles/test_tracker_period.dir/tests/test_tracker_period.cpp.o
+[ 90%] Linking CXX executable test_tone_live_controls
+[ 90%] Built target test_tone_live_controls
+[ 90%] Building CXX object CMakeFiles/test_tracker_tail.dir/tests/test_tracker_tail.cpp.o
+[ 90%] Linking CXX executable test_tracker_tail
+[ 90%] Built target test_tracker_tail
+[ 91%] Building CXX object CMakeFiles/test_transient_history.dir/tests/test_transient_history.cpp.o
+[ 91%] Linking CXX executable test_tone_sweep_clock
+[ 91%] Built target test_tone_sweep_clock
+[ 91%] Linking CXX executable test_transient_history
+[ 91%] Building CXX object CMakeFiles/test_transient_polarity.dir/tests/test_transient_polarity.cpp.o
+[ 91%] Built target test_transient_history
+[ 91%] Building CXX object CMakeFiles/test_vocinput_config.dir/tests/test_vocinput_config.cpp.o
+[ 92%] Linking CXX executable test_tracker_period
+[ 92%] Built target test_tracker_period
+[ 92%] Building CXX object CMakeFiles/test_vocinput_history.dir/tests/test_vocinput_history.cpp.o
+[ 93%] Linking CXX executable test_transient_polarity
+[ 93%] Built target test_transient_polarity
+[ 94%] Building CXX object CMakeFiles/test_vocinput_noise_partition.dir/tests/test_vocinput_noise_partition.cpp.o
+[ 94%] Linking CXX executable test_vocinput_history
+[ 94%] Built target test_vocinput_history
+[ 95%] Building CXX object CMakeFiles/test_vocinput_seed.dir/tests/test_vocinput_seed.cpp.o
+[ 95%] Linking CXX executable test_vocinput_seed
+[ 95%] Built target test_vocinput_seed
+[ 95%] Building CXX object CMakeFiles/test_vocinput_tracking.dir/tests/test_vocinput_tracking.cpp.o
+[ 95%] Linking CXX executable test_vocinput_noise_partition
+[ 95%] Built target test_vocinput_noise_partition
+[ 95%] Building CXX object CMakeFiles/test_vocoder_history.dir/tests/test_vocoder_history.cpp.o
+[ 96%] Linking CXX executable test_vocinput_config
+[ 96%] Built target test_vocinput_config
+[ 96%] Building CXX object CMakeFiles/audit_curve_exhaustive.dir/tests/audit_curve_exhaustive.cpp.o
+[ 97%] Linking CXX executable test_vocinput_tracking
+[ 97%] Built target test_vocinput_tracking
+[ 98%] Building CXX object CMakeFiles/audit_rez_stationary.dir/tests/audit_rez_stationary.cpp.o
+[ 98%] Linking CXX executable audit_rez_stationary
+[ 98%] Built target audit_rez_stationary
+[ 98%] Linking CXX executable audit_curve_exhaustive
+[ 98%] Built target audit_curve_exhaustive
+[100%] Linking CXX executable test_vocoder_history
+[100%] Built target test_vocoder_history

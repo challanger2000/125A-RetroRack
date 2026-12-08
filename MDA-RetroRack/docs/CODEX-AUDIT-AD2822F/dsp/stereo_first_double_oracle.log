@@ -1,0 +1,9 @@
+BeatBox rate=44100 oracle_error=5.24561498e-07 balance_error=1.00195408e-08 mute_negative=0.193510843 PASS
+RingMod rate=44100 crossfeed=0 left_zero=0 nofeedback_negative=0.488029495 PASS
+BeatBox rate=48000 oracle_error=1.21113745e-06 balance_error=1.00195408e-08 mute_negative=0.193510843 PASS
+RingMod rate=48000 crossfeed=0 left_zero=0 nofeedback_negative=0.506567791 PASS
+BeatBox rate=88200 oracle_error=2.50106911e-06 balance_error=1.00195408e-08 mute_negative=0.193510615 FAIL
+RingMod rate=88200 crossfeed=0 left_zero=0 nofeedback_negative=0.620295271 PASS
+BeatBox rate=96000 oracle_error=2.82722587e-06 balance_error=1.00195408e-08 mute_negative=0.19351022 FAIL
+RingMod rate=96000 crossfeed=0 left_zero=0 nofeedback_negative=0.633068979 PASS
+Stereo and dynamics: 6/8 PASS

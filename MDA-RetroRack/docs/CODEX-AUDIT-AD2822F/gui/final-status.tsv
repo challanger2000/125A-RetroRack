@@ -1,0 +1,12 @@
+default	0
+GUI_EXACT_CTRL_RESET controls=211 source_declared_defaults
+GUI_RESIZE_GEOMETRY widths=552,920,1380 transformed_hits=10 recalled=1380x900 preset_kept_width=1
+GUI_GRAPH_ACTIONS reorder=1 remove=1 module_bypass=1 boundary_guards=2
+GUI_OUTPUT_WARNING exact_pcm_words=256 max_abs=1.5 displayed_db=3.5 cleared=1
+file	0
+GUI_DIALOG_NEW_SAVE exact=1
+GUI_DIALOG_APPROVED_OVERWRITE exact=1
+GUI_DIALOG_INVALID_LOAD retained=1 status=1
+GUI_DIALOG_VALID_LOAD recalled_exact=1
+save-race	1
+GUI_SAVE_LATE_OCCUPANT absent_at_selection=1 concurrent_file_created=1 commit=1 competing_bytes_preserved=0 matches_rack_state=1

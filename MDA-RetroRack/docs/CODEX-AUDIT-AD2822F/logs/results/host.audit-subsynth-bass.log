@@ -1,0 +1,7 @@
+PUBLIC_ORIGINAL name=SubSynth rate=44100 scene=0 words=65536 unequal=0 peak_error=0 dry_error=2360.24057 wet_error=0
+PUBLIC_ORIGINAL name=SubSynth rate=44100 scene=1 words=65536 unequal=0 peak_error=0 dry_error=3134.89608 wet_error=0
+PUBLIC_ORIGINAL name=SubSynth rate=48000 scene=0 words=65536 unequal=0 peak_error=0 dry_error=2520.81521 wet_error=0
+PUBLIC_ORIGINAL name=SubSynth rate=48000 scene=1 words=65536 unequal=0 peak_error=0 dry_error=3218.53699 wet_error=0
+PUBLIC_ORIGINAL name=SubSynth rate=96000 scene=0 words=65536 unequal=0 peak_error=0 dry_error=3429.36531 wet_error=0
+PUBLIC_ORIGINAL name=SubSynth rate=96000 scene=1 words=65536 unequal=0 peak_error=0 dry_error=3711.40336 wet_error=0
+SUBSYNTH_BASS_RESULT cases=6 engaged=6 controls=6 failures=0

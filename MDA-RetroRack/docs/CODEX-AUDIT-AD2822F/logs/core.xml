@@ -1,0 +1,812 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="126"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="68e00ac43635"
+	time="88"
+	timestamp="2026-12-08T10:55:51"
+	>
+	<testcase name="test_all_kernels" classname="test_all_kernels" time="4.21144" status="run">
+		<properties/>
+		<system-out>DONE 44100 Overdrive 7/7 ok, 0 fault, peak 5.65430307
+DONE 44100 RingMod 7/7 ok, 0 fault, peak 1.45208216
+DONE 44100 Envelope 7/7 ok, 0 fault, peak 415.158081
+DONE 44100 Transient 7/7 ok, 0 fault, peak 6.2306571
+DONE 44100 Image 7/7 ok, 0 fault, peak 33.6949615
+DONE 44100 Limiter 7/7 ok, 0 fault, peak 4.91194534
+DONE 44100 DeEsser 7/7 ok, 0 fault, peak 2.40213752
+DONE 44100 Round Pan 7/7 ok, 0 fault, peak 0.42302686
+DONE 44100 Bandisto 7/7 ok, 0 fault, peak 4.93506813
+DONE 44100 Loudness 7/7 ok, 0 fault, peak 619.892212
+DONE 44100 SubSynth 7/7 ok, 0 fault, peak 1.44769073
+DONE 44100 Stereo 7/7 ok, 0 fault, peak 0.772430539
+DONE 44100 Splitter 7/7 ok, 0 fault, peak 4.99988604
+DONE 44100 Delay 7/7 ok, 0 fault, peak 0.999945998
+DONE 44100 Thru-Zero 7/7 ok, 0 fault, peak 3.10432005
+DONE 44100 DubDelay 7/7 ok, 0 fault, peak 0.934158504
+DONE 44100 MultiBand 7/7 ok, 0 fault, peak 8.75392818
+DONE 44100 Ambience 7/7 ok, 0 fault, peak 7.37035322
+DONE 44100 RePsycho! 7/7 ok, 0 fault, peak 0.812624454
+DONE 44100 Detune 7...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_ambience_checked_write" classname="test_ambience_checked_write" time="0.719185" status="run">
+		<properties/>
+		<system-out>43200 exact blocks; 9 fault cases
+</system-out>
+	</testcase>
+	<testcase name="test_ambience_tail" classname="test_ambience_tail" time="0.0242933" status="run">
+		<properties/>
+		<system-out>rate=44100 damp=0.7 block=1 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=0.7 block=64 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=0.7 block=128 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=0.7 block=512 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=0.7 block=8192 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=1.0 block=1 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=1.0 block=64 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=1.0 block=128 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=1.0 block=512 max_diff=0 energy_ratio=1 PASS
+rate=44100 damp=1.0 block=8192 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=0.7 block=1 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=0.7 block=64 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=0.7 block=128 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=0.7 block=512 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=0.7 block=8192 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=1.0 block=1 max_diff=0 energy_ratio=1 PASS
+rate=48000 damp=1.0 block=64 max_diff=0 energy_ratio=1 P...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_audio_callback_owner" classname="test_audio_callback_owner" time="0.958562" status="run">
+		<properties/>
+		<system-out>1000 exclusive ownership sequences, independent instances, early return and unwind PASS
+</system-out>
+	</testcase>
+	<testcase name="test_automation_block" classname="test_automation_block" time="0.0541363" status="run">
+		<properties/>
+		<system-out>7 timeline scenes, 9155 stereo gain frames, 9155 segments, 10 invalid groups, 263168 partition frames, 57600 dense updates, 450-lane flush, flat/step controls PASS; block storage 93752 bytes
+</system-out>
+	</testcase>
+	<testcase name="test_automation_curve" classname="test_automation_curve" time="0.013397" status="run">
+		<properties/>
+		<system-out>761234 affine sample checks across 771 partitions; step, piecewise, zero-frame and invalid queue checks
+</system-out>
+	</testcase>
+	<testcase name="test_automation_exhaustive" classname="test_automation_exhaustive" time="0.73642" status="run">
+		<properties/>
+		<system-out>589824 exhaustive five-frame scenes, 3907584 stage-sample checks, 995328 bypassed frames; exact values, stage order, publication and commit PASS
+</system-out>
+	</testcase>
+	<testcase name="test_automation_final_values" classname="test_automation_final_values" time="0.00355474" status="run">
+		<properties/>
+		<system-out>20 explicit constant endpoint cases: active, unused, bypass, flush, empty/absent lane isolation PASS
+</system-out>
+	</testcase>
+	<testcase name="test_automation_projection" classname="test_automation_projection" time="0.0980336" status="run">
+		<properties/>
+		<system-out>Partition output completeness: 6 controls, 12 missing/nonfinite output rejections PASS
+Leslie 44100 segment 512 changed 0/44100 peak 0 rms 0 reference rms 0.134399702
+Leslie 44100 segment 128 changed 43972/44100 peak 0.381997522 rms 0.0768478224 reference rms 0.134399702
+Leslie 44100 segment 32 changed 44068/44100 peak 0.446676075 rms 0.100426737 reference rms 0.134399702
+Leslie 44100 segment 1 changed 44099/44100 peak 0.496507861 rms 0.1074004 reference rms 0.134399702
+Leslie 48000 segment 512 changed 0/48000 peak 0 rms 0 reference rms 0.131487772
+Leslie 48000 segment 128 changed 47870/48000 peak 0.364845283 rms 0.0741716507 reference rms 0.131487772
+Leslie 48000 segment 32 changed 47968/48000 peak 0.427434984 rms 0.0970117828 reference rms 0.131487772
+Leslie 48000 segment 1 changed 47999/48000 peak 0.478659689 rms 0.103633957 reference rms 0.131487772
+Leslie 96000 segment 512 changed 0/96000 peak 0 rms 0 reference rms 0.106131982
+Leslie 96000 segment 128 changed 95867/96000 peak 0.24935782 rms 0.0512939943 ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_automation_render" classname="test_automation_render" time="0.0159305" status="run">
+		<properties/>
+		<system-out>960 stereo timeline frames, 3 generation revocations, 5 complete commits and no-audio flush PASS
+</system-out>
+	</testcase>
+	<testcase name="test_automation_stages" classname="test_automation_stages" time="0.0280156" status="run">
+		<properties/>
+		<system-out>48 serial rack scenes, 106752 bit-exact stereo frames, both orders, bypass, 8192 boundary, unused lane and flush PASS
+</system-out>
+	</testcase>
+	<testcase name="test_batch3_partition" classname="test_batch3_partition" time="3.193" status="run">
+		<properties/>
+		<system-out>SubSynth: 1800 partition and in-place comparisons, exact=1504 max PCM error=1.86264515e-09
+Stereo: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+Splitter: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+TOTAL 5400; historical Splitter negative 32/36
+</system-out>
+	</testcase>
+	<testcase name="test_batch4_partition" classname="test_batch4_partition" time="11.6018" status="run">
+		<properties/>
+		<system-out>Delay: 1800 partition and in-place comparisons, exact=1322 max PCM error=1.9405896e-10
+DubDelay: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+ThruZero: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+TOTAL 5400; historical ThruZero negative 28/36
+</system-out>
+	</testcase>
+	<testcase name="test_batch56_partition" classname="test_batch56_partition" time="22.7672" status="run">
+		<properties/>
+		<system-out>MultiBand: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+Ambience: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+RePsycho: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+Detune: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+Tracker: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+Vocoder: 1800 partition and in-place comparisons, exact=1800 max PCM error=0
+TOTAL 10800; historical Ambience 4/4, Vocoder 4/4
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_boundary_timeline" classname="test_beatbox_boundary_timeline" time="4.89981" status="run">
+		<properties/>
+		<system-out>BeatBox boundary: 16 preview scenes, 64 exact partition and in-place comparisons, 17699648 stereo preview frames per set; 36 full-capacity recording/capture/cold-replay cases, 3618576 stereo frames
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_capture" classname="test_beatbox_capture" time="1.10851" status="run">
+		<properties/>
+		<system-out>80 three-voice snapshot scenes with overwrite and cancellation, factory, lifecycle, full capacity and allocation lifetime PASS
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_dynamics" classname="test_beatbox_dynamics" time="0.665037" status="run">
+		<properties/>
+		<system-out>BeatBox dynamics: cases=240 exact-original=240 differing=0 exact-zero-coefficients=60 stereo-frames=983040 max-abs-error=0 FS
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_host_oracle" classname="test_beatbox_host_oracle" time="0.188164" status="run">
+		<properties/>
+		<system-out>BeatBox independent host oracle: 3072 recorded, 3584 replayed stereo frames, 48/96 kHz, repaired CRC and PCM negatives PASS
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_kit_rate" classname="test_beatbox_kit_rate" time="4.53915" status="run">
+		<properties/>
+		<system-out>16 rate pairs, worst relative tone error 5.0827982e-07, max selected alias 1.5756382e-06, 236544 full-capacity stereo playback frames; original recording limit retained
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_kit_wire" classname="test_beatbox_kit_wire" time="0.169673" status="run">
+		<properties/>
+		<system-out>BEATBOX_FULL rate=44100 block=63 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=44100 block=8192 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=48000 block=63 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=48000 block=8192 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=88200 block=63 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=88200 block=8192 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=96000 block=63 exact record/monitor/kit bytes PASS
+BEATBOX_FULL rate=96000 block=8192 exact record/monitor/kit bytes PASS
+40 kit round trips, 16384 independent stereo playback frames, 384 malformed/budget/rollback checks, real full-capacity recordings PASS
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_record_finite" classname="test_beatbox_record_finite" time="0.326167" status="run">
+		<properties/>
+		<system-out>BeatBox recording: 36 capture/restore scenes, 144 invalid sample rejections, 72 finite overflowing sums, 216 ordinary monitor controls
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_restart" classname="test_beatbox_restart" time="0.0900689" status="run">
+		<properties/>
+		<system-out>9 kit restart cases, 7488 independent stereo playback frames, factory/reset/record-edge controls PASS
+</system-out>
+	</testcase>
+	<testcase name="test_beatbox_thru" classname="test_beatbox_thru" time="2.97968" status="run">
+		<properties/>
+		<system-out>BeatBox: 1200 exact stereo mix and in-place comparisons, 60 isolated unity-thru controls, 9830400 stereo frames, 4 recording controls
+</system-out>
+	</testcase>
+	<testcase name="test_callback_timing" classname="test_callback_timing" time="0.00862536" status="run">
+		<properties/>
+		<system-out>Callback timing: nearest-rank percentiles, exact deadline and invalid-data rollback PASS
+</system-out>
+	</testcase>
+	<testcase name="test_checked_buffer_effects" classname="test_checked_buffer_effects" time="2.90836" status="run">
+		<properties/>
+		<system-out>Combo: 14400 exact reference blocks and final buffer comparison PASS
+Leslie continuous clock with automation: 14400 exact reference blocks and final buffer comparison PASS
+TalkBox: 14400 exact reference blocks and final buffer comparison PASS
+43200 reference blocks; nonfinite writes, LPC frame and bounds checks PASS
+</system-out>
+	</testcase>
+	<testcase name="test_codex_continuous_dsp" classname="test_codex_continuous_dsp" time="0.396643" status="run">
+		<properties/>
+		<system-out>CODEX_CONTINUOUS_DSP scenes=48 exact partitions per scene=6; original single-call controls and onset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_cold_loop_recall" classname="test_cold_loop_recall" time="2.8175" status="run">
+		<properties/>
+		<system-out>9 cold/active project recall rate pairs, exact original PCM, single-conversion and legacy controls PASS
+</system-out>
+	</testcase>
+	<testcase name="test_combo_cursor" classname="test_combo_cursor" time="0.158049" status="run">
+		<properties/>
+		<system-out>rate=44100 speaker=2 mode=0 cursor=952 unequal=0 PASS
+rate=44100 speaker=2 mode=1 cursor=952 unequal=0 PASS
+rate=44100 speaker=3 mode=0 cursor=952 unequal=0 PASS
+rate=44100 speaker=3 mode=1 cursor=952 unequal=0 PASS
+rate=44100 speaker=4 mode=0 cursor=952 unequal=0 PASS
+rate=44100 speaker=4 mode=1 cursor=952 unequal=0 PASS
+rate=44100 speaker=5 mode=0 cursor=952 unequal=0 PASS
+rate=44100 speaker=5 mode=1 cursor=952 unequal=0 PASS
+rate=44100 speaker=6 mode=0 cursor=952 unequal=0 PASS
+rate=44100 speaker=6 mode=1 cursor=952 unequal=0 PASS
+rate=48000 speaker=2 mode=0 cursor=952 unequal=0 PASS
+rate=48000 speaker=2 mode=1 cursor=952 unequal=0 PASS
+rate=48000 speaker=3 mode=0 cursor=952 unequal=0 PASS
+rate=48000 speaker=3 mode=1 cursor=952 unequal=0 PASS
+rate=48000 speaker=4 mode=0 cursor=952 unequal=0 PASS
+rate=48000 speaker=4 mode=1 cursor=952 unequal=0 PASS
+rate=48000 speaker=5 mode=0 cursor=952 unequal=0 PASS
+rate=48000 speaker=5 mode=1 cursor=952 unequal=0 PASS
+rate=48000 speaker=6 mode=0 cursor=952 unequal=0 PAS...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_combo_modulation" classname="test_combo_modulation" time="0.0220615" status="run">
+		<properties/>
+		<system-out>Combo 44100 Hz: 60 live speaker changes, peak 0.328989714
+Combo 48000 Hz: 60 live speaker changes, peak 0.346315056
+Combo 96000 Hz: 60 live speaker changes, peak 0.348578632
+</system-out>
+	</testcase>
+	<testcase name="test_combo_partition" classname="test_combo_partition" time="8.3097" status="run">
+		<properties/>
+		<system-out>COMBO_PARTITION cases=896 stereo_frames=7340032 failures=0 maxdiff=0 min_energy=1
+</system-out>
+	</testcase>
+	<testcase name="test_combo_setter" classname="test_combo_setter" time="1.41561" status="run">
+		<properties/>
+		<system-out>COMBO_SETTER cases=448 stereo_frames=3670016 max_error=0 failures=0
+</system-out>
+	</testcase>
+	<testcase name="test_deess_history" classname="test_deess_history" time="0.0823235" status="run">
+		<properties/>
+		<system-out>DEESS cases=128 oldFail=128 fixFail=0 maxOldError=0.0321301892 minEnergyRatio=0
+</system-out>
+	</testcase>
+	<testcase name="test_degrade_decimator_automation" classname="test_degrade_decimator_automation" time="0.0868412" status="run">
+		<properties/>
+		<system-out>DECIMATOR rate=44100 setting=0.25 lane=3 period=90 updates=91 mismatches=0 peak=0.125 PASS
+DECIMATOR rate=44100 setting=0.25 lane=5 period=90 updates=91 mismatches=0 peak=0.129214138 PASS
+DECIMATOR rate=44100 setting=0.35 lane=3 period=14 updates=585 mismatches=0 peak=0.125 PASS
+DECIMATOR rate=44100 setting=0.35 lane=5 period=14 updates=585 mismatches=0 peak=0.129214138 PASS
+DECIMATOR rate=44100 setting=0.65 lane=3 period=14 updates=585 mismatches=0 peak=0.125 PASS
+DECIMATOR rate=44100 setting=0.65 lane=5 period=14 updates=585 mismatches=0 peak=0.129214138 PASS
+DECIMATOR rate=44100 setting=0.75 lane=3 period=90 updates=91 mismatches=0 peak=0.125 PASS
+DECIMATOR rate=44100 setting=0.75 lane=5 period=90 updates=91 mismatches=0 peak=0.129214138 PASS
+DECIMATOR rate=48000 setting=0.25 lane=3 period=90 updates=91 mismatches=0 peak=0.12500003 PASS
+DECIMATOR rate=48000 setting=0.25 lane=5 period=90 updates=91 mismatches=0 peak=0.129051208 PASS
+DECIMATOR rate=48000 setting=0.35 lane=3 period=14 updates=585 mismatches=0...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_degrade_modulation" classname="test_degrade_modulation" time="0.0147097" status="run">
+		<properties/>
+		<system-out>Degrade 44100 Hz: alternating cutoff kept DC levels, peak 3.12500048
+Degrade 48000 Hz: alternating cutoff kept DC levels, peak 3.12499952
+Degrade 96000 Hz: alternating cutoff kept DC levels, peak 3.12499881
+</system-out>
+	</testcase>
+	<testcase name="test_degrade_rate_timeline" classname="test_degrade_rate_timeline" time="0.0234381" status="run">
+		<properties/>
+		<system-out>RATE_TIMELINE rate=44100 scene=0 updates=1170 mismatches=0 peak=0.121093705 PASS
+RATE_TIMELINE rate=44100 scene=1 updates=1170 mismatches=0 peak=0.0957030952 PASS
+RATE_TIMELINE rate=44100 scene=2 updates=182 mismatches=0 peak=0.121093705 PASS
+RATE_TIMELINE rate=44100 scene=3 updates=424 mismatches=0 peak=0.111327469 PASS
+RATE_TIMELINE rate=44100 scene=4 updates=3718 mismatches=0 peak=0.121093705 PASS
+RATE_TIMELINE rate=44100 scene=5 updates=586 mismatches=0 peak=0.0957030952 PASS
+RATE_TIMELINE rate=48000 scene=0 updates=1170 mismatches=0 peak=0.121093765 PASS
+RATE_TIMELINE rate=48000 scene=1 updates=1170 mismatches=0 peak=0.0957031175 PASS
+RATE_TIMELINE rate=48000 scene=2 updates=182 mismatches=0 peak=0.121093765 PASS
+RATE_TIMELINE rate=48000 scene=3 updates=424 mismatches=0 peak=0.111326687 PASS
+RATE_TIMELINE rate=48000 scene=4 updates=3718 mismatches=0 peak=0.121093765 PASS
+RATE_TIMELINE rate=48000 scene=5 updates=586 mismatches=0 peak=0.0957031175 PASS
+RATE_TIMELINE rate=88200 scene=0 updates=1170 mismatch...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_delay_checked_write" classname="test_delay_checked_write" time="0.371513" status="run">
+		<properties/>
+		<system-out>43200 bit-exact stereo blocks and final ring states; six hidden-overflow latch/reset cases
+</system-out>
+	</testcase>
+	<testcase name="test_detune_boundary" classname="test_detune_boundary" time="0.0109097" status="run">
+		<properties/>
+		<system-out>Detune legal control .0071, max buffer: original float position 4096 at frame 4095; circular endpoint correction, continued render and reset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_detune_checked_write" classname="test_detune_checked_write" time="0.573934" status="run">
+		<properties/>
+		<system-out>43200 exact blocks; 15 fault cases
+</system-out>
+	</testcase>
+	<testcase name="test_detune_endpoint" classname="test_detune_endpoint" time="0.0307282" status="run">
+		<properties/>
+		<system-out>768 exact oracle blocks; 18 endpoint reads; dynamic buffer changes PASS
+</system-out>
+	</testcase>
+	<testcase name="test_dither_shepard_controls" classname="test_dither_shepard_controls" time="7.50428" status="run">
+		<properties/>
+		<system-out>Dither: 576 scenes, 2880 exact reference/partition/in-place comparisons, 11796480 stereo frames per set; Shepard: 324 scenes, 972 exact partition/in-place comparisons, 134281800 stereo frames per set
+</system-out>
+	</testcase>
+	<testcase name="test_dsp_band_pan" classname="test_dsp_band_pan" time="0.368238" status="run">
+		<properties/>
+		<system-out>MultiBand 256 exact, 128 historical negative, 128 unchanged mid/high, max error 0.853537284 FS; RoundPan 192 exact, 84 historical negative, max error 0.000681102276 FS
+</system-out>
+	</testcase>
+	<testcase name="test_dsp_history_batch" classname="test_dsp_history_batch" time="0.0976475" status="run">
+		<properties/>
+		<system-out>MultiBand 144 exact and historical negatives, max 5.93134e-05 FS; Transient 64 exact and historical negatives, max 0.00228128 FS
+</system-out>
+	</testcase>
+	<testcase name="test_dub_delay_checked_write" classname="test_dub_delay_checked_write" time="1.97185" status="run">
+		<properties/>
+		<system-out>64800 bit-exact cross-partition stereo blocks and final ring states; six injected state fault/latch/reset cases
+</system-out>
+	</testcase>
+	<testcase name="test_extra_partition_batch" classname="test_extra_partition_batch" time="4.43619" status="run">
+		<properties/>
+		<system-out>DeEss: 1800 exact partition and in-place comparisons
+RoundPan: 1800 exact partition and in-place comparisons
+Bandisto: 1800 exact partition and in-place comparisons
+Loudness: 1800 exact partition and in-place comparisons
+TOTAL 7200; historical RoundPan negative 20/36
+</system-out>
+	</testcase>
+	<testcase name="test_final_dsp_partition" classname="test_final_dsp_partition" time="3.29623" status="run">
+		<properties/>
+		<system-out>Dynamics: 1800 partition and in-place comparisons, exact=1800 max PCM error=0 peak=140
+RezFilter: 1800 partition and in-place comparisons, exact=1800 max PCM error=0 peak=999.690735
+SpecMeter: 200 transparent partition and exact in-place comparisons, 40 exact band comparisons, max band difference 1.1920929e-07, normalized GUI difference 2.03932085e-06, correlation difference 0.00268667936
+</system-out>
+	</testcase>
+	<testcase name="test_host_parameter_group" classname="test_host_parameter_group" time="0.00807587" status="run">
+		<properties/>
+		<system-out>CODEX_GROUP_OWNERSHIP 64 independent-thread and nested-group controls PASS
+200 forced partial groups, 200 interleaved full groups, 2000 concurrent attempts (2000 accepted/0 rejected), final coherent snapshot PASS
+</system-out>
+	</testcase>
+	<testcase name="test_leslie_delay_history" classname="test_leslie_delay_history" time="8.15591" status="run">
+		<properties/>
+		<system-out>LESLIE: 576 exact partition and in-place comparisons; 19893600 chronological frames; 19475022 valid-old frames; 418380 excessive delay; 198 negative delay; 418575 old differing frames; max old PCM error 0.413948543 FS
+</system-out>
+	</testcase>
+	<testcase name="test_leslie_scalar_reference" classname="test_leslie_scalar_reference" time="0.00762469" status="run">
+		<properties/>
+		<system-out>LESLIE_CONTINUOUS_ORIGINAL scenes=60 words=115200 peak_error=0 relative_rms=0
+</system-out>
+	</testcase>
+	<testcase name="test_limiter_overload" classname="test_limiter_overload" time="0.14599" status="run">
+		<properties/>
+		<system-out>LIMITER_OVERLOAD cases=1152 historical_inversions=176 ordinary_controls=576 soft_controls=576 worst=863.679993 FS
+</system-out>
+	</testcase>
+	<testcase name="test_limiter_stereo" classname="test_limiter_stereo" time="0.582579" status="run">
+		<properties/>
+		<system-out>LIMITER_STEREO cases=576 historicalFail=576 fixFail=0 samePolarityFail=0 maxOldError=0.824999988 FS
+</system-out>
+	</testcase>
+	<testcase name="test_looplex_adapter_snapshot" classname="test_looplex_adapter_snapshot" time="3.13878" status="run">
+		<properties/>
+		<system-out>9 adapter lifecycle/recall cases; 360 exact reference blocks; concurrent reset and PCM rollback PASS
+</system-out>
+	</testcase>
+	<testcase name="test_looplex_full_capacity" classname="test_looplex_full_capacity" time="3.57464" status="run">
+		<properties/>
+		<system-out>LOOPLEX_FULL rate=44100 block=63 capacity=441000 PASS
+LOOPLEX_FULL rate=44100 block=8192 capacity=441000 PASS
+LOOPLEX_FULL rate=48000 block=63 capacity=480000 PASS
+LOOPLEX_FULL rate=48000 block=8192 capacity=480000 PASS
+LOOPLEX_FULL rate=88200 block=63 capacity=882000 PASS
+LOOPLEX_FULL rate=88200 block=8192 capacity=882000 PASS
+LOOPLEX_FULL rate=96000 block=63 capacity=960000 PASS
+LOOPLEX_FULL rate=96000 block=8192 capacity=960000 PASS
+LOOPLEX_FULL_TOTAL cases=8 stereo_frames=22106168 exact_pcm_words=66312000 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_looplex_host_oracle" classname="test_looplex_host_oracle" time="0.367891" status="run">
+		<properties/>
+		<system-out>41082 byte envelope, 10240 recorded stereo frames, 20480 replayed frames; independent wire/PCM oracles and negative controls PASS
+</system-out>
+	</testcase>
+	<testcase name="test_looplex_recorded_pcm" classname="test_looplex_recorded_pcm" time="0.199807" status="run">
+		<properties/>
+		<system-out>9 record/restore/clear cases; 45 rollback cases; full wrap and adapter PCM recall PASS
+</system-out>
+	</testcase>
+	<testcase name="test_looplex_restart" classname="test_looplex_restart" time="1.18298" status="run">
+		<properties/>
+		<system-out>9 same-rate restart scenes, 162 exact playback blocks, record edges, snapshot and explicit reset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_loudness_history" classname="test_loudness_history" time="0.11322" status="run">
+		<properties/>
+		<system-out>LOUDNESS_HISTORY cases=120 oldFail=120 fixFail=0 maxOldError=0.46713829 FS
+</system-out>
+	</testcase>
+	<testcase name="test_loudness_isolation" classname="test_loudness_isolation" time="0.443166" status="run">
+		<properties/>
+		<system-out>LOUDNESS cases=96 oldFail=48 fixFail=0 boostUnchanged=48 maxLeak=0.0163789317
+</system-out>
+	</testcase>
+	<testcase name="test_loudness_overload" classname="test_loudness_overload" time="0.744986" status="run">
+		<properties/>
+		<system-out>LOUDNESS_OVERLOAD cases=384 historical_differences=186 ordinary_controls=128 maximum=327574.164 FS
+</system-out>
+	</testcase>
+	<testcase name="test_multiband_gain" classname="test_multiband_gain" time="0.752837" status="run">
+		<properties/>
+		<system-out>MULTIBAND_GAIN cases=32 old_fail=32 unchanged_mid_high=64 oracle_cases=512 max_old_leak=0.347850407 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_output_peak" classname="test_output_peak" time="0.00682312" status="run">
+		<properties/>
+		<system-out>Output peak telemetry: stereo, full scale, overload, invalid, latch, acknowledge and unchanged PCM PASS
+</system-out>
+	</testcase>
+	<testcase name="test_output_trim" classname="test_output_trim" time="0.0098843" status="run">
+		<properties/>
+		<system-out>Output trim: 1000 gain, 801 dB text round trips, 11 valid syntax and 20 invalid checks PASS
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_bank" classname="test_parameter_bank" time="0.835911" status="run">
+		<properties/>
+		<system-out>20000 host and GUI attempts each: host 19788 accepted, GUI 20000 accepted, snapshots 20000/0 accepted/rejected
+200 concurrent recalls; 400 explicit revoked writes; complete rollback and generation isolation PASS; bank storage 14472 bytes
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_bank_full_layout" classname="test_parameter_bank_full_layout" time="0.104057" status="run">
+		<properties/>
+		<system-out>7216 scalar edits, 48 full-layout groups, 4 epoch transitions; concurrent host/trim accepted 20000/20000 and 20000 coherent reads PASS
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_bank_view" classname="test_parameter_bank_view" time="0.0494643" status="run">
+		<properties/>
+		<system-out>7200 held-revision checks, 600 deterministic capacity conflicts, 20000 concurrent publications, exact retained data and recovery PASS
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_prepublication" classname="test_parameter_prepublication" time="0.00496519" status="run">
+		<properties/>
+		<system-out>20 group publication scenes, 8385 rendered frames, all-slot conflicts before DSP, constant endpoints and recall PASS
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_text" classname="test_parameter_text" time="0.00409253" status="run">
+		<properties/>
+		<system-out>Parameter percentage parser 17 invalid and 8 valid cases PASS
+</system-out>
+	</testcase>
+	<testcase name="test_parameter_write_activity" classname="test_parameter_write_activity" time="0.00765745" status="run">
+		<properties/>
+		<system-out>700 forced snapshot conflicts, 40000 completed concurrent writer operations, 2000 attempts (2000 accepted/0 rejected), final snapshot PASS
+</system-out>
+	</testcase>
+	<testcase name="test_pcm_snapshot" classname="test_pcm_snapshot" time="0.115557" status="run">
+		<properties/>
+		<system-out>120 coherent snapshots, partial pages, zero length and live-write controls PASS
+</system-out>
+	</testcase>
+	<testcase name="test_pcm_snapshot_cancel" classname="test_pcm_snapshot_cancel" time="1.98548" status="run">
+		<properties/>
+		<system-out>2000 cancellation races, stale request rejection, stopped-host retry, 19200000 full-capacity stereo snapshot frames PASS
+</system-out>
+	</testcase>
+	<testcase name="test_pcm_storage_budget" classname="test_pcm_storage_budget" time="3.26255" status="run">
+		<properties/>
+		<system-out>7 allocation boundaries, 3 injected allocation failures, 50 x 8 concurrent reservations, actual adapter rejection/rollback/reuse, retained ownership PASS
+</system-out>
+	</testcase>
+	<testcase name="test_pilot_partition_batch" classname="test_pilot_partition_batch" time="4.66719" status="run">
+		<properties/>
+		<system-out>Overdrive cases=1800 exact=1368 in_place_exact=1800 worst_abs=9.62166569e-10 normalized_error=9.62166569e-10 worst_scene=44100/2/5/31
+RingMod cases=1800 exact=1800 in_place_exact=1800 worst_abs=0 normalized_error=0 worst_scene=0/0/0/0
+Envelope cases=1800 exact=1368 in_place_exact=1800 worst_abs=5.94600555e-12 normalized_error=5.94600555e-12 worst_scene=44100/3/9/512
+Transient cases=1800 exact=1800 in_place_exact=1800 worst_abs=0 normalized_error=0 worst_scene=0/0/0/0
+Image cases=1800 exact=1800 in_place_exact=1800 worst_abs=0 normalized_error=0 worst_scene=0/0/0/0
+Limiter cases=1800 exact=1800 in_place_exact=1800 worst_abs=0 normalized_error=0 worst_scene=0/0/0/0
+TOTAL 10800 paired partition and in-place comparisons; worst absolute 9.62166569e-10
+</system-out>
+	</testcase>
+	<testcase name="test_project_capture_mailbox" classname="test_project_capture_mailbox" time="0.324873" status="run">
+		<properties/>
+		<system-out>100 completed captures, 50 deterministic abandoned captures, 50 cancelled-before-service captures; rollback and reuse PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_direct_wire" classname="test_project_direct_wire" time="4.71548" status="run">
+		<properties/>
+		<system-out>76801228 byte full-capacity stereo wire, exact independent LE oracle, one allocation, rollback and frozen/live paths PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_idle_capture" classname="test_project_idle_capture" time="2.6553" status="run">
+		<properties/>
+		<system-out>200 stable idle cases, 400 deterministic rejections; 2000 concurrent attempts (130 stable, 1870 rejected) PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_loop_state" classname="test_project_loop_state" time="3.10247" status="run">
+		<properties/>
+		<system-out>3 two-instance capture/encode/restore scenes; identity, rollback and old/new PCM oracles PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_mixed_pcm" classname="test_project_mixed_pcm" time="0.648645" status="run">
+		<properties/>
+		<system-out>24 mixed rack round trips, 216 deterministic rejections, MDR1/MDR2/MDR3/MDR4 compatibility and parameter-only mailbox PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_pcm_records" classname="test_project_pcm_records" time="1.99418" status="run">
+		<properties/>
+		<system-out>12 record/restore/PCM round trips, 10190 rejection cases, full 200 s and aggregate int-limit PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_recall_order" classname="test_project_recall_order" time="3.74366" status="run">
+		<properties/>
+		<system-out>80 supersession cases, exact retained state and stereo playback; sequential controls PASS
+</system-out>
+	</testcase>
+	<testcase name="test_project_stream" classname="test_project_stream" time="2.88923" status="run">
+		<properties/>
+		<system-out>SDK partial-read semantics: 21 positive cases PASS
+34 stream roundtrips; 95 rejection checks; full-size synthetic record and exact limits PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_batch3" classname="test_rack_batch3" time="0.136647" status="run">
+		<properties/>
+		<system-out>720 exact direct chain blocks; 720 exact recalled blocks; 30 invalid state probes; 30 reset comparisons; finite-overflow latch/reset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_batch5" classname="test_rack_batch5" time="5.21255" status="run">
+		<properties/>
+		<system-out>13824 bit-exact mixed-kernel integration blocks; 13824 recall blocks; rollback/reset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_batch6" classname="test_rack_batch6" time="1.46302" status="run">
+		<properties/>
+		<system-out>6912 exact direct blocks; 6912 exact recall blocks; 108 rollback probes; 108 reset comparisons PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_batch7" classname="test_rack_batch7" time="7.15159" status="run">
+		<properties/>
+		<system-out>23040 exact mixed-kernel integration blocks; 23040 exact recall blocks; 1152 rollback probes; 1152 reset comparisons; Dither conversion guard PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_batch8" classname="test_rack_batch8" time="1.09057" status="run">
+		<properties/>
+		<system-out>6912 exact direct blocks; 6912 exact recall blocks; 72 rollback pairs; 72 reset comparisons; 13248 TestTone long-mode blocks PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_degrade" classname="test_rack_degrade" time="0.241754" status="run">
+		<properties/>
+		<system-out>11520 bit-exact corrected-kernel integration blocks; 11520 bit-exact recall blocks; 8 invalid conversion fault/reset probes PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_delay" classname="test_rack_delay" time="0.0512429" status="run">
+		<properties/>
+		<system-out>1200 bit-exact direct blocks; 1200 bit-exact recall blocks; 918 nonzero tail blocks; zero render/reset/prepare allocations; allocation failure rollback PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_dub" classname="test_rack_dub" time="1.9841" status="run">
+		<properties/>
+		<system-out>14688 exact corrected-kernel integration blocks; 14688 exact recall blocks; 915 nonzero tail blocks; reset PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_extra" classname="test_rack_extra" time="0.0155952" status="run">
+		<properties/>
+		<system-out>192 exact direct chain blocks; 192 exact recall blocks
+</system-out>
+	</testcase>
+	<testcase name="test_rack_extra4" classname="test_rack_extra4" time="0.188817" status="run">
+		<properties/>
+		<system-out>864 exact four-effect chain blocks; 864 exact recall blocks; rejected states, reset and 40 mixed chain blocks PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_file_transaction" classname="test_rack_file_transaction" time="0.00945219" status="run">
+		<properties/>
+		<system-out>RACK_FILE_READ 10 exact reads, 47 rejected transport/size/allocation cases PASS
+RACK_FILE_TRANSACTION 10 exact create/overwrite controls, 118 rejected I/O/empty cases, destination preserved PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_last" classname="test_rack_last" time="0.299436" status="run">
+		<properties/>
+		<system-out>15 effect/rate probes plus transactional Rack recall
+</system-out>
+	</testcase>
+	<testcase name="test_rack_pairwise" classname="test_rack_pairwise" time="35.3847" status="run">
+		<properties/>
+		<system-out>PAIRWISE 2380 pair-rate scenarios, 28560 stereo blocks, 23742880 exact PCM words, 39662 changed stages, 2380 both-bypassed blocks, 4624 live setters PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_pilot" classname="test_rack_pilot" time="0.111736" status="run">
+		<properties/>
+		<system-out>Six actual DSP kernels, chain permutations: 2160 exact stereo comparisons
+40 live reorder/bypass/in-place blocks, independent same-type state, stale IDs and capacity PASS
+Dry/crossed buffers, invalid block, finite overload and NaN/internal overflow containment PASS
+</system-out>
+	</testcase>
+	<testcase name="test_rack_splitter" classname="test_rack_splitter" time="0.0577701" status="run">
+		<properties/>
+		<system-out>864 exact direct blocks; 864 exact recall blocks; 108 rollback probes; 288 blocks reject historical incremental original
+</system-out>
+	</testcase>
+	<testcase name="test_rack_state" classname="test_rack_state" time="0.0142304" status="run">
+		<properties/>
+		<system-out>48 exact recall blocks; 84 invalid-state rollback blocks; empty recall and constructor/edited distinction PASS
+</system-out>
+	</testcase>
+	<testcase name="test_recorded_pcm_rate" classname="test_recorded_pcm_rate" time="1.69943" status="run">
+		<properties/>
+		<system-out>36 tone conversions, 45 edge/DC cases, 9 real adapter migrations; max relative RMS error 5.70783345e-05, max alias ratio 2.86154863e-05 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_recorded_pcm_wire" classname="test_recorded_pcm_wire" time="0.354141" status="run">
+		<properties/>
+		<system-out>9 PCM round trips, 36 rejection/rollback cases, exact wire oracle and maximum capacity PASS
+</system-out>
+	</testcase>
+	<testcase name="test_repsycho_checked_write" classname="test_repsycho_checked_write" time="0.448668" status="run">
+		<properties/>
+		<system-out>43200 bit-exact cross-partition stereo blocks and final ring states; six signed fault/latch/reset cases
+</system-out>
+	</testcase>
+	<testcase name="test_rez_modulation" classname="test_rez_modulation" time="2.31927" status="run">
+		<properties/>
+		<system-out>REZ_MODULATION reference_digits=53 cases=64 stereo_frames=2097152 random_updates=128 holds=791092 max_error=5.96040272693e-08 max_peak=1.9119184 PASS
+REZ_MODULATION reference_digits=64 cases=64 stereo_frames=2097152 random_updates=128 holds=791092 max_error=5.96610665315e-08 max_peak=1.9119184 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_ringmod_isolation" classname="test_ringmod_isolation" time="0.336698" status="run">
+		<properties/>
+		<system-out>RINGMOD_ISOLATION exact=768 historical_differences=144 zero_feedback_controls=48 max_left_to_right=3.58677864 FS
+</system-out>
+	</testcase>
+	<testcase name="test_setter_history_wire" classname="test_setter_history_wire" time="0.00870085" status="run">
+		<properties/>
+		<system-out>SETTER_HISTORY_WIRE positive=40 negative=96
+</system-out>
+	</testcase>
+	<testcase name="test_snapshot_direct_copy" classname="test_snapshot_direct_copy" time="0.786273" status="run">
+		<properties/>
+		<system-out>7 direct PCM snapshot cases, exact full-capacity content, allocation rollback and one-copy Loop API PASS
+</system-out>
+	</testcase>
+	<testcase name="test_snapshot_loop" classname="test_snapshot_loop" time="0.0898026" status="run">
+		<properties/>
+		<system-out>2340 bit-exact DSP blocks, 19 PCM snapshots, clear/recapture, concurrent overdub and full ring wrap PASS
+</system-out>
+	</testcase>
+	<testcase name="test_splitter_history" classname="test_splitter_history" time="0.0770062" status="run">
+		<properties/>
+		<system-out>SPLITTER_HISTORY cases=32 old_fail=32 fixed_fail=0 max_old_error=0.00779824657 min_old_energy_ratio=0
+</system-out>
+	</testcase>
+	<testcase name="test_splitter_modes" classname="test_splitter_modes" time="0.0959959" status="run">
+		<properties/>
+		<system-out>SPLITTER_MODES cases=648 stereo_frames=2654208 fail=0 max_error=0
+</system-out>
+	</testcase>
+	<testcase name="test_stereo_checked_write" classname="test_stereo_checked_write" time="0.720867" status="run">
+		<properties/>
+		<system-out>43200 bit-exact reference blocks passed
+integer-boundary reference read index 3442
+4 independent delay-address cases, 4 late-overflow atomic rejection cases, 5 phase/parameter rejection cases PASS
+12 overflow/latch/reset cases passed
+43200 exact stereo blocks; 12 overflow/latch/reset; 15 invalid state probes
+</system-out>
+	</testcase>
+	<testcase name="test_stereo_phase" classname="test_stereo_phase" time="8.8093" status="run">
+		<properties/>
+		<system-out>STEREO_PHASE cases=216 historicalFail=96 fixedFail=0 unmodulated=72 worst=0.0820162594 FS
+</system-out>
+	</testcase>
+	<testcase name="test_subsynth_divider" classname="test_subsynth_divider" time="0.0955043" status="run">
+		<properties/>
+		<system-out>SUBSYNTH_DIVIDER cases=32 old_fail=32 unchanged_static=32 max_old_error=2.31793749 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_talkbox_lpc" classname="test_talkbox_lpc" time="0.760928" status="run">
+		<properties/>
+		<system-out>6000 exact LPC frames, 5760000 active output samples, 4320000 nonzero
+</system-out>
+	</testcase>
+	<testcase name="test_thruzero_checked_write" classname="test_thruzero_checked_write" time="0.450881" status="run">
+		<properties/>
+		<system-out>43200 bit-exact stereo blocks and final ring states; 12 hidden-overflow latch/reset cases; 3 invalid index cases
+</system-out>
+	</testcase>
+	<testcase name="test_thruzero_history" classname="test_thruzero_history" time="0.0963813" status="run">
+		<properties/>
+		<system-out>THRUZERO_HISTORY cases=192 rightOldFail=96 leftOldFail=12 fixFail=0 maxOldError=0.474999994 FS
+</system-out>
+	</testcase>
+	<testcase name="test_tone_live_controls" classname="test_tone_live_controls" time="7.41211" status="run">
+		<properties/>
+		<system-out>TestTone live controls: 324 mode transitions, 84 active-sweep edits, 1224 exact partition and in-place comparisons, 163869840 stereo frames per comparison set
+</system-out>
+	</testcase>
+	<testcase name="test_tone_sweep_clock" classname="test_tone_sweep_clock" time="11.8173" status="run">
+		<properties/>
+		<system-out>TestTone: 48 sweep scenes, 144 exact partition comparisons, 129308400 stereo frames, 43102800 independently checked clock/phase frames
+</system-out>
+	</testcase>
+	<testcase name="test_tracker_engagement" classname="test_tracker_engagement" time="0.11371" status="run">
+		<properties/>
+		<system-out>Tracker original W20 engagement: 48 exact stereo comparisons
+</system-out>
+	</testcase>
+	<testcase name="test_tracker_period" classname="test_tracker_period" time="2.03354" status="run">
+		<properties/>
+		<system-out>TRACKER: 2880 exact partition comparisons; 180 positive-period controls; 180 exact ordinary PCM controls
+</system-out>
+	</testcase>
+	<testcase name="test_tracker_tail" classname="test_tracker_tail" time="0.0103107" status="run">
+		<properties/>
+		<system-out>44100 block=2 level=0.25 error=0 tail_ratio=1
+44100 block=2 level=0.5 error=0 tail_ratio=1
+44100 block=64 level=0.25 error=0 tail_ratio=1
+44100 block=64 level=0.5 error=0 tail_ratio=1
+44100 block=128 level=0.25 error=0 tail_ratio=1
+44100 block=128 level=0.5 error=0 tail_ratio=1
+44100 block=512 level=0.25 error=0 tail_ratio=1
+44100 block=512 level=0.5 error=0 tail_ratio=1
+48000 block=2 level=0.25 error=0 tail_ratio=1
+48000 block=2 level=0.5 error=0 tail_ratio=1
+48000 block=64 level=0.25 error=0 tail_ratio=1
+48000 block=64 level=0.5 error=0 tail_ratio=1
+48000 block=128 level=0.25 error=0 tail_ratio=1
+48000 block=128 level=0.5 error=0 tail_ratio=1
+48000 block=512 level=0.25 error=0 tail_ratio=1
+48000 block=512 level=0.5 error=0 tail_ratio=1
+88200 block=2 level=0.25 error=0 tail_ratio=1
+88200 block=2 level=0.5 error=0 tail_ratio=1
+88200 block=64 level=0.25 error=0 tail_ratio=1
+88200 block=64 level=0.5 error=0 tail_ratio=1
+88200 block=128 level=0.25 error=0 tail_ratio=1
+88200 block=128 level=0.5 error=0 tail_ratio...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="test_transient_history" classname="test_transient_history" time="0.0429937" status="run">
+		<properties/>
+		<system-out>TRANSIENT_HISTORY cases=64 old_fail=64 max_error=0.000186905265 PASS
+</system-out>
+	</testcase>
+	<testcase name="test_transient_polarity" classname="test_transient_polarity" time="0.387708" status="run">
+		<properties/>
+		<system-out>TRANSIENT_POLARITY comparisons=1536 old_negative_scenes=256 aligned_controls=128 engaged_scenes=384 max_old_error=0.932060778 FS
+</system-out>
+	</testcase>
+	<testcase name="test_vocinput_config" classname="test_vocinput_config" time="0.010753" status="run">
+		<properties/>
+		<system-out>528 accepted configurations, 2641 deterministic rejections, all 24 row orders, legacy compatibility and independent CRC PASS
+</system-out>
+	</testcase>
+	<testcase name="test_vocinput_history" classname="test_vocinput_history" time="0.0952948" status="run">
+		<properties/>
+		<system-out>VOCINPUT_HISTORY cases=144 historicalFail=132 fixedFail=0 maxOldError=1.18249327 FS
+</system-out>
+	</testcase>
+	<testcase name="test_vocinput_noise_partition" classname="test_vocinput_noise_partition" time="3.57111" status="run">
+		<properties/>
+		<system-out>VOCINPUT: 5400 exact partition and in-place comparisons; 1152 historical negatives; 360 ordinary controls; 360 independent fixed-pitch references; max old PCM error 0.648625195 FS
+</system-out>
+	</testcase>
+	<testcase name="test_vocinput_seed" classname="test_vocinput_seed" time="0.00430892" status="run">
+		<properties/>
+		<system-out>135 configuration histories, 69120 bit-exact stereo cold-start frames, all rate pairs and invalid seed rollback PASS
+</system-out>
+	</testcase>
+	<testcase name="test_vocinput_tracking" classname="test_vocinput_tracking" time="0.942056" status="run">
+		<properties/>
+		<system-out>VOCINPUT_TRACKING cases=128 historicalFail=64 fixedFail=0 maxOldError=1.15870911 FS
+</system-out>
+	</testcase>
+	<testcase name="test_vocoder_history" classname="test_vocoder_history" time="0.176464" status="run">
+		<properties/>
+		<system-out>VOCODER_HISTORY cases=64 old_fail=64 fixed_fail=0 max_old_error=1.1090892 min_old_energy_ratio=1
+</system-out>
+	</testcase>
+	<testcase name="audit_curve_exhaustive" classname="audit_curve_exhaustive" time="0.421268" status="run">
+		<properties/>
+		<system-out>scenarios=524304 dense_frames=4019568 batches=2504976 sparse_reads=4642224 PASS
+</system-out>
+	</testcase>
+	<testcase name="audit_rez_stationary" classname="audit_rez_stationary" time="0.483812" status="run">
+		<properties/>
+		<system-out>REZ_STATIONARY cases=4356 nonzero_hold=1848 stereo_frames=8921088 max_abs_error=7.40675501487e-09 PASS
+</system-out>
+	</testcase>
+</testsuite>

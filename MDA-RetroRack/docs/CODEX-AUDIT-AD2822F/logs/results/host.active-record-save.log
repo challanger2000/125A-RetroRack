@@ -1,0 +1,9 @@
+ACTIVE_RECORD_SAVE effect=Looplex rate=44100 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=BeatBox rate=44100 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=Looplex rate=48000 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=BeatBox rate=48000 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=Looplex rate=88200 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=BeatBox rate=88200 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=Looplex rate=96000 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE effect=BeatBox rate=96000 saves=4 final_frames=1024 PASS
+ACTIVE_RECORD_SAVE_TOTAL saves=32 cold_frames=20480 PASS

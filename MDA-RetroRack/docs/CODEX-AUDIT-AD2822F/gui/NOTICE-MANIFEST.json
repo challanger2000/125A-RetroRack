@@ -1,0 +1,1472 @@
+{
+  "juce_commit": "dabd5ad13cd869cba41046947fffc8e5ce5cd662",
+  "files": {
+    "LICENSE.md": {
+      "git_blob": "c8a384e8c70dd5dbef64f5b476f64a9896a04871",
+      "sha256": "2633539bb26d244f0966fbc4df59400ea99bdf575fa96291851c1c3ff3456146"
+    },
+    "modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt": {
+      "git_blob": "6598b81c885ef3638ef607b526098b0ab92b0e9a",
+      "sha256": "d6115b263faa1cdf8c7372d70889c833dde1cec95252e7ee93e4f7d599ec96ca"
+    },
+    "modules/juce_audio_processors_headless/format_types/VST3_SDK/base/LICENSE.txt": {
+      "git_blob": "6598b81c885ef3638ef607b526098b0ab92b0e9a",
+      "sha256": "d6115b263faa1cdf8c7372d70889c833dde1cec95252e7ee93e4f7d599ec96ca"
+    },
+    "modules/juce_audio_processors_headless/format_types/VST3_SDK/pluginterfaces/LICENSE.txt": {
+      "git_blob": "6598b81c885ef3638ef607b526098b0ab92b0e9a",
+      "sha256": "d6115b263faa1cdf8c7372d70889c833dde1cec95252e7ee93e4f7d599ec96ca"
+    },
+    "modules/juce_audio_processors_headless/format_types/VST3_SDK/public.sdk/LICENSE.txt": {
+      "git_blob": "6598b81c885ef3638ef607b526098b0ab92b0e9a",
+      "sha256": "d6115b263faa1cdf8c7372d70889c833dde1cec95252e7ee93e4f7d599ec96ca"
+    },
+    "modules/juce_core/zip/zlib/LICENSE": {
+      "git_blob": "3a09a35d890271eb2d230ea73bb5ce20aab98d57",
+      "sha256": "8545e90fe8d2bc6b8b8e9f4caecd2d9215727dbd1c153c7adeedfbaaea51f38b"
+    },
+    "modules/juce_core/zip/zlib/README": {
+      "git_blob": "758cc50020dfefc53d518fd56072849cd5cbc9c7",
+      "sha256": "365db9b693fda6c66ddd97d81ae3eb17be32c890909553973a77439d85900494"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/COPYING": {
+      "git_blob": "1dd917e9f2e72167de69e3b5dadbc4e7db417da1",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    "modules/juce_graphics/image_formats/jpglib/README": {
+      "git_blob": "4ef5b73c56e4b3bab88243ab778a7fe94fc4c58d",
+      "sha256": "8802105e93b079f950844e412daab05156b5ef30acc6cbd0a59a287e6cd6cb7d"
+    },
+    "modules/juce_graphics/image_formats/jpglib/changes to libjpeg for JUCE.txt": {
+      "git_blob": "e7550e6582b4fdb2250bcb5ec4ad2a0851680550",
+      "sha256": "7e65fa03fef4346206ab7b79d9fb40018a12892e784f65ffb62d84f3e6457316"
+    },
+    "modules/juce_graphics/image_formats/pnglib/LICENSE": {
+      "git_blob": "e0c5b531cf548d608e911c43c577cd4ba9a1526e",
+      "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b"
+    },
+    "modules/juce_graphics/unicode/sheenbidi/LICENSE": {
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/failing-alloc.c": {
+      "git_blob": "1bfb935b947b1b30d5cc4e08299f2c34209074e8",
+      "sha256": "f11e0d96c1ffc9615fccc9d6bc579f2f35e28b9f6119346e88bc8c350a480583"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/harfbuzz-subset.cc": {
+      "git_blob": "05483b14cc7d7636b8a9b4142fb015ebf6c0b89a",
+      "sha256": "1192ca1adf1fde3b6a7775f5277669328ed13f4f12799c77b5b0a1693706ec3a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/harfbuzz.cc": {
+      "git_blob": "9ff800daa7f10acc48051c6c1cac5bab9d610c77",
+      "sha256": "0a1ce06d9d90736df04fc9c47e7b719e3fe4a4e9c05c82ef296a1d986fc6e1bf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-ankr-table.hh": {
+      "git_blob": "dbb38b1bc0775aa528a0c7a2d4189527f573552b",
+      "sha256": "b6941750b297df62c7ed1fa398e23021e58975fadb162184b96eb33707de2de2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-bsln-table.hh": {
+      "git_blob": "8e42fab2e0474a4a2cc42a8daa28246d78a65f99",
+      "sha256": "545cd27969681a26efef092a1157d042f1cdc56532283b436ada6a3cc0dc4feb"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-common.hh": {
+      "git_blob": "2ea86a2a1928ee744969cf9b76047e4e3e7835cb",
+      "sha256": "4b0a54074956d77d919e0476c44049d5d24a63266602fb1ba52201a04cd6f643"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-feat-table.hh": {
+      "git_blob": "4fbec332eb7ddc1a4882456a3141a658f7cc2fbe",
+      "sha256": "2a8608b0cc97a9d18ea744bc7c9994e845d1ae9fa384f5bccba0b9c404db1b3b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-just-table.hh": {
+      "git_blob": "9531b5e4b31de54c2a5a0b9fdb212feb17ca207b",
+      "sha256": "fb044098c7ad9aecdee121af61360bcde182cb1b09bbb4d7bd7abf33b4fd813b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-kerx-table.hh": {
+      "git_blob": "c01c31d735dca97a790bed10a9bb58e063a40f34",
+      "sha256": "a860b6327f853ba4664cba0afedd3d70cff53a448daafd0535d5ad64c51adb49"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-morx-table.hh": {
+      "git_blob": "d31834402ade7417c21adbcbcd8a65436756f3a1",
+      "sha256": "ea833ee38846b51beb0d8baab2e81cac9e118bff9e116683ce04f4c5ef27fd65"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-opbd-table.hh": {
+      "git_blob": "dc75f5db57b395274f8bed5aad1661eda6ba9da2",
+      "sha256": "6494e88fbb9817e2264d7823bd28546c23407ced0ad91b3be04b47495e8d665a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout-trak-table.hh": {
+      "git_blob": "345a236e95e08148fe512f6187f20ddd466acc0b",
+      "sha256": "9bd0ab286fe4a6750c04a075fe6330c6bf619d9918a6464771f4db6c7f363423"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout.cc": {
+      "git_blob": "9da29e51c9533ae5ee022d7ba1e78d14d36f8961",
+      "sha256": "a82bafdf039ae3d26acdadb4517b6b827aae9873325eb37dc2eb7c01e670070b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout.h": {
+      "git_blob": "c682a2f6d78de72e0b160d3435cf8d464d76773d",
+      "sha256": "19260855effa365dabbea60543813bdb88c67835aa347b7970e416906f3ff392"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-layout.hh": {
+      "git_blob": "15c382aa92dd0a7a73d106d5657f25a9dfd0ecf6",
+      "sha256": "71daba235485f4951bff1a1256c5c27e57b4b36f6a3c0e815409f0218d764221"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-ltag-table.hh": {
+      "git_blob": "c974025d446bee4e6ce5a184184a844a9d0ce9fc",
+      "sha256": "6d4a919be4c83e4826ef120d6fa2ade98dcae3d92f7ccb98deb3ba7e30c7e53a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-map.cc": {
+      "git_blob": "5bdb8004f2f82602eee83e93f4b2015f77dfbb29",
+      "sha256": "f14ceba631c34766b3deaff1d478327b2f44dce7b900c0b4b294de98bcfa9b21"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat-map.hh": {
+      "git_blob": "cb22ffee42d283dcacbbec09a52a009780cd2c8a",
+      "sha256": "8e3ed982d7d742470983421c6a34ae7356aa30e349adbb8e77e3b43b5cbec1a8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-aat.h": {
+      "git_blob": "c14313d1e2efa87e1ba0f6d8db70b5b80fc6ae02",
+      "sha256": "bce10093cad39cfbd5355d763368b22a04ae2bec9289ef0642e5f752bd6e79ff"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-algs.hh": {
+      "git_blob": "b02793a09fdc2161bf763074c7149d8f69e2c40a",
+      "sha256": "587496a03384dd2d612975b50348545dc64c3af43328ada71bbf6803bc47ee00"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-array.hh": {
+      "git_blob": "9037179bc5198c0bb4e66294d65c6f2265b4d955",
+      "sha256": "d8e8ed1175ffe871bb661a0558c86ab286091b0f91b5fbc5f1b31a9312311a49"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-atomic.hh": {
+      "git_blob": "366fb32b7def7c21b74b3ae30a54752e75dc1341",
+      "sha256": "cede952d1146d5b0fbe3ce15cf8b38244246c797e58b15c704ad1f808fa342cb"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-bimap.hh": {
+      "git_blob": "f541472544acd344c210f533489155a47a1a1070",
+      "sha256": "a9a6ab75496bb578f9f9bd5d1d1970587aebd440f4cc422f072a9859580a068a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-bit-page.hh": {
+      "git_blob": "869c6789573fd18d1fe6afd148e28153245f894f",
+      "sha256": "1c3e41d23e324e7a6ddb0eb7fc0f00ff3c818127df47f281fd4cc42f110c8a13"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-bit-set-invertible.hh": {
+      "git_blob": "d5d1326d9fa8c0d400ad28a80971c622d6674039",
+      "sha256": "9ae1ecc42da6d92ce147cd8463fdcf8aeb8f4663587c842f2f7b46836c4f6137"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-bit-set.hh": {
+      "git_blob": "5f4c6f0afea779d23070fbb858ac40ee573ded5b",
+      "sha256": "f737576cd24979000e0d735e7c856ac6393eba6827d947d760a77180653955cd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-blob.cc": {
+      "git_blob": "c363636d643918f6f6f86d09c5c83998daa729ef",
+      "sha256": "4293a719d5d4efd833b08064a2a6214acd246ff87f7b0bc9e2c2baadfe43d6ae"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-blob.h": {
+      "git_blob": "db50067e164f2dd3135c8face29cdc9187f938ed",
+      "sha256": "710fe0a1be3b3a344154939be9bf6cc30674f6abd4ae0fcc0d3144b9d6b9a6bd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-blob.hh": {
+      "git_blob": "b1b3b94d3ddc6903faaf4917887abf4b6c853849",
+      "sha256": "c31502628ab50bd8ee25bc9a4fe09d2ac675d0433e18beda010454b2ca53ebd1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer-deserialize-json.hh": {
+      "git_blob": "1deaaafd87979315ce33e640b7dc311473042f00",
+      "sha256": "d2366f825e07526e66bdad386b02b55c192cb65d76a4415742dee2c3af3f6916"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer-deserialize-text-glyphs.hh": {
+      "git_blob": "ea81273b31ca3b086b2425df0046ff3b524893fd",
+      "sha256": "31e1ba340911717df76bf900219aca7b9f35c0f4f2b023d55729624296687f24"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer-deserialize-text-unicode.hh": {
+      "git_blob": "a8cdf67e73e22a3a159644cd11e124972a76e0b7",
+      "sha256": "7ade9e81fbc9530679cb51df362ae36dca30de0165e860c22a7ee6c78a9246ec"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer-serialize.cc": {
+      "git_blob": "16f189519b199c817ef9afe64aafb222edc28da2",
+      "sha256": "c34b20c7a054b0306fb5ac4c50c1b0d138134ce35d1ee603e6b332824fa74986"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer-verify.cc": {
+      "git_blob": "345f08d260f7fb893fe96ff4af39e38300d06a9f",
+      "sha256": "ef30b4ce521a4554d40bbe850f728e4d447d99e0d1827692b2ebf5fee73cb402"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer.cc": {
+      "git_blob": "3fc869887e290911e5eddabfd8931c98d4c53bde",
+      "sha256": "82247fa44640968f2b54bfb134113e7e231184fcb02d037ddda0737ed840af67"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer.h": {
+      "git_blob": "dd0edb9b7d799207ce9c66bbe666b2f6242eca03",
+      "sha256": "b06340169292c099b98f5ed45b1fd2023c6a18c4eb5dc9f5d199595f7e1c0fdc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-buffer.hh": {
+      "git_blob": "2a6ad6128c8fe79a058c8ada6deec41ea9aff2bd",
+      "sha256": "3466f04829346117439b3fbaebcaa2ccbbf5097a8e6fba792604a3cc5b709d15"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cache.hh": {
+      "git_blob": "6d8a54cf102f345834891636a024ea20d5e0aac0",
+      "sha256": "15b01a0eff64e433992c1529fa53c190826aff5b47196394e3dfae84552266b1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cff-interp-common.hh": {
+      "git_blob": "6ca7500af07b016173d5c5f188aa86a7b6d5c570",
+      "sha256": "0f08626903677bb195c454415d8609f989dd59519e58397ba629cf6c8fa1380b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cff-interp-cs-common.hh": {
+      "git_blob": "28a777eb0d4a2129c7f765d37f9dbba3a6fbb783",
+      "sha256": "6bb1f058cb80474a99b9f635bebe08c9545458adb79ec9c85a8c5642dde1a9cf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cff-interp-dict-common.hh": {
+      "git_blob": "b513a1e8c239e8be6f1cd9f1274721738b3c0d9d",
+      "sha256": "bef4442015b5cb9cad8051fb6d3ed8ddbe2883bad3dfe1c1bed3dddbe6447d92"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cff1-interp-cs.hh": {
+      "git_blob": "d8868efa53f9cf95810aca7dd8c8e052e645dc3b",
+      "sha256": "a8533e1f78ffdc78540864cb7449123efbc3b9bd8f459fce11fa948cecfa11f7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cff2-interp-cs.hh": {
+      "git_blob": "06fbb72c61e16f7aa0bb65f50557eb1cd2525b8b",
+      "sha256": "afb417c19f1f1b5e21b3033ef7ead5d95776c07aed71bc6740010a211b2cedfc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-common.cc": {
+      "git_blob": "4b8bae4422eefe68aae94abe8ed881d6717d7976",
+      "sha256": "cd751aba3322ff7040d242a9543a32606ac89d2bf0b0dc324557d9386d4a62a1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-common.h": {
+      "git_blob": "1108545481652cc5876cbf740cbb870dd8e7e619",
+      "sha256": "845874a26fe0891a87bf3fc7d878f1f435d043b655e1620b90a762de3ee71f67"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-config.hh": {
+      "git_blob": "14105846a52b53237defee5764680ac21bc6ed87",
+      "sha256": "a5298c440673adb94c1afcec881ffd045786259be7bf4bb4d48c7825f44cd9a7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-coretext-font.cc": {
+      "git_blob": "e6a02cce68315268e27dabcae43538830d477f81",
+      "sha256": "a58253177b8656917003ca03aed6ab4508ab1e647ede9e7c83efa537eac3961a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-coretext-shape.cc": {
+      "git_blob": "73443796d42147cc4feb5203484234615135ed67",
+      "sha256": "e50548d824452631953d9378660cc133adc2baaaca88cae0b33483a2a59473d2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-coretext.h": {
+      "git_blob": "3626f1c12f2499e137deec8eb7fe423ec3cd2241",
+      "sha256": "4f416ea8eeee0ca2f79bc80d3bdb42b45c97b7c9a373a1f84b127180532b873c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-cplusplus.hh": {
+      "git_blob": "b6b5c8f781daf80f1a479a67eca370ed220c8a59",
+      "sha256": "c876fcc980aa6c9e1ee59bece5724f32076f60d9acf998beedaa8519e9aece8a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-debug.hh": {
+      "git_blob": "559db4067e240b4cfb9959d68e29d351994e886c",
+      "sha256": "70a582b2cd7a3ee444739ebf5e8c681560922066e02ca10e94de71193f63357d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-deprecated.h": {
+      "git_blob": "ad19f9a3e9431dbfe230ae9854291e8070e3331b",
+      "sha256": "ed70e36ecf19a0f6dd27854f56d60e74c84a58a45df4812d8f10ea542b15f9bf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-directwrite.cc": {
+      "git_blob": "6c90265d0b6e893740c84ee55295660478121acd",
+      "sha256": "767bec0b5107657fd90c7a73ec750a65b1248b19b89a9324d79d71afa44926cd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-directwrite.h": {
+      "git_blob": "f837627a286035c08252417ad99bc456993b2b92",
+      "sha256": "f3731eddb54326d71f6f1544e4e8bf354feb52ca1f84204b660a3994c0c7fd1e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-dispatch.hh": {
+      "git_blob": "37ca68146536973a8923abaa3c2c6165c4bfcb2b",
+      "sha256": "38359a6994ce7e90db1a9473c16e0b692ca0bc4770f2427bae09becd0024ad80"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-draw.cc": {
+      "git_blob": "f204f56bc7a49f7755c2f3ba09714b6cfb7e3de1",
+      "sha256": "9f094d4b8ea3c14f3d520ccf408e00e70c0c11077779798df7facf22088c6197"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-draw.h": {
+      "git_blob": "6306b69c09b56948188377fccf4d693ccb013ce4",
+      "sha256": "14cc448eddea74ded7a620f03134213dd1fcd024c885cbea442aa29eac9eb919"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-draw.hh": {
+      "git_blob": "87d03a4882244449ed8aa66bee8d68ba1c25a9b0",
+      "sha256": "8e1f7f450bc80e9cb6f24be352ddcf73c0cf054763a650b976c556314948f1b6"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-face-builder.cc": {
+      "git_blob": "beea89ed22f3643a248ef367344b693280d7a196",
+      "sha256": "0f0feb945717bd2608ea723f24aa8bddad4b0fd618feea895c1687c1d67575ef"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-face.cc": {
+      "git_blob": "bc0f6d90dc99b40da5c5aca33341865b3e3c48ee",
+      "sha256": "17227074a227cecafbe22fa0d7a6f9fd7fa51dcebda6c4e1908f9076e25f3dde"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-face.h": {
+      "git_blob": "8aec681cf98b2a41ec961849ef3d7cc5a8eac656",
+      "sha256": "b4309a46cffea13b36496397d358209a40b1bb9355f263c0965c062cf622db2f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-face.hh": {
+      "git_blob": "6401568326b2f3ba3d6460f8c974ea061400937c",
+      "sha256": "124a6dd833747b441ecebf8320abf0179904f027d9d06c146a078ed47cc77e69"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-fallback-shape.cc": {
+      "git_blob": "c54ad8764bcc86d00ef0e033ca98aad6342e5da0",
+      "sha256": "03c6ea4985478a3132ce8447c52fbbaae3b65a3bcf7271d56d3e5713e0f283e0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-font.cc": {
+      "git_blob": "96b79ecca752d052226650be0463a26a641cd424",
+      "sha256": "d41f47e94c3b371f4fd757422862808f8951c407eacf206b4154d6fe6470a1d7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-font.h": {
+      "git_blob": "3c2355af2d7254936bd71b0b7504372fa5169a50",
+      "sha256": "646f1c5d1172b97c0c6a7d3a3def938b61dda8c74ea9972145e6a5a531731a51"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-font.hh": {
+      "git_blob": "4c8190b0dd17d297acbbf9ca0bb44a510d2100e5",
+      "sha256": "831f39cd5027ca105d1cba9d4a3a8493d6604fb489c49f6ab551d411b42a23c0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ft-colr.hh": {
+      "git_blob": "8766a2a2ce8fee1e69440570a10eb90c9b22dc44",
+      "sha256": "3c62d5684343abe245b5d52874fb3f8fb92d9fb7266f0c78db25a8e9d69eb2bc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ft.cc": {
+      "git_blob": "c305df19adfbeba5055a6e55e041c39a606edec1",
+      "sha256": "f6e2266ba93c89fc30ac2fb67c978e68903d3247af6ac2c4c9749ea32a7b4d82"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ft.h": {
+      "git_blob": "8cf14dc391b7eeda458ea5bf7d161e621d35ab5b",
+      "sha256": "6419942d87002cc38853cba77c88f56c0ffd04b7bb13c98d84a8c3af402cbef0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-gdi.cc": {
+      "git_blob": "8e7589beacb9053dc534a68d5260a20a79459c6c",
+      "sha256": "bdb6ef8559d0ea776fc497fddfb998da12bbc757feb3330a84f060d8c4de18fc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-gdi.h": {
+      "git_blob": "68cc43917e06d96ecf74c5a8d40d029f690fc9ab",
+      "sha256": "746f8a752275816dccc24952203b8763305489c4d4f4f1a3ce9180a7eb0945d5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-geometry.hh": {
+      "git_blob": "7777ff9ac3d6defb0a236ea2f01c86f74ee7e82b",
+      "sha256": "fb268add33533af6330fafaae5e1de20398501891f0ce581c9e571d97f597419"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-glib.cc": {
+      "git_blob": "1da81696e75d139991aec1a4a4c33e21eacb411a",
+      "sha256": "172394552a6207ec227c909d4756d6031c46f737e654d34d5e92e84adece7a54"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-glib.h": {
+      "git_blob": "5f04183ba19ff37e42bde18c05aa4ac1a2a5299d",
+      "sha256": "05402cbae1f44fc2587ea8f59afa235107f9e568e5a4aa93c12ed2727de74aac"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-gobject-structs.cc": {
+      "git_blob": "d66de0b237f430361e3135213d3146fab87151d8",
+      "sha256": "b842547a50fd8f4ee86551d32914733cc001e44fa9a25eb34e5a49f79e721b6e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-gobject-structs.h": {
+      "git_blob": "b7b5f55ce6712f9b6d9d269049b295102ddb8e0c",
+      "sha256": "43eb2a7d5a6ac89b9b1d30df278c9ceae429f4f309a54e3bdc0a4bd86b5fac6b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-gobject.h": {
+      "git_blob": "8891aa0ee798ede9cb8abc2f180e47936b9c88c4",
+      "sha256": "98639ef9185189a968e606db6429a024c363809df2b654297f6aecb59236dbc4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-graphite2.cc": {
+      "git_blob": "7ea0386223871c134ed20b9f50737e2eaf17c299",
+      "sha256": "60e521e0a805ef23854ed417dc1c9a53f8c193c11e6fc5021838227e33eaec5c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-graphite2.h": {
+      "git_blob": "ee9229b8b00485f47f0ffe9ecc5affffb29574a5",
+      "sha256": "98180c71960325ae9a9c886859547f56899504072da6935ae977cb5e7b2586da"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-icu.cc": {
+      "git_blob": "5d39cc03e4f0044442fb5fd56722892f3dde0fc3",
+      "sha256": "63448046175a79cbb68f098aa56060dfa43bd36996527f3b3ac8f8e157e22d51"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-icu.h": {
+      "git_blob": "2db6a7b6797bddc46688f7b583de991a956a2e2a",
+      "sha256": "f2eaa478e7ecc533be912d75288e6fa8c2157191edbc03b2bd68c302bbcd0f6e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-iter.hh": {
+      "git_blob": "04d09940aef5ec4d4603b47b08a8fb1463bb6b34",
+      "sha256": "7bfe65e3674feeb461872713354aa391fffa41b1388376e3c00d8c7f4898c133"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-kern.hh": {
+      "git_blob": "0462a0ea8ee3abf3aa3fb42bd85059b02b9002b2",
+      "sha256": "e75bb33b882c2053c275e5334feb337b426b6290fabb8f9aa8b70cea7c248a09"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-limits.hh": {
+      "git_blob": "fbc7bbe764ea47d278515f8e5541c75ef296ba60",
+      "sha256": "c32e990db2e0bd2cd9960014054ce3fef4638b648588e528c2273dff1db95688"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-machinery.hh": {
+      "git_blob": "ecff94f1b642e35778f887220e393ad795775923",
+      "sha256": "5b39f507f98537d806f4b3f81445e0fbf63df4fa0f6902e23437877e43b0c6d1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-map.cc": {
+      "git_blob": "0dc9246f129a5ffff3868eeb01bb43b5d8d4ba3a",
+      "sha256": "123f976e0db59c148b6f5e647be0e491a95ddbc90f8358476e25b44ffbb3f303"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-map.h": {
+      "git_blob": "0ae171714ec45ed807c6f40747bd96e369f764d1",
+      "sha256": "b073aa19718e43e3535caeddc0015a4e45a89032a76059cc5ab8f3f0d220bece"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-map.hh": {
+      "git_blob": "6c9fb7e63692cefb876f53b75f259630c5bb560f",
+      "sha256": "2ca55e04d770c8aafffff00137f91df216505cf8263c1da0ee359cf605353d9f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-meta.hh": {
+      "git_blob": "52ff4a841273ffd3d4b3a5f8d43da76870298cb2",
+      "sha256": "f3baabab3cd19d5916b283059eb6175257405948ac2865729be75d302d8bbe7b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ms-feature-ranges.hh": {
+      "git_blob": "23a5c6f8b7eaab2e43246511ac1b9c7e5b7c5661",
+      "sha256": "d9b4947a97832e159e8fd6f7b201965d0128d755a472c43905b4cf1713b66f4a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-multimap.hh": {
+      "git_blob": "0184279c127606317a16995b0caefecc8dfa40db",
+      "sha256": "f16feac27df49c23231915e72553996889ec42c2c1a2d63ab1ee931bf669f5bc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-mutex.hh": {
+      "git_blob": "e329d9864f1c5daad3d2ad3941885569510fe228",
+      "sha256": "2b1054a29c999c5444ede0b2d234ae2564ba597627ab4eb05ca21c15beb4b006"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-null.hh": {
+      "git_blob": "854485d3df82f783a290dae84c4b63b621dd5beb",
+      "sha256": "c159e8cda2de9451faedb866322ad958189a658ce3e530186f42a1408bd7e1f4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-number-parser.hh": {
+      "git_blob": "1a9dbba6dd3dc9766ff134c5bc53512a38d6affa",
+      "sha256": "dc718e38d16508f8eaed9d13c8c433a445f457dee085cc04cbc239ca10a9cafe"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-number.cc": {
+      "git_blob": "c52b284e1d21eb9dc46becdb329edb750bde92de",
+      "sha256": "6b9fefa647a42ffab352a3ad0413627700bc15e228adde4aaa7be8bfa1eb61f1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-number.hh": {
+      "git_blob": "14d1260aa3da34534e857f6907eaf1d05e549cfb",
+      "sha256": "44f1c28c9317ab5c125aa9d837fde597f340e00a7e2dba670f9879405439eb4f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-object.hh": {
+      "git_blob": "5cffe1666b984b656d8607b373182b9369fb37b8",
+      "sha256": "47a0199bdaaa69b134f858853752cf40942e7e2c6a7cabc0766aa85b8b4ca7b1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-open-file.hh": {
+      "git_blob": "6c98226f21a9ca46ff1e6a88030bf343e9f49e41",
+      "sha256": "655ff7228980365f2a01bae4679e9cd1da668363d91ad62556e6492cec91f59a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-open-type.hh": {
+      "git_blob": "6655259b7a3512d87af64b5e8c33dd4f69332137",
+      "sha256": "1007e5aa18f08a88e6a180405c9b7a5ca9c835b5ba629cf5fbc0dd3aea4a1888"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff-common.hh": {
+      "git_blob": "b49c0be5171c66000170830e3a6bf294064cd6dc",
+      "sha256": "778f0cc9f502fd72ba382c71b2ac1760589c1d8b92ba4deffe3c1c1ce24dd2fd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff1-std-str.hh": {
+      "git_blob": "65d56ae18b5d80f26c6af7f426ad6f3ba96a9e73",
+      "sha256": "06173c76c4fd68d91ec998628bdefcd46696350d4fbdae10c2f855ab0da07dfb"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff1-table.cc": {
+      "git_blob": "66df28aae1df9667ba62d93e589c8fe902ba659d",
+      "sha256": "79212998da09a97202a6424ee8ec27526cdf045f89096a751a06135295cff5e1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff1-table.hh": {
+      "git_blob": "b84d896e3ee1659d8e2bb38ce1155e263a4ecf98",
+      "sha256": "c396246b1132c86b50ffa8fb0f360e5861918f007f4253c768d4eab31fd30694"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff2-table.cc": {
+      "git_blob": "e42217b4e89e88a5b305e28b1c51aef8135aba63",
+      "sha256": "b5c47c009191965d417c2d0348ff2812411a7d60a68edc4ccbf6ae0b53fcd47a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cff2-table.hh": {
+      "git_blob": "c52c0511c6706dae7f80236ebe222532260ad7a6",
+      "sha256": "14df5ac0193a7bd9b9e05f84f451780280941f397ab2a4afbd2530b21bbf673d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-cmap-table.hh": {
+      "git_blob": "0f1edce0b0d24233b2e29e7189798a02c8a7a4e5",
+      "sha256": "459cfafc693cc0bc88aeecff9cb36655cf6f251221c005c4d8dfba8df08080bf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-color.cc": {
+      "git_blob": "37d42e08d94e6f75437574438c203aa6e27d3b66",
+      "sha256": "cafe306cf2adb004bf449d721ea0c6a18951cadef8ce374336f9da0a67481cb4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-color.h": {
+      "git_blob": "22ee497e388bf326483353b5ab74ea2e0ecd1574",
+      "sha256": "3216a51aabe5e3961e2c11af854ddad57471009cccd8790e2d26e18eaa1f139c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-deprecated.h": {
+      "git_blob": "60672ab1283ade94b47510cf54f5aa7242f34d33",
+      "sha256": "c3a9878ac0633d5e6d7e16821114ad4555458a6924100581f0d16fef5728b1c4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-face-table-list.hh": {
+      "git_blob": "dd4befffa1b6113d3441609ab941de6184497bc7",
+      "sha256": "1bb785f1ec8bcd07afa0f55b1eb37779114928aa0687f829ff4dea6dae3623c1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-face.cc": {
+      "git_blob": "b0c927979e8febac9032805113500095c35928b3",
+      "sha256": "2125e1aa3c9edb4cbc32cff61c3c2e0bbb18333189d9ace48f4b27ea0f60ca06"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-face.hh": {
+      "git_blob": "415dae8e2095de3598f400da96e830888e268370",
+      "sha256": "768d8db9c13208e111ef32a0d6d3abeb51ac3463d095657589cdc2f258e1c722"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-font.cc": {
+      "git_blob": "7b4724710831977bead9aea1f12dfa8a79cc132e",
+      "sha256": "02e3d51b4b26409379c48c88e3b64893c958b818645010a3be7cab3ddc547f9c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-font.h": {
+      "git_blob": "e7959d1ae28eae6104e6c9e79183fc81947a1a98",
+      "sha256": "e62d178aa73ef9c80b08d3c076db3e99bb8cb4e8219e978e793ef7ffe965f8f1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-gasp-table.hh": {
+      "git_blob": "f2a9cad464b29f71439a36fe557f8af4e79ebdbb",
+      "sha256": "0c50108328bceb4d568ad6d5661b4905963abceafa97717d7752d50bb61777dc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-glyf-table.hh": {
+      "git_blob": "c32ff7636d5def9772962f7e4a764038b174f061",
+      "sha256": "b9631df8e7c3a6f72cc44918b7f5163202ddf645eb8c38648a6bf9459c58b49a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-hdmx-table.hh": {
+      "git_blob": "8582dbe27da800ba9022afbc6fe4dc43dd29ff80",
+      "sha256": "2095dde7ee4baed97d13c3d1f0846f3a125c95ef8b6c389719648be35b894878"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-head-table.hh": {
+      "git_blob": "4cb6c15c6779b64cc5addb237ee36a34f3f99f24",
+      "sha256": "7804fa4f333c9b8d479e9a73c89d1000ec8b249d14803462d999da09adeeb6b3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-hhea-table.hh": {
+      "git_blob": "27becfda3d4f605de0dac4b77e388e19daca652e",
+      "sha256": "635244066c849bc6bacbc77d69035021ac82149f49068f2d1f8552c863c67d39"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-hmtx-table.hh": {
+      "git_blob": "493bc6e7a16b38b59f9a8d99ad95867a1422d50d",
+      "sha256": "38588a4e7e40ee3743b2a51b69bc8cf23649e549063ead1365b95e07968df88d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-kern-table.hh": {
+      "git_blob": "2abda78af84c39d17189e2cd203b0d7b3d39107e",
+      "sha256": "e21f55843f555ce2b61b478058e89e1641c84317cc1bfb502ea6e51d7b9785bc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-base-table.hh": {
+      "git_blob": "68a4e7cba756af3664147412a0173abadb4e1f2a",
+      "sha256": "f153a1bd595c0b3362bf24b690ec04c1992343ee9b21b34e53081a3c107ffa7e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-common.hh": {
+      "git_blob": "757b0503116e8e946ea6fe3306aa888892e4ac93",
+      "sha256": "9093286c8487d0c1ff6c9c14bbb794c8213008f5d2c6a385632c61556d6ac4de"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-gdef-table.hh": {
+      "git_blob": "c8a2cf817a2aa1c14ddeff1b5188be346e172e12",
+      "sha256": "f19e79b06516c0d999d38aca145ecf6f85aa3528c7f17f4f42df031fe1d78e0e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-gpos-table.hh": {
+      "git_blob": "0cfa139a2604ea7437b1dedf00ed478587f63621",
+      "sha256": "f1e182dd04e29f74917890a2c6629c99712deeb70ac44378a703a62040ebfb91"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-gsub-table.hh": {
+      "git_blob": "fd8a68be02d6ac975a801c8b1e773d12b2d8c367",
+      "sha256": "64c954bd8e2be63d2774d249980c8ae9696a435fb3277b03b8ee3cef711cb3f2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-gsubgpos.hh": {
+      "git_blob": "2c9056c705142f46def857e69897465003a5f54a",
+      "sha256": "a54230a0e05b75202a519dcacb2049922766643389c44b5b339a568c2cbc0ce5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout-jstf-table.hh": {
+      "git_blob": "0ba7eaa2c5fdf3c94093385d67d78346ac194881",
+      "sha256": "3de4c4aeb1c218c3b25ef50dd17032e7161731eba5067e184c00d48b9fd2ca0b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout.cc": {
+      "git_blob": "66c2eb4d8e33ca06d079a25d7cf56d771960c78f",
+      "sha256": "7efa69e8a3099c1c815c67c47067093b79f9811c5dcc9d6b1c5dddf84dc6f10a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout.h": {
+      "git_blob": "386b98d58031ecfdf8ff2b6335969f58edc498d4",
+      "sha256": "a178b541f07052c97471f4a23a5851d624bcadedd7633c1af7a21a2c294f3c8d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-layout.hh": {
+      "git_blob": "f26bf51ab291f2fd2e9c02e3868f381e4358737a",
+      "sha256": "e13bc708b145d4ad62a23420adbe6d9ca67ae56be0380f35167779e9b385e88b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-map.cc": {
+      "git_blob": "fac73eb34e36685c9a2df129f8f40d9440a12e13",
+      "sha256": "bfbeabaa2b8b1977f20aafa8e96ddcaaacfe17443feb85c00530a1b4cc78e5b7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-map.hh": {
+      "git_blob": "8af8129ceba70e11dabfd2882f2b4ed7403bf931",
+      "sha256": "47ea08f7402135f2e0b9227dbdd7429d588ce095904aee9ee0e94a16931451eb"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-math-table.hh": {
+      "git_blob": "5839059fde0714d7de8a4471d7c7d204d62375fa",
+      "sha256": "33ce726575be8af2cbb4f5824c947c1cc1a16470b3076a03020f8ba22f7b2a37"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-math.cc": {
+      "git_blob": "876ad258e39394ad8ed1f25eeb394522a4e2de9f",
+      "sha256": "4809868fe4601b1cfef2cf754805bdddf9824126774d0de6f68591adc641a948"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-math.h": {
+      "git_blob": "1378a0639a3471e2409c9f4138ecf247237e7368",
+      "sha256": "4e737e5ed9dcb3db18a64534a1ff2faf638ef720dc30db0ee821324099432f90"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-maxp-table.hh": {
+      "git_blob": "8f000526b9608a7d37da8afc0609bec8780f9700",
+      "sha256": "8caf59ef81ab9e23e17e8fadbd202ee00c127ac1a58473e3b15b1a4c92502d9a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-meta-table.hh": {
+      "git_blob": "658db584c7d369e644cc9e8cbecd1bcb71541d2d",
+      "sha256": "8692468fceb0dd4cd90d5f810460ee1d26921794dd08c63119e3334ef123de77"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-meta.cc": {
+      "git_blob": "35c8eb523f925ea6c1f85011362fdd77a9dcb520",
+      "sha256": "345e857c42009aac9c049478127fa7279f9de1ab95d2a28f2c3021abf6474aca"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-meta.h": {
+      "git_blob": "7748eb49582de37ad956b98567a12ebe65ed1900",
+      "sha256": "1d38c9bcbc0d417f8b7e0e818c2f5f9b83d2abddc39f2f116cc0ae84157a572d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-metrics.cc": {
+      "git_blob": "e314d946b6233161a9ba462e1f9e19b0f9e9370f",
+      "sha256": "0c8063840b86d0a6646949c0a6895be388d711805d6a7ea389d924f08b6993a3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-metrics.h": {
+      "git_blob": "30de50008899851d6bb18fa09117d04a665046a8",
+      "sha256": "c65239f100590cf1b1f647bba6ccd1a548a4e89cb80978601ca3050e9884e724"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-metrics.hh": {
+      "git_blob": "19a5e9ed41fcd4fb65341524596bb7cb7359f118",
+      "sha256": "85b44bf5a04c6a859e87bbc4602774ffd1ec984730a600ae4d6a2e57e9bf375f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-name-language-static.hh": {
+      "git_blob": "0e0f2d632af246d17bde3598e13207b200743d51",
+      "sha256": "9d3e308fd1467443c18b251545360efe80a2bbf68e02ab9fdba6f08f285b2167"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-name-language.hh": {
+      "git_blob": "903076c0d562ed7946773a4f0cd39a8891cb683d",
+      "sha256": "a70e2231ad126d79c75009034485ff1c205ba584df1a4d711c3c5232d4745288"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-name-table.hh": {
+      "git_blob": "85653224cc709560ee7fc3d32475af1e2f76ec30",
+      "sha256": "9ff82369883b752f707560c3e4b6aa9f24370bd3f9eaf88d30141f0a33d5df2f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-name.cc": {
+      "git_blob": "6adf1e8fbea5a38651625fcebf622eb339bace41",
+      "sha256": "bdcab8554abf1e7cd36dfd59c157f9e10f371768bdb864dcea0124cde5ff78ab"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-name.h": {
+      "git_blob": "03e664bb93f5423d61d39e28526b3e1ae07fbebc",
+      "sha256": "5be924687f71a0f98149b1987f3de3fd766ed9e84c4e144250e97048a36cb1ac"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-os2-table.hh": {
+      "git_blob": "6c91402269d52f0c2fd5b8ab65cd9e21903654eb",
+      "sha256": "8e9f493800329dc779d3f5bbed4ba4c87ad1a4313668bdc166ecb1876ddfa6d5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-os2-unicode-ranges.hh": {
+      "git_blob": "01e6a46e63d199d97c0f09ec8c75fc9d77838a1b",
+      "sha256": "71e0410f0469d6471978ccfa31a2421068bb65a31d3c6f6c13b20664bcce49fa"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-post-macroman.hh": {
+      "git_blob": "b4df8aaeeabf5b9fc63434b4d3c64d4e7366cbf5",
+      "sha256": "490556ad4c97daecf2c06b1774507560eb193b6657be70c5ec73b72a02d35433"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-post-table-v2subset.hh": {
+      "git_blob": "67d1b6aa713a7aa50b4c3e6ed518c538e8212cae",
+      "sha256": "915d50f238be607428b0d64d4865e43297f87b65d7ed9718e2ced7719e6a664b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-post-table.hh": {
+      "git_blob": "18ecea182564711b5542bf32badefcffa7307aa1",
+      "sha256": "a962b990e99c0faefef7e7927f1271017777f421d17aa2dc5d324870e4fa3991"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape-fallback.cc": {
+      "git_blob": "b2eedb027bb74d714342d505e6cf6b67b3a18af3",
+      "sha256": "ff959202ee2997316d860ed92bcebcf0243ca70b084fcd32c51da997bd46a66a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape-fallback.hh": {
+      "git_blob": "5faf5f2dfb1d66d3387af9087c338a64dd1d7e12",
+      "sha256": "7b6deee5ae42fd6ce433b4d64425fb47e3511c2c4feecfc7a68856ae0711f6f0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape-normalize.cc": {
+      "git_blob": "2d093f78b337eba49a8cc3420a6a9b14c2dde601",
+      "sha256": "0eae6600f98fee3db3691fdf01d0ad17ce39519e51eb79d1fab430eead78ee57"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape-normalize.hh": {
+      "git_blob": "f12cb35c0fecfdfe5272842fb5f2499ada539429",
+      "sha256": "d4bab12b9178fd31270965035beaf8131a41bd1a9d1b49a388bdfbbd93a521a3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape.cc": {
+      "git_blob": "59b97a7993757d8a446c469c2602385e093f65a1",
+      "sha256": "2b33ff070342d217b966fd7304fee8cbec0b71c9759728136beff3e4a06f8ff8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape.h": {
+      "git_blob": "afdff728334c77d110cf60cb2ef1d385991a95fa",
+      "sha256": "3b7a14d01eb04ff51ac59f1e0ead8df2a3952e6c7e7d81344c6925cd00d9b52f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shape.hh": {
+      "git_blob": "f84aa5c49ef42bf718e585eac11f1fa31863f2a5",
+      "sha256": "28bce29931e526f0d00b456130f072a33f850fcf3749f61bdae7e527045545a5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic-fallback.hh": {
+      "git_blob": "66a8bfbd28fc297ebb0176ff8962252abde24ff5",
+      "sha256": "3eb1fa27fdbebb8d200ef783fded45e86fa90f94804b51a17aa8633ad8587f91"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic-joining-list.hh": {
+      "git_blob": "e38686e3ebb783f62d97b66695f20724b8f09169",
+      "sha256": "95f678435b43b8397a98fe7c2118504ae01c6cdcc27a4d204c1c4abcf1312967"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic-pua.hh": {
+      "git_blob": "ba86772f849a833a3a9c595b34c0cc82f8b5d400",
+      "sha256": "d33968be3dd9331598afa51d0ce7403515a73625fcd7221ad4fe938b68ec466b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic-table.hh": {
+      "git_blob": "d9917a15874c10ab00864ff8149051e412a2d4db",
+      "sha256": "3d693020320004494e7fb8cb17661994996d8a7462418c85df0da1ff7bf31c76"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic-win1256.hh": {
+      "git_blob": "b8d481c8134a940f096b1d196253fd64c623e527",
+      "sha256": "b62763d69a5238444f74163d37dae7bf52ee16686097e345a0d75704b02f30d5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic.cc": {
+      "git_blob": "4e3b512b482f752a8d8f8008648ea278b42d0d81",
+      "sha256": "7ef3512719efb9591dd05c82f161c2df07852a80563c0f4f901e8dde6e1370e9"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-arabic.hh": {
+      "git_blob": "a025b1a399ceecc59110b899df6e26f2ffe9a856",
+      "sha256": "080c66f82955bf2a4578fbf946a54cd2c230f9aa241950419ee6630442920b8e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-default.cc": {
+      "git_blob": "f0404a4d2c0f7bbf766099f141542756881aec2c",
+      "sha256": "0035a3cf8b359f4b4a59ff59b36998c36578174ba836fa74bf00310754451e66"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-hangul.cc": {
+      "git_blob": "c90476bc468b1b5f287c4236cef67a8373f4e4a1",
+      "sha256": "d6430bead756fdc0e04b5ebb7d1ce341e341a1fe96bc19bb09531e552423b60b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-hebrew.cc": {
+      "git_blob": "7e5482a96cc952ebc82e0e225466e88f2087db47",
+      "sha256": "4dbb5128ec416028ae347ddac1047a13f5e43cc69df5c3101554577667862a01"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-indic-machine.hh": {
+      "git_blob": "353e32d32c0ac320ec2c47898b2866ed16dfc119",
+      "sha256": "27fdb45059eb62946f09fd827a38034b0b83f19005cca7a49b2f790c0049de63"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-indic-table.cc": {
+      "git_blob": "adea32efdae6089a2a1c90ead11993e6c7de9ad7",
+      "sha256": "8d844077837ec648fa471ef3195f05c12005b384848197ab3242d79d6bc0e658"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-indic.cc": {
+      "git_blob": "f8c970fc3eb5e3c26f69a834181cffc37b8935aa",
+      "sha256": "4ec42ae235fa2818a753d75ae4927c6215c538a6ca1aa22ed7cdfdd84b38e16e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-indic.hh": {
+      "git_blob": "4f822c26e9fe198fb7d5b54ac0409c14b096779a",
+      "sha256": "3c6ddb7bc92ac5d641ba1b0206b091e40b0e8f41569f97704a7a6d8eac47d405"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-khmer-machine.hh": {
+      "git_blob": "f1e7a91f0508f9d37b2b16dfcaf7244aca9e2dbb",
+      "sha256": "fe9aec7e0580e2c14c023763c36a94f8d3e7080b92bcf7c6de3570128881be83"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-khmer.cc": {
+      "git_blob": "019a285102a158d26a7a7244287b4535d1cdda34",
+      "sha256": "52682486c355c1e04eb562c645e9eb5fdeb8bf55ca173359e09b744e1e545f8c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-myanmar-machine.hh": {
+      "git_blob": "f7b456b11f67afc145086fb79dfa7ea684aa26a9",
+      "sha256": "b8e3205c3b39df92b3e6c13ac85215ba414ec02b49db6033b0fcbd2e44884e5a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-myanmar.cc": {
+      "git_blob": "1b2a085a8d7c6819e242f155e8825fd8301b58de",
+      "sha256": "115f7ca3e0c271d0fbc2a1ae10043af80dc455e30b5f402d9dbe742ba4b91c9b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-syllabic.cc": {
+      "git_blob": "97f62035c693040c3405376b66ea52dc5205a265",
+      "sha256": "09f5b4e7655231428f8463d7be2462d5e1e0486e2cdfe6aeee9c512bcf83e4c1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-syllabic.hh": {
+      "git_blob": "f240ad1c26594905a2ee9a0899c94a71d24d16ad",
+      "sha256": "62c036fde5151ea30a4f4a46c92ce6ef9ea6c3fd14d405c3e7a33c7274deb655"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-thai.cc": {
+      "git_blob": "6cd67cde35e65d94aed8ee88dc0b26acf466b057",
+      "sha256": "73a9281178a3094b838da0046d388b5476032e0539f8186007747a25c660ac8d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-use-machine.hh": {
+      "git_blob": "e9da28d457c18e8c16a53ac6cc5a16afc71747ed",
+      "sha256": "f56bdbab20a6a6295c7c2cabc4f6973ee66198dd9a743a71fcf0e214e40415e2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-use-table.hh": {
+      "git_blob": "9cd4469c646128c56cc73a5869e344f98662fea5",
+      "sha256": "07c3268e54debd43b340f6aca1ac8ecf5dc15573ba1d85cbfab014d9f4d85d9d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-use.cc": {
+      "git_blob": "c35765af95a349c53f84203b43d0ae40740e6c9e",
+      "sha256": "1cf33c4ed82b65c16e02971a7f9bd5a4257423474a8aa347bfdfd11d66ed6db0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-vowel-constraints.cc": {
+      "git_blob": "dbe781e56258324b2ae30872e2b3328457adf6f5",
+      "sha256": "5621e465fd866968f30d67bb8f4192e60202c4fe46cc987b1f070ac3d3d58618"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper-vowel-constraints.hh": {
+      "git_blob": "5a7ee1b0f27271bc55b582ccdc1f2e0d49361aa9",
+      "sha256": "310be59d8c3baec5f34d9997f304a867205d5dda885038be0d808b7a5eecea4a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-shaper.hh": {
+      "git_blob": "8a094739cb7555ffe1c80c569099fa74e863c7b8",
+      "sha256": "cee53ee08f5958a9c42e91386a1939fdfaf4c930fe7c41e51eba35e5d53df484"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-stat-table.hh": {
+      "git_blob": "7a46be1fffc25e144ba69d28c90d01d0331e2676",
+      "sha256": "36b2452b352af7e79e6facba90d72dafb746d8535ba2b85bc507922236fb291d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-tag-table.hh": {
+      "git_blob": "66ba9f1b023d3d503613c1e339eb374fae30b383",
+      "sha256": "6b96f40241a9e672253b2ffa23a929d7e93ee45885a19b9abdf2eb343add6b7c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-tag.cc": {
+      "git_blob": "0c63756b14d4cc31ebe4d08adb76999620f38e2d",
+      "sha256": "f9c35f5c51c7bc8cfe16b761e827fdf064cc0795e8b4687f5a768927569edc22"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-avar-table.hh": {
+      "git_blob": "75ea338e2a88b0b061d8303b7b15f3663996e20f",
+      "sha256": "376ed3a9d91171c31459357c6dd78c7b05ed7c2efc62d09d117e72339721bfd0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-common.hh": {
+      "git_blob": "efbbfb25d7b1465838ce7cebe62ac3fc9514859f",
+      "sha256": "29040da9a94f8e1bd9e9ba0016343ea70c8755337ce07a0a45bdef269a7962a3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-cvar-table.hh": {
+      "git_blob": "3931382f139dd070e84028f6cdd52fe022cc5fd3",
+      "sha256": "d9dcfbc233de9f14403945e2da93208b02e096488d7865f86ee41277f381c84f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-fvar-table.hh": {
+      "git_blob": "2cd9afbb709cb12a79229ae790e10e7c6c7dd26a",
+      "sha256": "43744c9abb611ab645e97c9f01e5cc5f11ecf4b5dddb09df9949744f1f610f94"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-gvar-table.hh": {
+      "git_blob": "b021a00f66925ccdd510769eea7664511e27f6f4",
+      "sha256": "c1f5a14d8f24c57519eaca5a7453e0c6e67b4b3460caf45d7ca886119ea3799e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-hvar-table.hh": {
+      "git_blob": "33a4e1a40e694c3f2b13d4608b9e8e0b586cff58",
+      "sha256": "6b85b3776954e4c56359006c71fde1d9c59f13d8fa723147f3f4bfe373d84923"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-mvar-table.hh": {
+      "git_blob": "1f0401d1d33c41b1ffc3d6b44cb74e03c39786f7",
+      "sha256": "87f8e46e615d475e3da388295bc98e9e0a6016a3eca0f92331d55f70d8b75b87"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var-varc-table.hh": {
+      "git_blob": "603aeb258cf1da94638462b6ea074b1a68b9a178",
+      "sha256": "be2e2ce15201b49fe629052e43e2c30d284d00224c3d45f64760d7ad9027dced"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var.cc": {
+      "git_blob": "f000f272636e59576b89abc257e47f34487d5b8b",
+      "sha256": "a1512f7815e0b2c12e76333bef50f325873344e785dc551de72b4a17912fe213"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-var.h": {
+      "git_blob": "05147cc25e3167f1b94ca14a93cb45ec2dfeda3a",
+      "sha256": "9c438bc34f43afcc95c3f5f390b929903156af93e19473fc29daa650d98cf20e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot-vorg-table.hh": {
+      "git_blob": "95ae8ef5590d5274ee07d0ba78bda33597b44186",
+      "sha256": "b4fe42d5df11b505a95059e888ee0494cfcc948aca987efb2666e0db7ac03c3a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ot.h": {
+      "git_blob": "f2dbaa1b317e783cc076345ac6436f228a79dba8",
+      "sha256": "c5c821c47756741bae7a0121f440391a28d5e188824469f2281dd08b8c655a16"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-outline.cc": {
+      "git_blob": "29b1f530d5a4c6dd8dd002a9e3076c2eb010480c",
+      "sha256": "1d62cb9a5e7536cc35bc227fa803400ed4770454d92ee880abbe0dea7cab7875"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-outline.hh": {
+      "git_blob": "c43c06596bb29c96e041aa500c64a4d50745b92f",
+      "sha256": "723c4c4fa8f24e65aeae009d98c0adc26e863a06df95968b70e468ccfe1aa75c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-paint-extents.cc": {
+      "git_blob": "2393322b715aa82036323039585cb4afea016f8e",
+      "sha256": "8cd627a2018b4452d4b23c3e7f3e71f4ad58ff350245a46104be0824d05e477b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-paint-extents.hh": {
+      "git_blob": "2d4491e07172987b392751ff6fcc162333f38413",
+      "sha256": "abe704040b249a026644485a33d28fdadc19ae1e5146e2b67ec053f0e59e7e4b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-paint.cc": {
+      "git_blob": "8eb24eb28b2ea66afc31f47bddba52671b1d52aa",
+      "sha256": "b8e84ae2556941953138c92e40c3c3b28f182e988d82d5960583370bfa7b640f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-paint.h": {
+      "git_blob": "b0cd384e286adaacd59b93c186625f0568fc2431",
+      "sha256": "8afdeb8df3d2f75c93822dc012aee56a20c8e4122335e0b848b15c7159f19126"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-paint.hh": {
+      "git_blob": "56b790dbee9886a0b17ce9452c52f158fdd511c5",
+      "sha256": "9d81a04c0d6687f02a2feb7861a49310f8039e8663b0597c5901dcd442f0cb90"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-pool.hh": {
+      "git_blob": "fcf10666b099711ec1748cb06fa16f723b25dc80",
+      "sha256": "457d99021547c19843d451dec6495f9d7768100d195e58192d72706945e820f8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-priority-queue.hh": {
+      "git_blob": "274d5df4c541c6fb359d0ac8b155bdad9c68fec9",
+      "sha256": "d8a03d3df873ed574fd539286db8a9f0361bba47d9baf9492077b759837802e8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-repacker.hh": {
+      "git_blob": "cb4fdeead2e1e63b74c038e95e42eaa9d7846a53",
+      "sha256": "f71000c0c0fc125d84a7892f5cdc2c68184dd3d4db449b457126304b298ae0e1"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-sanitize.hh": {
+      "git_blob": "408649c7689dcfd9f2892c99913938d3b7dcc634",
+      "sha256": "f5cdbbfc63214720d8fdb36bc1b1209ebe54dee6785bdf3cb1bd6107e1afdedd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-serialize.hh": {
+      "git_blob": "e988451eb366b68c17108f598f10d5e5dc030988",
+      "sha256": "ed0dab2127166facef5dd9731075147cf9a72331412f7d857b66229271f12684"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-set-digest.hh": {
+      "git_blob": "b718b94e69a19793d41eea44757826bf731150a4",
+      "sha256": "cb8b0061b0f425456f5daf890359893bcf76bc99dbdbfae3f7a956915b54a8be"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-set.cc": {
+      "git_blob": "a9386c5c91120c2d87acea89e78e87b042975fc0",
+      "sha256": "0bd89c0a7120b4c7e6c6e23a1d5593ea1c58874135d75054674789ddc0f2dbc4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-set.h": {
+      "git_blob": "192abf6f63e4731fda306ac31dfadc9ea05404c2",
+      "sha256": "0ee36c1a0926e51bb2a050687930db464b8e719f5823cd93a0c96226b8ccb783"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-set.hh": {
+      "git_blob": "f6013a4141625c9d315d496c831c286fbe64a8e5",
+      "sha256": "4fca8b48fa93be685a91f179ed5b39f09fccd80781159c9bf2380707bf904b3a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shape-plan.cc": {
+      "git_blob": "312eeb653e5fdb0bab380f8bdcda250adaaa92aa",
+      "sha256": "b7d675d8a26e3064eee793c950ee402039715c02958d193bccb149d7a5fc1f80"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shape-plan.h": {
+      "git_blob": "aaf5cf9c457aadb34449b1a8bec7cff4ce64412a",
+      "sha256": "03555c82558fa347e96549ec99698fae790c2cfb9ee795c5ea48ff4134e06224"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shape-plan.hh": {
+      "git_blob": "6fc73939b37ffee3bb5421a38fbdd23498b2fd5e",
+      "sha256": "fb8781a2a3c59c3002b896569544142631c4b4b65d318abad0487ba97ab98cbd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shape.cc": {
+      "git_blob": "844f7b9e806a5445e8c130241d474c5b7f2d3d26",
+      "sha256": "561b71033896444256e21577d409548fac7756305974ff57ab405c96b9911f50"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shape.h": {
+      "git_blob": "d4d4fdfd267a76efbaf20dd1341cb02e4ee5246f",
+      "sha256": "e9bd1f738210aa884454eadb282633f4b270bb6c78fb3bdb11162c1bba0d54ad"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shaper-impl.hh": {
+      "git_blob": "b674fceb6af1bc23e10d976921ae4be8824e19b8",
+      "sha256": "459fb7af72bdcce6a46899f23f3d5fcd68dbc311c65973a533bcb53051a3f485"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shaper-list.hh": {
+      "git_blob": "f079caf4d358406b6d2ab629737aea8548998093",
+      "sha256": "0acd157fbe3bfb6be90a98290016791bd59a90fc99642cba202961167de04811"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shaper.cc": {
+      "git_blob": "c4885cda9491126cf2cb890830217c9332666c8f",
+      "sha256": "9b1d7d4edaae3107424510aeeff21524c1893f7b849abf44461e4c0b5566cd8e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-shaper.hh": {
+      "git_blob": "b4138a324ff48df823b9ec30b295a1b206d7e2c1",
+      "sha256": "1d3a3d3d92a8b9debd026ac1c510d964335d6b49cea42db490a60bacea84372b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-static.cc": {
+      "git_blob": "c9bd0a61bf81299ad7f6255c0f804a1d173a71e2",
+      "sha256": "813f5cb8040afb69ad3c34d07d432bc4e44630fa8f038b891cef5fef45b37ac8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-string-array.hh": {
+      "git_blob": "e7ac1192324ce0ee20cee83151a4acc83d0c0f0c",
+      "sha256": "d8bd27493c2c0f6a5743a076c85d46b4f27c4de4e07864ee76d527f4e215a8ba"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-style.cc": {
+      "git_blob": "fbab091e8c27b9bbe656527ca52bb53c8607e64c",
+      "sha256": "cf0afde510114915ea06dff35388da1c9ea81716431d9c308fe0c5eaa117b425"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-style.h": {
+      "git_blob": "d17d2daa5f81eda4d22ad82e3e08968ec44d04b1",
+      "sha256": "6e88aec3ae6db176b37e4d6089923f78859134a26fd12b33b40b772e91673b5a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-accelerator.hh": {
+      "git_blob": "9258383d28d5480ef60ec86e601b221a1c82a7f9",
+      "sha256": "8a29588d8a138aac2d304dd1774ba61ba034ad2e80a503ecf7f30aa993e07141"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-cff-common.cc": {
+      "git_blob": "5e4ea5fe7c150f645ca06048a268f25b1cb17948",
+      "sha256": "b2396a0640147f065e185dbac5383657b088ae007eba788261ad6e5fee6baf98"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-cff-common.hh": {
+      "git_blob": "4039f9c959eaa17d77f04791abf6aa231239959a",
+      "sha256": "5124d17a2253b61cb9f51566a4f208b4f933df970a0187147063e0e840d1eb69"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-cff1.cc": {
+      "git_blob": "e9dd5d6427b6845c6699717ebca547852d5cb52c",
+      "sha256": "c55021db5d2e8e56126f15335f56fed777059af06b05951f042ad121338ed1f4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-cff2.cc": {
+      "git_blob": "eb5cb0c625ed19ee9f956eb6a9f7a9ffd2a9c42e",
+      "sha256": "67856b5eef8d0988c4932b323bd0d293cbbddbe8f9b31c4c30c1a2c13dfe4a32"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-input.cc": {
+      "git_blob": "b874949df0912729011cabb3580318cd2afdce6a",
+      "sha256": "159bb42c1e3e83dbc43f1625d3fa0a2edfe275e39ef365ea01a369c4b5ac384a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-input.hh": {
+      "git_blob": "6ae311e613d993ac710888095f35f1cb28d815f7",
+      "sha256": "0ec2ac9e31e09d6334e3f6de0e6627307a373897ce0f8c42055d81e309e1f07f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-instancer-iup.cc": {
+      "git_blob": "074657acaf90ba29fb317a402260e8b1a696fbc0",
+      "sha256": "e6fb566c9654bc83d28e2e00e967e450349cee41b813b2263692e3815dd7b7ca"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-instancer-iup.hh": {
+      "git_blob": "01987bd258dd5697c3f377d2cc5b016560c20a5e",
+      "sha256": "3d671c4fd7e261670438cdfd4b71ece252c671cb1656b8b5f3103736cb4c4e82"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-instancer-solver.cc": {
+      "git_blob": "ec015759904fed3f5276ba81ed58ebb56ffab4f5",
+      "sha256": "ffed3f9ed6fdbb1d8a92a19b37e43065efaa5b5fe68cea786e82dfe37e7a16d5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-instancer-solver.hh": {
+      "git_blob": "9aac9fcc7ea8ebb54374ac2f8c3c02284c27b78b",
+      "sha256": "251d4724a826ec7038526fe9d402e448cc7426167daff1f872915a8ebcf5dfdf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-plan-member-list.hh": {
+      "git_blob": "ade8278c40fdd1a8c40bdb701313926d79a36f8e",
+      "sha256": "836d72c12bc64f3ea17ea42d449de12031df70a9f8b13c087f4a5858dfc44a22"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-plan.cc": {
+      "git_blob": "59020dbe877961ef4e24735d1bba260f3b0becb1",
+      "sha256": "a8310c9aec65b2395ea4c59583507a43ea67e43ceac0b05b71f5307474cc9b14"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-plan.hh": {
+      "git_blob": "19a9fa69182ac5cb2f4d9158844f91c323823101",
+      "sha256": "dec4debccbb167828a210b7d820d404371c9cc2cdf8e7d5f15c611f6cea47cd8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-repacker.cc": {
+      "git_blob": "6a29b35be7eb9eb0d64326a7e00c7ec90b88074f",
+      "sha256": "f10f56f1d3d0615f71bb38c1ada432f4063f253202f4377fb8fe6bbceac677e4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset-repacker.h": {
+      "git_blob": "245cf6076573166054490440d5e28ceefc3b40ba",
+      "sha256": "84cd128482a79a3c24ad1ee0b2c4aefde6df8c1dfeb0d3d3578395a913ec19e2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset.cc": {
+      "git_blob": "7cea9f18374fa3a7b9b56f8cfae1e58db7b38fc1",
+      "sha256": "75255a41e55309638056516276ac3374aac431895ad4cbbff70eee5e08010041"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset.h": {
+      "git_blob": "365c21a6308f044595db8bc72800840bb75e50a4",
+      "sha256": "c9624f5fa547975b6a4839b2bb2a150909d7e6f08222c02a60d32e344f0d589c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-subset.hh": {
+      "git_blob": "4f192aae406b1afc33c40a51e59db645a0fbdf32",
+      "sha256": "eba45feb35caca6c388f123025f80492dbce654991cfd4be611706d9294b2e3a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ucd-table.hh": {
+      "git_blob": "8731a0bcf8d725b124dc0649a115e44c06c85b01",
+      "sha256": "af759067a4e14e75661befb6531f38c0ac17419776a3c1d1fa3e4a6943e9ad33"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-ucd.cc": {
+      "git_blob": "4c8b1ee5e612340458761b6d1f66ab40359e47cc",
+      "sha256": "0bb1dc09aee15ca98a2222f7307d1a9d279646c486f8240efd50035c86554420"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-unicode-emoji-table.hh": {
+      "git_blob": "4bc8d64c28f8a6ead42f1e2fed0fa0b8cbf69683",
+      "sha256": "45aea67431700ce25d3f78d42c6f27efc14096b61918bd3d8700f77cabea66d2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-unicode.cc": {
+      "git_blob": "aa2735bedb0bbd797382a50bbc1e6d28af164d36",
+      "sha256": "bb710579e8221b0983c5b341351f3a9c1bda738c9c00940f8eb8478bb40e26eb"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-unicode.h": {
+      "git_blob": "5b5c45cae3212c68e92f73b7b697808286c74f24",
+      "sha256": "6131f0eb9e411fa392101f58793f4e4347ec3bc6fe45226736b186004cea8038"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-unicode.hh": {
+      "git_blob": "39aaee5baa7f7cf16ea95e32a52bb778e111c303",
+      "sha256": "70f0164885ac89256bfae1336a6ad1bc8ff774ca053498f721e1ed9de68291bc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-uniscribe.cc": {
+      "git_blob": "1b8ac367e19197c9ae7dd4de8dad21188f5d0100",
+      "sha256": "8a637da99259dc25723bf7e02bf33225d7dacc6a2d1702508681eb2a2a425348"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-uniscribe.h": {
+      "git_blob": "4e4ef9986a62e3df91d1d4ea048ec89d3526498d",
+      "sha256": "fad494ab421c382ef5d0264472e2f1b6527e0af165444103b71cc7447e9dc5e2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-utf.hh": {
+      "git_blob": "1120bd1cccfd283bf8a09faeebc72b0036572a13",
+      "sha256": "5db644b090737734c8888554ebc48142a024df44ab8a94c7c4d3269b8dbe7eec"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-vector.hh": {
+      "git_blob": "c0cc7063ff0aefbe45803f4d12730d97ede47e3e",
+      "sha256": "31696241fa10d9b6789d54a36b9a98934a2598c28f8561e9e2ee27307982f9c9"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-version.h": {
+      "git_blob": "1083bc9c991091b76cf14b8f12bd901fac664247",
+      "sha256": "d66a6644e5920015dc0970caa835e2dffd5752342f8f63948aa802e037f9d6ca"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-blob.hh": {
+      "git_blob": "310f4023fccc795349299f9ac17656cac2103992",
+      "sha256": "fbd431d04e3b9d979c38652d9bac5c220cb4a3d042653adf14a3a2760354dfd2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-buffer.hh": {
+      "git_blob": "64217a041f4ec10ec805c770f5d6229ed3fe8860",
+      "sha256": "d514772f99c7d8a9e5f96e74bf7bdf1f551f1ad310b5bc40f895d1e578413f8b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-common.hh": {
+      "git_blob": "c38ca9ceddf2e1911eef0d45cedf3ef91b0d3c05",
+      "sha256": "603d1c3134c3fa0872a2a4fe209ceaf7e479d080b23d9e34116c2c7edb0d2d2d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-face.hh": {
+      "git_blob": "22e50e9446748c31e6ab2d8d1fa81bba1e024653",
+      "sha256": "bf0a68ab1565f1acb86d11d6244b11edb61b3bd28f7a6a93ce784ce482160a84"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-font.hh": {
+      "git_blob": "2d85db4aac7b6ce009a19a46f61af3fe69342e77",
+      "sha256": "0241dc3cb9859d6ea852c46b2dc3b84c3129deb40f0002bd4d11141e01f10a9a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-list.hh": {
+      "git_blob": "5db45c74cbb80fcae0262983440fc74c5b54c58d",
+      "sha256": "0859ea98930e966d12e416cc061c344abe4329eff4174d9adcbd0709c39c9725"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api-shape.hh": {
+      "git_blob": "622ff052b2b31ce0c18ec19ecbbf1d2af407942e",
+      "sha256": "277e3f3ed4a20e6b2a6812416178721fb513c44786bc5dd00e2b12fa7e073152"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api.cc": {
+      "git_blob": "1da8347a08616f7e5860330c57ee770b36eeda79",
+      "sha256": "8cfbdfbf4d48d54dabd0d50e265d80d6d8999823454e9df37174d97f6cc035c5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api.h": {
+      "git_blob": "bb977eeb1319dfe06967d35db2124bbd64f461f0",
+      "sha256": "14268942e13774cc9f7ebd7ddbc3a4bbb8433b1b8891202cfce6c89e0b738942"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-api.hh": {
+      "git_blob": "4ead01c1f7f3d47fc34e799cf7214866ade7fe66",
+      "sha256": "88c2af8ce6d04787904406e6e7981cd21759f4c54f640bda682e5296e1e53579"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb-wasm-shape.cc": {
+      "git_blob": "a8b91879a43e48ccc18d665787b8cbb483ee7014",
+      "sha256": "aa7af5dd8713fc7be9bb7cdc2a1fee49a55d54d9d421ea4608bf433fee3707e8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb.h": {
+      "git_blob": "5a6ae6607c2457835d06ede8502b31ef8eedb995",
+      "sha256": "31a1b53db3ee4395916e6d4f105b2c64772b8037bbb97d0e6d1e4a905eb6c6c9"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/hb.hh": {
+      "git_blob": "fe466fe1f8f5d6779642e7b3f69f2caf3fdd7e29",
+      "sha256": "0fda2b8d1ec620496ce06c4d6a70adc646c1af81b6e629649fc18c2626653b07"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/CBDT/CBDT.hh": {
+      "git_blob": "bcf1848f498d447f2e84a81f228e0942d07b4251",
+      "sha256": "44fb1d997abaca98a80dd422ac5effc4f82cb6e14e589ad05e5dc3bdfa410f7a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/COLR/COLR.hh": {
+      "git_blob": "36b509d7c3332b0e3bc00bda7b5fcd8aee88affb",
+      "sha256": "27a45c79a1504d562c8a73f59187027ba66cd9360ddf7546669139304d449530"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/COLR/colrv1-closure.hh": {
+      "git_blob": "9ed0aa5632aef273c36f6073e64db819605b85af",
+      "sha256": "69f1988bb24a8c9db42ffbcc9b0c9974480dceef6acb301a172b49c4be047804"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/CPAL/CPAL.hh": {
+      "git_blob": "2821334db7c375697d7d8eefb5d5c5d7115658d8",
+      "sha256": "833d573b94f8ca669c7acf9f233fbb17b82de943964fb3c96822638959393f05"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/sbix/sbix.hh": {
+      "git_blob": "51ae1a9c63b7703ac5bbf1b8f9cd36e7b0a07416",
+      "sha256": "f6d93bf000f5ed00658cc9e77a860ff25cc5b8416f0f3a26440acd08e56b4158"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Color/svg/svg.hh": {
+      "git_blob": "2e1f935109d9cee720ae701302fcfbcc377e3999",
+      "sha256": "1b373bb1362553e952d748d7a10f8db77398f43684036fd59f722dbf4d27d4de"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/composite-iter.hh": {
+      "git_blob": "d05701f3d1ef3d0d7afe9dcef17d23871fe52ddb",
+      "sha256": "de1d0c657a0943ef4c179df358b11932118bb46b0f7e17cbe2d06b3294d9d37f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/CompositeGlyph.hh": {
+      "git_blob": "5c0ecd5133dd82352890530c475427cc68f9544b",
+      "sha256": "8fbb3699f5926bb44916ee80aa1083fe3ac9c5baf70a4cb95497437862f66acf"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/glyf-helpers.hh": {
+      "git_blob": "f157bf002007078eda41929d0f7e4bf4b756ec4b",
+      "sha256": "b8667b0946124eaa06825fef39e42206fe0cd7c6772a7d4f9c529c0197b05483"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/glyf.hh": {
+      "git_blob": "f346ae05dcdb3e9247f02640d76a8ee3d972370c",
+      "sha256": "ad02e035852c898b5b66cbc9b73061a3096afd8d9dd2a18f7ba04a7c91945fda"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/Glyph.hh": {
+      "git_blob": "7772597e59f941c83c01ee88473545577da96560",
+      "sha256": "d27d9c15111a973d940b01d6d96a0d71022792a5d9f35963abd248bcb26e4b2a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/GlyphHeader.hh": {
+      "git_blob": "a43b6691ab497f81176815601ff78ca59a0bbfa7",
+      "sha256": "097358c6babebac698266e9783d510db5a93890defb1199597ab9c11de3755e8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/loca.hh": {
+      "git_blob": "4481cba8ed2d58f6d8c30d6f195200571e96769a",
+      "sha256": "66869ed7f1fc2f501111d0b6cecc226ebebd00e8ed0c0c79c94804d031c46398"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/path-builder.hh": {
+      "git_blob": "f5505245033877d89d13d95fa97c5f2523f5412f",
+      "sha256": "e86a517d3fdbb4a237b7795b8d1b7973e3fa47098b0e64917c9c62cd239f9503"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/SimpleGlyph.hh": {
+      "git_blob": "1d42cc29250724006d60310440474bf4b443ec18",
+      "sha256": "2a14ab1030f6024ffba2ffd435f0c9f838c01053784637933e6ae7d62fa5c9c6"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/glyf/SubsetGlyph.hh": {
+      "git_blob": "fe63066e4136b81b776e83a89520fc340c74b316",
+      "sha256": "5f5271e2ad4c4e693ab61bd2b44e5e7806ad319f4280f12c114a1490edf38261"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/Common/Coverage.hh": {
+      "git_blob": "344e87afb3078eee046c4368132225c0a13df493",
+      "sha256": "c91ce876b997d9708e0ed026c37b96323ae23e445bf97fa532f79bb653997042"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/Common/CoverageFormat1.hh": {
+      "git_blob": "3f598d40efc4cff1a9ce8786427c0ae18b30963a",
+      "sha256": "2c0807ec95b7038f3d573175eb450aecb1c07f1ef49061dbbf6515652579ecc3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/Common/CoverageFormat2.hh": {
+      "git_blob": "9c87542356852e27103079109af11823339755ac",
+      "sha256": "8e40f4d5795539728605d9495f7ae547c9188fda6c82ba41d6d98340967203e5"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/Common/RangeRecord.hh": {
+      "git_blob": "85aacace9a764414c8c404c8ec295443f95d8a27",
+      "sha256": "21339be0fd783a3a3cd4391324d339b332eb3b12a32266b9a812bf400fde744a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GDEF/GDEF.hh": {
+      "git_blob": "16b232a2ae79627071ff29b35398c600d666bccf",
+      "sha256": "3c882730779b2d18e5af5e10fbce6b929101128729604c45c267991eae72ff15"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/Anchor.hh": {
+      "git_blob": "7802e397f4cf52ec044696876650334c44df59f0",
+      "sha256": "598d442aab59fc68e56ae4b4fb44a6b510066c601d28a580ced1d5bed6f0f219"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/AnchorFormat1.hh": {
+      "git_blob": "738cc31bbfa4148a01bc4d3e84b8fa12e0e8373a",
+      "sha256": "e5a65b7ebb17411027802ada680b43d9cbe74f022d687da6910a6e05dd36350b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/AnchorFormat2.hh": {
+      "git_blob": "70b4d19f53c924026498f07b9fe81ca43ccb2732",
+      "sha256": "cbffb2662d989c60bd9adbadfcbe31812a6208698c0352b1992377d79cfdb1d0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/AnchorFormat3.hh": {
+      "git_blob": "b5422652c4e54d0210f23e6e97a4cc036983b405",
+      "sha256": "ccf32cf1d36860f8f1f2b4bf836933bb7af68b9a157d2944def41769fd784187"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/AnchorMatrix.hh": {
+      "git_blob": "2557e9a72312447e725095983abea8907afcd0b6",
+      "sha256": "ded205c264e2acabca43165c22ec5ebac4a5b87e6818ef0587e4fe233bd4079e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/ChainContextPos.hh": {
+      "git_blob": "d551ac2a2be63fe93875742ec9124af825f0b00a",
+      "sha256": "c34439da36999ba2ea22c8e3f79e3d8ac7e5f1526b2952574ee9b89db3b20b46"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/Common.hh": {
+      "git_blob": "696d25d75c889ab6907b5149734fe74b28a1ced7",
+      "sha256": "83ce20183ae2c7ed3778b379173d53bf171979c697b3130fe3450b29457734db"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/ContextPos.hh": {
+      "git_blob": "2a01eaa3a6824aea7ad8696c6474857ae7591a93",
+      "sha256": "76cc7ef26c40970e39d96f6343f1ecfdc1e06369810db6e3cc4f4dff46f57e65"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/CursivePos.hh": {
+      "git_blob": "0105a9b85427533b207a69aab804a38cdf110038",
+      "sha256": "c0fbd10ff1d3d9c1af99bc486d7cbeb139ff84628be86f9c8452881cc3e88233"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/CursivePosFormat1.hh": {
+      "git_blob": "6b019ac513be2a22d16581bc17d4507ed615775f",
+      "sha256": "dbf4575a34af21c55554d41de92492f6b0320ba46671d6fa18025bd8f70fb4c4"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/ExtensionPos.hh": {
+      "git_blob": "d1808adab40de7ba21b82e9a7308f27b60326999",
+      "sha256": "5a80507ba337f036a614e37c619d59a90e9ac8589a835705aa3510e76fa5278b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/GPOS.hh": {
+      "git_blob": "f4af98b25fd73f384a45cb5dd01c1dc47f02de87",
+      "sha256": "843d3cc74eaac4ed7ebd7998e273b48de4e2e54e07ca198384a9143d6dbcfd4a"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/LigatureArray.hh": {
+      "git_blob": "59cca40aadc2a34387ec155fe9e011b73a7e08ce",
+      "sha256": "805f8e0018c51e9f6439ac19a97817b3aa7f3f56e30b2cb5f6919ddae5ee2b11"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkArray.hh": {
+      "git_blob": "0887cc158b1d8c6238fc8428686a3400cabe8c7d",
+      "sha256": "685bd1086f1071d5a208ccf1b615c75025ece229e64bfd4e5fe1ea810ac902dc"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkBasePos.hh": {
+      "git_blob": "cd2fc7ccfdd2eb039983b81a690911ec35bb5c16",
+      "sha256": "16168e3f6db1d5362ee816ed6aed5b15d4c575a5c37a1b695213f25bc64748ef"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkBasePosFormat1.hh": {
+      "git_blob": "1b8f3c80a9a40dfabb27d304f9f2f80a5a5b8f31",
+      "sha256": "ca9a8d6357fb1dc49b6bff293c7461e81baf7d35fa6daeabc570e2ef72b14867"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkLigPos.hh": {
+      "git_blob": "739c325411ccbfaf0f4687646face9c6c7f2aae1",
+      "sha256": "589bdd949299e50cbee98a26103ed3b2341403c28e23cafe9c3c05394be9692d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkLigPosFormat1.hh": {
+      "git_blob": "d6bee277c70cf4408fd87e96fd4a74d62fc5ec8d",
+      "sha256": "138967f305b543ab5270f88bf6aefa8b4cb0a603c3ca342bd21983e01f1c0a81"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkMarkPos.hh": {
+      "git_blob": "cddd2a3d507790f77d4bcf4b8a40744190a65ea1",
+      "sha256": "9a1a71e58ecb8e0e6cc8dbdd59e5183d549cbb42a01791698549eefd78c476b3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkMarkPosFormat1.hh": {
+      "git_blob": "57eb782a9584b0f7343fdf11f8e70154bcbfdb39",
+      "sha256": "4ef44048f66fe83ae57e58ce82ea4b4929a878786b4dca40c915295035acd6b3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/MarkRecord.hh": {
+      "git_blob": "3d11c7773cf36a2426d768276389e9cab18ef48a",
+      "sha256": "a884689ee938b1bf89cd6accc74666faff6187d9b6ff34b277a73c577d03d293"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PairPos.hh": {
+      "git_blob": "c13d4f48941c716cb0a7535bced7f74b873ce04a",
+      "sha256": "54b31074e3ed19bab59bfd5f99ab9123b9f18803a6580ea015baec1dfb1976bd"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PairPosFormat1.hh": {
+      "git_blob": "ac2774a76fb7a6f818191c0b797ee68b216983de",
+      "sha256": "1209f8fdc28c15d04ab01fb8239e6ee3775588fdcb9a06318c22bc4f68383e9b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PairPosFormat2.hh": {
+      "git_blob": "5ffeb5d0c10d90335810d8b6cd26595ec8cf6a38",
+      "sha256": "df1830f8f7cfd4d8a131dbecf7f0e1d680cbcb4ae8c82ab2e0766498d05ed9f0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PairSet.hh": {
+      "git_blob": "5560fab1743778e243a9150ac9cf6fcf6a4bb9ce",
+      "sha256": "e1de1bd7967402a138411ede8dd7bb4e9a07dce50d5ba1738517dc085ab97eca"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PairValueRecord.hh": {
+      "git_blob": "d00618b763b006ae75ff12e1d8cbcbce3ad178bb",
+      "sha256": "c97fe09162c499a21d85f250dfe9f2e5df24e61ef8e6548c8d2a193d2834072d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PosLookup.hh": {
+      "git_blob": "c4e57bb543005323d3a753339efe5e2716b2cf42",
+      "sha256": "3d5dc44eae59aa662f1a9654a88c7601cd36983ab57dae039610172d1570539e"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/PosLookupSubTable.hh": {
+      "git_blob": "c19fbc323ff81748c1972c330f71ffcf6ca929bd",
+      "sha256": "228064543905b74d54ff70e81e5f0a2acc95b1fb5b96f1550979cdeed465f9a3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/SinglePos.hh": {
+      "git_blob": "a0243a218c581614233c4c1504a3124f36e08dc5",
+      "sha256": "2f5f95c6ab60f24552871e34d241e4507982895ac0c154a7f3a622ef5e0747c3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/SinglePosFormat1.hh": {
+      "git_blob": "b2d151d4461a82871af7a2ea236f77f5032033c3",
+      "sha256": "7acccc87ef57b5de5f16de1b9d32464829e229302b4fdf0b5b191e58bcb1b1d2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/SinglePosFormat2.hh": {
+      "git_blob": "ae4a5ed756154b2a71d6655937f878f91430c2c7",
+      "sha256": "a3d2b5a25146fdc6006aba6937149c47849f5d3246a843020b304c5e7841fe34"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GPOS/ValueFormat.hh": {
+      "git_blob": "9442cc1cc5380050cda1e27083858626f81a03f3",
+      "sha256": "0cb73a1877d3641c1756da1947ec141216700dc8e232f53918f70541530dd783"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/AlternateSet.hh": {
+      "git_blob": "b4466119be0bb933508a865dcec42b03572635ae",
+      "sha256": "e89a58704d46fdb96c7442e5192945a63f291f26d9876df8826251b18e64738c"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/AlternateSubst.hh": {
+      "git_blob": "04a052a7836ceffe5ab96704523341f203bb3868",
+      "sha256": "749dfbf3ef4cb9fafe54ca894beca66e448c9e8c467413c927b68d4b04d5ba0f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/AlternateSubstFormat1.hh": {
+      "git_blob": "adec65d58646f72ec55db96e9f182ef857f61899",
+      "sha256": "0505f87814eb3e47e8f1a4392474a3d41784c75e0b489c8d9770ab9859ba3861"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/ChainContextSubst.hh": {
+      "git_blob": "08fd779f73096c9c73ca5806a339553457e70d64",
+      "sha256": "906b673e7e03c5dcf9da4f60596299b2d3336a26e4553b60325b4a5536e95344"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/Common.hh": {
+      "git_blob": "b849494d88aa17458b4af6a6fbd07119118dd114",
+      "sha256": "ce87391d986275cafe7b830db774c538b2a799ede2fc762786a0ae602a07a9d7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/ContextSubst.hh": {
+      "git_blob": "9f8cb46b5e20960557fe59eacc9a71b91ac82318",
+      "sha256": "188c24bb3603b4f580ca8b6c2c415fc7766b23ad8b2e519723622f85f76bf4d8"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/ExtensionSubst.hh": {
+      "git_blob": "831a7dfa2d1b79953272a54180b499592c0050ed",
+      "sha256": "ed6003a5fb8e6196367d1c474e646c12c008bc26c551f987e94b9fef210e4383"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/GSUB.hh": {
+      "git_blob": "900cf603e45a3f45e8fe61b667bbf3b271c57fa5",
+      "sha256": "d0e6b777f8788ef485b21dd7cd58550ad7af9f877b4f7a9f7b4b369e0a7bcf15"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/Ligature.hh": {
+      "git_blob": "e0ec82a2365f09bf70cf15cf3b4fdcf39fca0b37",
+      "sha256": "ece46ab0552066ac265c84a65ab6a6f44bba8cb529c7158cbd072dd3e7859fce"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/LigatureSet.hh": {
+      "git_blob": "08665438c4a5ab6b296d34b0190a0e1c05c37921",
+      "sha256": "14aff406f923288326c2885608a528f5161ce5f78dc36a438db55db0d971a14b"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/LigatureSubst.hh": {
+      "git_blob": "18f6e355816df533c4ca88ec67d61da48cd3cbf1",
+      "sha256": "26a501e13840737c71f895125a83b0e57a29484ff25adaf866f30c8f71efbfd0"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/LigatureSubstFormat1.hh": {
+      "git_blob": "5c7df97d13aeaee6d3c1648a65cf4795e92ee5ed",
+      "sha256": "fede9f8d0cd6397dcce599a684bab4efa909cf71656997d3b8f42a756a24c847"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/MultipleSubst.hh": {
+      "git_blob": "742c8587ee3bdd8dacb78721d0e9216add028c10",
+      "sha256": "62fefab93b5c6ce685e17b19ce3db8fb11763420e2db151ff8056c387697c190"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/MultipleSubstFormat1.hh": {
+      "git_blob": "3b4bd116949f6c5c760e899cd57d2ea28e730f4d",
+      "sha256": "035635b5ab9fdaeb2393ad2fb0c991b03e0b241cc90a193ac212a6496f9df7e3"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/ReverseChainSingleSubst.hh": {
+      "git_blob": "5ad463fea792798531322e9fb93a67bf927c2485",
+      "sha256": "2676f140784fd9c562d645940c66d5e700fa1858059fe61668c353bf7e7e89b2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/ReverseChainSingleSubstFormat1.hh": {
+      "git_blob": "ec374f2f02279535a45e6c69fc816991b9bc8d09",
+      "sha256": "05b17532a286303380de34555ddd92c17bcf2db78aa83d9aa71bc8909e50be39"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/Sequence.hh": {
+      "git_blob": "a26cf8c6a650cbecbcb8f22c6a4b28f1702195a0",
+      "sha256": "4cfbad9bd819d9d0e26e57dc107e962ae5caf1028976cdab98b9874c91adec39"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/SingleSubst.hh": {
+      "git_blob": "181c9e52e5c7439ed079003556bfec97971a89e5",
+      "sha256": "2fdba20f367eb634395dc0513c9e33b9cf78344cd046d3b18bbb9acae5eb52e2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/SingleSubstFormat1.hh": {
+      "git_blob": "850be86c0436235646b82024fa992c12e0eb809f",
+      "sha256": "00afa214dfbb93e4a89af9540a9af144db26b39ffbc693678188d1772db02746"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/SingleSubstFormat2.hh": {
+      "git_blob": "9c651abe71d98e2028870dd0f06eaa7a387d6265",
+      "sha256": "b92a5fc33dd3d1976d355853f2e2069714a5268389960e9bdd7238b08ee8ce9d"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/SubstLookup.hh": {
+      "git_blob": "d49dcc0e0fd6a565b8f57c376de9bd03a41a8c71",
+      "sha256": "7e1e215abc8c4b72d4784414445f515d97a211b40cf2581b1d8d2c829e56a1c9"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/GSUB/SubstLookupSubTable.hh": {
+      "git_blob": "a525fba039971fad10378cf13441d217dcbb053f",
+      "sha256": "9f6a46682543981e215127a84b26af9279b196ef997e6eadfffc199cfbd0db13"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Layout/types.hh": {
+      "git_blob": "3840db0598677c09cb90e6051f9cdb35e1b1d7c4",
+      "sha256": "f7b8f8d16f83fb245eb055edf12009771f58fb05256848919be25008607fef4f"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/name/name.hh": {
+      "git_blob": "e2a25d4a0f0df165ef184835aff033c6bc543640",
+      "sha256": "c9ed849fb752bbc06b5cfe88fde0247f33bd08843ba83df36dfcce573b1e03f7"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Var/VARC/coord-setter.hh": {
+      "git_blob": "a2b483ce2589853d33f8c313f368b0b5158b9e1e",
+      "sha256": "cbeb94e7ad7061c787fcdc698342669dd419001a444de81a9500535b65026a64"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Var/VARC/VARC.cc": {
+      "git_blob": "1afb571113cfd2b3945ca66ae039168034210eb2",
+      "sha256": "2d38d932f119899ada0561b75a7c2864862c43d8911ea7084788a23b9f6e3ce2"
+    },
+    "modules/juce_graphics/fonts/harfbuzz/OT/Var/VARC/VARC.hh": {
+      "git_blob": "d60f7b0c28b62f6c754d4b6b6f47ff8b7102fb1e",
+      "sha256": "723dde85ab2e6e5c6ebc9a6d3ea285d28e3389bd9774b0e727d913baaca7ed6d"
+    }
+  },
+  "entitlement_verified": false,
+  "complete_attribution_verified": false,
+  "release_approved": false
+}

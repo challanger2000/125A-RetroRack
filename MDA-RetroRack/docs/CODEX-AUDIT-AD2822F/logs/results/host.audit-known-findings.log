@@ -1,0 +1,61 @@
+AUDIT_CASE id=A-MDA-03 scene=play-stop-edit rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-deactivate-edit rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-edit rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-deactivate-edit rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-edit rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-deactivate-edit rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-edit rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-03 scene=play-stop-deactivate-edit rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-0 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-1 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-2 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-3 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-4 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-0 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-1 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-2 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-3 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-4 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-0 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-1 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-2 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-3 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-4 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-0 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-1 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-2 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-3 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_CASE id=A-MDA-05 scene=lane-4 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_THRUZERO rate=44100 peak_error=0.0841374
+AUDIT_CASE id=A-MDA-06 scene=feedback-reset rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_THRUZERO rate=48000 peak_error=0.0841335
+AUDIT_CASE id=A-MDA-06 scene=feedback-reset rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_THRUZERO rate=88200 peak_error=0.0841179
+AUDIT_CASE id=A-MDA-06 scene=feedback-reset rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_THRUZERO rate=96000 peak_error=0.0841169
+AUDIT_CASE id=A-MDA-06 scene=feedback-reset rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=44100 mode=6 changed=0 first=308700 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-6 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=44100 mode=7 changed=0 first=308700 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-7 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=44100 mode=8 changed=0 first=308700 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-8 rate=44100 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=48000 mode=6 changed=0 first=336000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-6 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=48000 mode=7 changed=0 first=336000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-7 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=48000 mode=8 changed=0 first=336000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-8 rate=48000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=88200 mode=6 changed=0 first=617400 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-6 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=88200 mode=7 changed=0 first=617400 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-7 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=88200 mode=8 changed=0 first=617400 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-8 rate=88200 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=96000 mode=6 changed=0 first=672000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-6 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=96000 mode=7 changed=0 first=672000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-7 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_TONE rate=96000 mode=8 changed=0 first=672000 peak_error=0
+AUDIT_CASE id=A-MDA-07 scene=mode-8 rate=96000 result=NO_DEFECT_IN_SCENE
+AUDIT_NATIVE_RESULT reproduced=0 no_defect=44 inconclusive=0 harness_errors=0

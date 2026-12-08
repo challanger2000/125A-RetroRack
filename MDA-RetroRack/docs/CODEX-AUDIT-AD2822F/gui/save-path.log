@@ -1,0 +1,1 @@
+CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2 bounded_load=PASS

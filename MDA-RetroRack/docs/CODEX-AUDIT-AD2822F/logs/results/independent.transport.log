@@ -1,0 +1,26 @@
+transport rate=44100 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=44100 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=48000 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=48000 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=88200 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=88200 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=96000 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=96000 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+zero-channel bus-descriptor flush result=0 saved=1 left=0.790569425 PASS
+independent host probe passed=25 failed=0

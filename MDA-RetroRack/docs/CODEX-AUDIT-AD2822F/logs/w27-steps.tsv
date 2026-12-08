@@ -1,0 +1,23 @@
+1	success	Set up job
+2	success	Run actions/checkout@v4
+3	success	Run actions/checkout@v4
+4	success	Verify clean dependency pin guard
+5	success	Stage and verify exact pinned dependency notices
+6	success	Verify unchanged portable inputs against W24 PASS
+7	success	Compile the actual VST3
+8	success	Record actual compiled Windows dependency inventory
+9	success	Exercise public VST3 state and recorded PCM lifecycle
+10	success	Capture actual production editor for visual review
+11	success	Run actions/upload-artifact@v4
+12	skipped	Enforce portable regression gate
+13	success	Pinned independent Plugin Tester source
+14	failure	Independent Tester and official Steinberg Validator on the same module
+15	success	Exercise actual pinned Steinberg SDK file streams on the same module
+16	skipped	Enforce dependency notice gate before any package
+17	skipped	Seal the build for local verification
+18	skipped	Run actions/upload-artifact@v4
+19	skipped	Preserve strict independent release gate
+36	success	Post Pinned independent Plugin Tester source
+37	success	Post Run actions/checkout@v4
+38	success	Post Run actions/checkout@v4
+39	success	Complete job

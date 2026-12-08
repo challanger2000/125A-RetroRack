@@ -1,0 +1,9 @@
+mda_prefix=/workspace/scratch/mda-deps/apt/prefix
+mda_lib="$mda_prefix/usr/lib/x86_64-linux-gnu"
+export PKG_CONFIG_PATH="$mda_lib/pkgconfig:$mda_prefix/usr/share/pkgconfig"
+export PKG_CONFIG_SYSROOT_DIR="$mda_prefix"
+export CPATH="$mda_prefix/usr/include:$mda_prefix/usr/include/x86_64-linux-gnu"
+export LIBRARY_PATH="$mda_lib"
+export CMAKE_PREFIX_PATH="$mda_prefix/usr"
+export LD_LIBRARY_PATH="$mda_lib"
+mda_cmake=/workspace/125A-RetroRack/build-tools/cmake/cmake/data/bin/cmake

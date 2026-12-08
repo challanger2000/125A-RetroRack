@@ -1,0 +1,344 @@
+transport rate=44100 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=44100 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=44100 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=48000 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=48000 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=48000 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=88200 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=88200 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=88200 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=96000 transition=explicit-playing-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=optional-contextless-flush expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=optional-contextless-audio expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=rejected-queue-with-stop-context expected_L0=0.25 actual_L0=0.25 actual_R0=-0.5 saved=original PASS
+transport rate=96000 transition=valid-stopped-context expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+transport rate=96000 transition=setProcessing(false) expected_L0=0.790569415 actual_L0=0.790569425 actual_R0=-1.58113885 saved=mutated PASS
+zero-channel bus-descriptor flush result=0 saved=1 left=0.790569425 PASS
+independent host probe passed=25 failed=0
+RingMod rate=44100 bypass slew=220 reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=48000 bypass slew=240 reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=88200 bypass slew=441 reenable differing words=0/1024 peak_fs=0 PASS
+RingMod rate=96000 bypass slew=480 reenable differing words=0/1024 peak_fs=0 PASS
+SA06_RATE_NATIVE rate=44100 first=0.25 second=0.35 peak=0.12499997 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=44100 first=0.65 second=0.75 peak=0.12499997 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=44100 first=0.25 second=0.75 peak=0.12499997 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=0.7 block=1 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=0.7 block=64 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=0.7 block=128 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=0.7 block=512 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=0.7 block=8192 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=1.0 block=1 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=1.0 block=64 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=1.0 block=128 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=1.0 block=512 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=44100 damp=1.0 block=8192 peak=0.113999993 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.25 lane=3 peak=0.125 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.25 lane=5 peak=0.129214138 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.35 lane=3 peak=0.125 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.35 lane=5 peak=0.129214138 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.65 lane=3 peak=0.125 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.65 lane=5 peak=0.129214138 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.75 lane=3 peak=0.125 control=0.12499997 identical realtime/offline PASS
+SA06_NATIVE rate=44100 setting=0.75 lane=5 peak=0.129214138 control=0.12499997 identical realtime/offline PASS
+SA07_08_NATIVE rate=44100 speaker=0 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=0 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=0 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=0 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=1 drive=0.25 stereo=0.25 error=8.23448071e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=1 drive=0.25 stereo=0.75 error=1.17454679e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=1 drive=0.75 stereo=0.25 error=1.0656673e-37 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=1 drive=0.75 stereo=0.75 error=1.09220621e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=2 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=2 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=2 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=2 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=3 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=3 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=3 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=3 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=4 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=4 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=4 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=4 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=5 drive=0.25 stereo=0.25 error=6.08922056e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=5 drive=0.25 stereo=0.75 error=1.16075774e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=5 drive=0.75 stereo=0.25 error=9.65999165e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=5 drive=0.75 stereo=0.75 error=1.10782018e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=6 drive=0.25 stereo=0.25 error=2.01840385e-37 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=6 drive=0.25 stereo=0.75 error=1.17457033e-38 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=6 drive=0.75 stereo=0.25 error=1.18896884e-37 exact partition PASS
+SA07_08_NATIVE rate=44100 speaker=6 drive=0.75 stereo=0.75 error=1.09222751e-38 exact partition PASS
+SA09_NATIVE rate=44100 edge=64 level=0.25 error=0 PASS
+SA09_NATIVE rate=44100 edge=64 level=0.50 error=0 PASS
+SA09_NATIVE rate=44100 edge=512 level=0.25 error=0 PASS
+SA09_NATIVE rate=44100 edge=512 level=0.50 error=0 PASS
+SA10_NATIVE rate=44100 bands=0.25 swap=0.25 error=0 PASS
+SA10_NATIVE rate=44100 bands=0.25 swap=0.75 error=0 PASS
+SA10_NATIVE rate=44100 bands=0.75 swap=0.25 error=0 PASS
+SA10_NATIVE rate=44100 bands=0.75 swap=0.75 error=0 PASS
+SA11_12_NATIVE rate=44100 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=5.16502959e-37 PASS
+SA11_12_NATIVE rate=44100 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=5.16502959e-37 PASS
+SA11_12_NATIVE rate=44100 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=1.48354488e-38 PASS
+SA11_12_NATIVE rate=44100 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=1.48354488e-38 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.15 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.15 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.15 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.50 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.50 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.50 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.85 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.85 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=44100 case=mode_mapping freq_mode=0.85 level_mode=0.85 peak_error=0 PASS
+DEGRADE 44100 control=0.100 peak 512/2048/fast=0.267353177/0.267353177/0.268645763
+DEGRADE 44100 control=0.900 peak 512/2048/fast=0.0530768894/0.0530768894/0.268645763
+REPSYCHO 44100 quality=0 unequal=0 peak=0 first=-0.150000006/-0.150000006
+REPSYCHO 44100 quality=1 unequal=0 peak=0 first=-0.200000003/-0.200000003
+LESLIE 44100 unequal=0 peak=0 rms=0 reference=0.134750731
+DUBDELAY 44100 unequal=0 peak=0 rms=0 reference=0.114550548
+SA06_RATE_NATIVE rate=48000 first=0.25 second=0.35 peak=0.12500003 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=48000 first=0.65 second=0.75 peak=0.12500003 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=48000 first=0.25 second=0.75 peak=0.12500003 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=0.7 block=1 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=0.7 block=64 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=0.7 block=128 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=0.7 block=512 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=0.7 block=8192 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=1.0 block=1 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=1.0 block=64 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=1.0 block=128 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=1.0 block=512 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=48000 damp=1.0 block=8192 peak=0.113999993 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.25 lane=3 peak=0.12500003 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.25 lane=5 peak=0.129051208 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.35 lane=3 peak=0.12500003 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.35 lane=5 peak=0.129051208 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.65 lane=3 peak=0.12500003 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.65 lane=5 peak=0.129051208 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.75 lane=3 peak=0.12500003 control=0.12500003 identical realtime/offline PASS
+SA06_NATIVE rate=48000 setting=0.75 lane=5 peak=0.129051208 control=0.12500003 identical realtime/offline PASS
+SA07_08_NATIVE rate=48000 speaker=0 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=0 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=0 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=0 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=1 drive=0.25 stereo=0.25 error=8.47369497e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=1 drive=0.25 stereo=0.75 error=1.15164523e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=1 drive=0.75 stereo=0.25 error=1.08115765e-37 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=1 drive=0.75 stereo=0.75 error=1.08884044e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=2 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=2 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=2 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=2 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=3 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=3 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=3 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=3 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=4 drive=0.25 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=4 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=4 drive=0.75 stereo=0.25 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=4 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=5 drive=0.25 stereo=0.25 error=6.16177307e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=5 drive=0.25 stereo=0.75 error=1.12911249e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=5 drive=0.75 stereo=0.25 error=1.03548177e-37 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=5 drive=0.75 stereo=0.75 error=1.09401978e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=6 drive=0.25 stereo=0.25 error=2.16605934e-37 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=6 drive=0.25 stereo=0.75 error=1.16406228e-38 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=6 drive=0.75 stereo=0.25 error=1.44296096e-37 exact partition PASS
+SA07_08_NATIVE rate=48000 speaker=6 drive=0.75 stereo=0.75 error=1.17019016e-38 exact partition PASS
+SA09_NATIVE rate=48000 edge=64 level=0.25 error=0 PASS
+SA09_NATIVE rate=48000 edge=64 level=0.50 error=0 PASS
+SA09_NATIVE rate=48000 edge=512 level=0.25 error=0 PASS
+SA09_NATIVE rate=48000 edge=512 level=0.50 error=0 PASS
+SA10_NATIVE rate=48000 bands=0.25 swap=0.25 error=0 PASS
+SA10_NATIVE rate=48000 bands=0.25 swap=0.75 error=0 PASS
+SA10_NATIVE rate=48000 bands=0.75 swap=0.25 error=0 PASS
+SA10_NATIVE rate=48000 bands=0.75 swap=0.75 error=0 PASS
+SA11_12_NATIVE rate=48000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=5.12893741e-37 PASS
+SA11_12_NATIVE rate=48000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=5.12893741e-37 PASS
+SA11_12_NATIVE rate=48000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=6.25481509e-38 PASS
+SA11_12_NATIVE rate=48000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=6.25481509e-38 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.15 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.15 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.15 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.50 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.50 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.50 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.85 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.85 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=48000 case=mode_mapping freq_mode=0.85 level_mode=0.85 peak_error=0 PASS
+DEGRADE 48000 control=0.100 peak 512/2048/fast=0.267353177/0.267353177/0.268555194
+DEGRADE 48000 control=0.900 peak 512/2048/fast=0.0617728718/0.0617728718/0.268555194
+REPSYCHO 48000 quality=0 unequal=0 peak=0 first=-0.150000006/-0.150000006
+REPSYCHO 48000 quality=1 unequal=0 peak=0 first=-0.200000003/-0.200000003
+LESLIE 48000 unequal=0 peak=0 rms=0 reference=0.131744055
+DUBDELAY 48000 unequal=0 peak=0 rms=0 reference=0.114550548
+SA06_RATE_NATIVE rate=88200 first=0.25 second=0.35 peak=0.124999978 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=88200 first=0.65 second=0.75 peak=0.124999978 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=88200 first=0.25 second=0.75 peak=0.124999978 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=0.7 block=1 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=0.7 block=64 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=0.7 block=128 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=0.7 block=512 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=0.7 block=8192 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=1.0 block=1 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=1.0 block=64 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=1.0 block=128 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=1.0 block=512 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=88200 damp=1.0 block=8192 peak=0.113999993 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.25 lane=3 peak=0.124999978 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.25 lane=5 peak=0.128155366 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.35 lane=3 peak=0.124999978 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.35 lane=5 peak=0.128155366 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.65 lane=3 peak=0.124999978 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.65 lane=5 peak=0.128155366 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.75 lane=3 peak=0.124999978 control=0.124999978 identical realtime/offline PASS
+SA06_NATIVE rate=88200 setting=0.75 lane=5 peak=0.128155366 control=0.124999978 identical realtime/offline PASS
+SA07_08_NATIVE rate=88200 speaker=0 drive=0.25 stereo=0.25 error=1.52759918e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=0 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=0 drive=0.75 stereo=0.25 error=2.69530147e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=0 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=1 drive=0.25 stereo=0.25 error=1.1328115e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=1 drive=0.25 stereo=0.75 error=1.11088104e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=1 drive=0.75 stereo=0.25 error=1.1377515e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=1 drive=0.75 stereo=0.75 error=1.17170594e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=2 drive=0.25 stereo=0.25 error=5.12175373e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=2 drive=0.25 stereo=0.75 error=2.17099113e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=2 drive=0.75 stereo=0.25 error=9.79658384e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=2 drive=0.75 stereo=0.75 error=2.10486957e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=3 drive=0.25 stereo=0.25 error=1.28710647e-36 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=3 drive=0.25 stereo=0.75 error=3.26199682e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=3 drive=0.75 stereo=0.25 error=8.58974188e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=3 drive=0.75 stereo=0.75 error=3.35750574e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=4 drive=0.25 stereo=0.25 error=8.505592e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=4 drive=0.25 stereo=0.75 error=1.8881378e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=4 drive=0.75 stereo=0.25 error=3.84035956e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=4 drive=0.75 stereo=0.75 error=2.13793035e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=5 drive=0.25 stereo=0.25 error=1.12816171e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=5 drive=0.25 stereo=0.75 error=1.11371573e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=5 drive=0.75 stereo=0.25 error=3.76158192e-37 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=5 drive=0.75 stereo=0.75 error=1.14551539e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=6 drive=0.25 stereo=0.25 error=1.15095033e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=6 drive=0.25 stereo=0.75 error=1.12866786e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=6 drive=0.75 stereo=0.25 error=1.15598197e-38 exact partition PASS
+SA07_08_NATIVE rate=88200 speaker=6 drive=0.75 stereo=0.75 error=1.16019834e-38 exact partition PASS
+SA09_NATIVE rate=88200 edge=64 level=0.25 error=0 PASS
+SA09_NATIVE rate=88200 edge=64 level=0.50 error=0 PASS
+SA09_NATIVE rate=88200 edge=512 level=0.25 error=0 PASS
+SA09_NATIVE rate=88200 edge=512 level=0.50 error=0 PASS
+SA10_NATIVE rate=88200 bands=0.25 swap=0.25 error=0 PASS
+SA10_NATIVE rate=88200 bands=0.25 swap=0.75 error=0 PASS
+SA10_NATIVE rate=88200 bands=0.75 swap=0.25 error=0 PASS
+SA10_NATIVE rate=88200 bands=0.75 swap=0.75 error=0 PASS
+SA11_12_NATIVE rate=88200 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=2.92765273e-37 PASS
+SA11_12_NATIVE rate=88200 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=4.59320974e-39 PASS
+SA11_12_NATIVE rate=88200 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=1.56483714e-38 PASS
+SA11_12_NATIVE rate=88200 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=1.56483714e-38 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.15 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.15 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.15 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.50 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.50 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.50 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.85 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.85 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=88200 case=mode_mapping freq_mode=0.85 level_mode=0.85 peak_error=0 PASS
+DEGRADE 88200 control=0.100 peak 512/2048/fast=0.267353177/0.267353177/0.267977387
+DEGRADE 88200 control=0.900 peak 512/2048/fast=0.0660942048/0.0660942048/0.267977387
+REPSYCHO 88200 quality=0 unequal=0 peak=0 first=-0.150000006/-0.150000006
+REPSYCHO 88200 quality=1 unequal=0 peak=0 first=-0.200000003/-0.200000003
+LESLIE 88200 unequal=0 peak=0 rms=0 reference=0.108786308
+DUBDELAY 88200 unequal=0 peak=0 rms=0 reference=0.113370805
+SA06_RATE_NATIVE rate=96000 first=0.25 second=0.35 peak=0.12499994 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=96000 first=0.65 second=0.75 peak=0.12499994 identical realtime/offline PASS
+SA06_RATE_NATIVE rate=96000 first=0.25 second=0.75 peak=0.12499994 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=0.7 block=1 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=0.7 block=64 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=0.7 block=128 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=0.7 block=512 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=0.7 block=8192 peak=0.0816000104 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=1.0 block=1 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=1.0 block=64 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=1.0 block=128 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=1.0 block=512 peak=0.113999993 identical realtime/offline PASS
+SA05_NATIVE rate=96000 damp=1.0 block=8192 peak=0.113999993 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.25 lane=3 peak=0.124999978 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.25 lane=5 peak=0.128094599 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.35 lane=3 peak=0.124999978 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.35 lane=5 peak=0.128094599 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.65 lane=3 peak=0.124999978 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.65 lane=5 peak=0.128094599 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.75 lane=3 peak=0.124999978 control=0.12499994 identical realtime/offline PASS
+SA06_NATIVE rate=96000 setting=0.75 lane=5 peak=0.128094599 control=0.12499994 identical realtime/offline PASS
+SA07_08_NATIVE rate=96000 speaker=0 drive=0.25 stereo=0.25 error=1.52759918e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=0 drive=0.25 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=0 drive=0.75 stereo=0.25 error=2.69530147e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=0 drive=0.75 stereo=0.75 error=0 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=1 drive=0.25 stereo=0.25 error=1.12486894e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=1 drive=0.25 stereo=0.75 error=1.14271209e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=1 drive=0.75 stereo=0.25 error=1.12360469e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=1 drive=0.75 stereo=0.75 error=1.14208095e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=2 drive=0.25 stereo=0.25 error=4.79194099e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=2 drive=0.25 stereo=0.75 error=2.58608757e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=2 drive=0.75 stereo=0.25 error=1.08502269e-36 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=2 drive=0.75 stereo=0.75 error=2.49425208e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=3 drive=0.25 stereo=0.25 error=1.97640282e-36 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=3 drive=0.25 stereo=0.75 error=4.20973914e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=3 drive=0.75 stereo=0.25 error=6.45408567e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=3 drive=0.75 stereo=0.75 error=4.15831127e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=4 drive=0.25 stereo=0.25 error=5.84137117e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=4 drive=0.25 stereo=0.75 error=2.58241415e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=4 drive=0.75 stereo=0.25 error=9.07767894e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=4 drive=0.75 stereo=0.75 error=2.34364186e-37 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=5 drive=0.25 stereo=0.25 error=1.11821992e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=5 drive=0.25 stereo=0.75 error=1.1404312e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=5 drive=0.75 stereo=0.25 error=1.11690144e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=5 drive=0.75 stereo=0.75 error=1.12731098e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=6 drive=0.25 stereo=0.25 error=1.12232685e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=6 drive=0.25 stereo=0.75 error=1.14012936e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=6 drive=0.75 stereo=0.25 error=1.12106694e-38 exact partition PASS
+SA07_08_NATIVE rate=96000 speaker=6 drive=0.75 stereo=0.75 error=1.13950172e-38 exact partition PASS
+SA09_NATIVE rate=96000 edge=64 level=0.25 error=0 PASS
+SA09_NATIVE rate=96000 edge=64 level=0.50 error=0 PASS
+SA09_NATIVE rate=96000 edge=512 level=0.25 error=0 PASS
+SA09_NATIVE rate=96000 edge=512 level=0.50 error=0 PASS
+SA10_NATIVE rate=96000 bands=0.25 swap=0.25 error=0 PASS
+SA10_NATIVE rate=96000 bands=0.25 swap=0.75 error=0 PASS
+SA10_NATIVE rate=96000 bands=0.75 swap=0.25 error=0 PASS
+SA10_NATIVE rate=96000 bands=0.75 swap=0.75 error=0 PASS
+SA11_12_NATIVE rate=96000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=1.39934337e-38 PASS
+SA11_12_NATIVE rate=96000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=2.49327052e-38 PASS
+SA11_12_NATIVE rate=96000 case=right_tail freq_mode=0.25 level_mode=0.50 peak_error=2.49327052e-38 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.15 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.15 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.15 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.50 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.50 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.50 level_mode=0.85 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.85 level_mode=0.15 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.85 level_mode=0.50 peak_error=0 PASS
+SA11_12_NATIVE rate=96000 case=mode_mapping freq_mode=0.85 level_mode=0.85 peak_error=0 PASS
+DEGRADE 96000 control=0.100 peak 512/2048/fast=0.267353088/0.267353088/0.267928511
+DEGRADE 96000 control=0.900 peak 512/2048/fast=0.0896017998/0.0896017998/0.267928511
+REPSYCHO 96000 quality=0 unequal=0 peak=0 first=-0.150000006/-0.150000006
+REPSYCHO 96000 quality=1 unequal=0 peak=0 first=-0.200000003/-0.200000003
+LESLIE 96000 unequal=0 peak=0 rms=0 reference=0.105833123
+DUBDELAY 96000 unequal=0 peak=0 rms=0 reference=0.113842276
+CODEX_CONCURRENT_RECORDED rate=44100 saves=8 callbacks=13 exact_bytes=1 cold_pcm=1
+CODEX_CONCURRENT_RECORDED rate=48000 saves=8 callbacks=14 exact_bytes=1 cold_pcm=1
+CODEX_CONCURRENT_RECORDED rate=88200 saves=8 callbacks=11 exact_bytes=1 cold_pcm=1
+CODEX_CONCURRENT_RECORDED rate=96000 saves=8 callbacks=12 exact_bytes=1 cold_pcm=1
+VST3_SAVE_CONCURRENT changed=0 status=0 bytes=144 coherent=1 before=144 after=144
+VST3_SAVE_CONCURRENT changed=1 status=0 bytes=144 coherent=1 before=144 after=144
+VST3_MIXED_ASSETS rate=44100 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=48000 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=88200 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1
+VST3_MIXED_ASSETS rate=96000 payload=83430 checked_stereo_frames=640 max_error=2.72686732e-09 bad_bank_rejected=1

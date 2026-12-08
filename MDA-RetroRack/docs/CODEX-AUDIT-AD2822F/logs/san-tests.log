@@ -1,0 +1,16 @@
+Internal ctest changing into directory: /workspace/scratch/mda-ad2822/san
+Test project /workspace/scratch/mda-ad2822/san
+    Start   4: test_audio_callback_owner
+1/5 Test   #4: test_audio_callback_owner ........   Passed    0.54 sec
+    Start  17: test_beatbox_dynamics
+2/5 Test  #17: test_beatbox_dynamics ............   Passed    1.20 sec
+    Start  79: test_project_stream
+3/5 Test  #79: test_project_stream ..............   Passed    3.10 sec
+    Start  90: test_rack_file_transaction
+4/5 Test  #90: test_rack_file_transaction .......   Passed    0.13 sec
+    Start 112: test_tone_live_controls
+5/5 Test #112: test_tone_live_controls ..........   Passed   16.31 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  21.29 sec

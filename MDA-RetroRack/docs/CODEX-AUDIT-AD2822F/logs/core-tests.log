@@ -1,0 +1,258 @@
+Internal ctest changing into directory: /workspace/scratch/mda-ad2822/core
+Test project /workspace/scratch/mda-ad2822/core
+        Start   1: test_all_kernels
+        Start   2: test_ambience_checked_write
+        Start   3: test_ambience_tail
+  1/126 Test   #3: test_ambience_tail ..................   Passed    0.02 sec
+        Start   4: test_audio_callback_owner
+  2/126 Test   #2: test_ambience_checked_write .........   Passed    0.72 sec
+        Start   5: test_automation_block
+  3/126 Test   #5: test_automation_block ...............   Passed    0.05 sec
+        Start   6: test_automation_curve
+  4/126 Test   #6: test_automation_curve ...............   Passed    0.01 sec
+        Start   7: test_automation_exhaustive
+  5/126 Test   #4: test_audio_callback_owner ...........   Passed    0.96 sec
+        Start   8: test_automation_final_values
+  6/126 Test   #8: test_automation_final_values ........   Passed    0.00 sec
+        Start   9: test_automation_projection
+  7/126 Test   #9: test_automation_projection ..........   Passed    0.10 sec
+        Start  10: test_automation_render
+  8/126 Test  #10: test_automation_render ..............   Passed    0.02 sec
+        Start  11: test_automation_stages
+  9/126 Test  #11: test_automation_stages ..............   Passed    0.03 sec
+        Start  12: test_batch3_partition
+ 10/126 Test   #7: test_automation_exhaustive ..........   Passed    0.74 sec
+        Start  13: test_batch4_partition
+ 11/126 Test   #1: test_all_kernels ....................   Passed    4.21 sec
+        Start  14: test_batch56_partition
+ 12/126 Test  #12: test_batch3_partition ...............   Passed    3.19 sec
+        Start  15: test_beatbox_boundary_timeline
+ 13/126 Test  #15: test_beatbox_boundary_timeline ......   Passed    4.90 sec
+        Start  16: test_beatbox_capture
+ 14/126 Test  #16: test_beatbox_capture ................   Passed    1.11 sec
+        Start  17: test_beatbox_dynamics
+ 15/126 Test  #17: test_beatbox_dynamics ...............   Passed    0.67 sec
+        Start  18: test_beatbox_host_oracle
+ 16/126 Test  #18: test_beatbox_host_oracle ............   Passed    0.19 sec
+        Start  19: test_beatbox_kit_rate
+ 17/126 Test  #13: test_batch4_partition ...............   Passed   11.60 sec
+        Start  20: test_beatbox_kit_wire
+ 18/126 Test  #20: test_beatbox_kit_wire ...............   Passed    0.17 sec
+        Start  21: test_beatbox_record_finite
+ 19/126 Test  #21: test_beatbox_record_finite ..........   Passed    0.33 sec
+        Start  22: test_beatbox_restart
+ 20/126 Test  #22: test_beatbox_restart ................   Passed    0.09 sec
+        Start  23: test_beatbox_thru
+ 21/126 Test  #19: test_beatbox_kit_rate ...............   Passed    4.54 sec
+        Start  24: test_callback_timing
+ 22/126 Test  #24: test_callback_timing ................   Passed    0.01 sec
+        Start  25: test_checked_buffer_effects
+ 23/126 Test  #23: test_beatbox_thru ...................   Passed    2.98 sec
+        Start  26: test_codex_continuous_dsp
+ 24/126 Test  #26: test_codex_continuous_dsp ...........   Passed    0.40 sec
+        Start  27: test_cold_loop_recall
+ 25/126 Test  #25: test_checked_buffer_effects .........   Passed    2.91 sec
+        Start  28: test_combo_cursor
+ 26/126 Test  #28: test_combo_cursor ...................   Passed    0.16 sec
+        Start  29: test_combo_modulation
+ 27/126 Test  #29: test_combo_modulation ...............   Passed    0.02 sec
+        Start  30: test_combo_partition
+ 28/126 Test  #27: test_cold_loop_recall ...............   Passed    2.82 sec
+        Start  31: test_combo_setter
+ 29/126 Test  #31: test_combo_setter ...................   Passed    1.42 sec
+        Start  32: test_deess_history
+ 30/126 Test  #32: test_deess_history ..................   Passed    0.08 sec
+        Start  33: test_degrade_decimator_automation
+ 31/126 Test  #33: test_degrade_decimator_automation ...   Passed    0.09 sec
+        Start  34: test_degrade_modulation
+ 32/126 Test  #34: test_degrade_modulation .............   Passed    0.01 sec
+        Start  35: test_degrade_rate_timeline
+ 33/126 Test  #35: test_degrade_rate_timeline ..........   Passed    0.02 sec
+        Start  36: test_delay_checked_write
+ 34/126 Test  #36: test_delay_checked_write ............   Passed    0.37 sec
+        Start  37: test_detune_boundary
+ 35/126 Test  #37: test_detune_boundary ................   Passed    0.01 sec
+        Start  38: test_detune_checked_write
+ 36/126 Test  #38: test_detune_checked_write ...........   Passed    0.57 sec
+        Start  39: test_detune_endpoint
+ 37/126 Test  #39: test_detune_endpoint ................   Passed    0.03 sec
+        Start  40: test_dither_shepard_controls
+ 38/126 Test  #14: test_batch56_partition ..............   Passed   22.77 sec
+        Start  41: test_dsp_band_pan
+ 39/126 Test  #30: test_combo_partition ................   Passed    8.31 sec
+        Start  42: test_dsp_history_batch
+ 40/126 Test  #42: test_dsp_history_batch ..............   Passed    0.10 sec
+        Start  43: test_dub_delay_checked_write
+ 41/126 Test  #41: test_dsp_band_pan ...................   Passed    0.37 sec
+        Start  44: test_extra_partition_batch
+ 42/126 Test  #43: test_dub_delay_checked_write ........   Passed    1.97 sec
+        Start  45: test_final_dsp_partition
+ 43/126 Test  #40: test_dither_shepard_controls ........   Passed    7.50 sec
+        Start  46: test_host_parameter_group
+ 44/126 Test  #46: test_host_parameter_group ...........   Passed    0.01 sec
+        Start  47: test_leslie_delay_history
+ 45/126 Test  #44: test_extra_partition_batch ..........   Passed    4.44 sec
+        Start  48: test_leslie_scalar_reference
+ 46/126 Test  #48: test_leslie_scalar_reference ........   Passed    0.01 sec
+        Start  49: test_limiter_overload
+ 47/126 Test  #49: test_limiter_overload ...............   Passed    0.15 sec
+        Start  50: test_limiter_stereo
+ 48/126 Test  #45: test_final_dsp_partition ............   Passed    3.30 sec
+        Start  51: test_looplex_adapter_snapshot
+ 49/126 Test  #50: test_limiter_stereo .................   Passed    0.58 sec
+        Start  52: test_looplex_full_capacity
+ 50/126 Test  #51: test_looplex_adapter_snapshot .......   Passed    3.14 sec
+        Start  53: test_looplex_host_oracle
+ 51/126 Test  #53: test_looplex_host_oracle ............   Passed    0.37 sec
+        Start  54: test_looplex_recorded_pcm
+ 52/126 Test  #52: test_looplex_full_capacity ..........   Passed    3.57 sec
+        Start  55: test_looplex_restart
+ 53/126 Test  #54: test_looplex_recorded_pcm ...........   Passed    0.20 sec
+        Start  56: test_loudness_history
+ 54/126 Test  #56: test_loudness_history ...............   Passed    0.11 sec
+        Start  57: test_loudness_isolation
+ 55/126 Test  #57: test_loudness_isolation .............   Passed    0.44 sec
+        Start  58: test_loudness_overload
+ 56/126 Test  #55: test_looplex_restart ................   Passed    1.18 sec
+        Start  59: test_multiband_gain
+ 57/126 Test  #58: test_loudness_overload ..............   Passed    0.74 sec
+        Start  60: test_output_peak
+ 58/126 Test  #60: test_output_peak ....................   Passed    0.01 sec
+        Start  61: test_output_trim
+ 59/126 Test  #61: test_output_trim ....................   Passed    0.01 sec
+        Start  62: test_parameter_bank
+ 60/126 Test  #59: test_multiband_gain .................   Passed    0.75 sec
+        Start  63: test_parameter_bank_full_layout
+ 61/126 Test  #63: test_parameter_bank_full_layout .....   Passed    0.10 sec
+        Start  64: test_parameter_bank_view
+ 62/126 Test  #64: test_parameter_bank_view ............   Passed    0.05 sec
+        Start  65: test_parameter_prepublication
+ 63/126 Test  #65: test_parameter_prepublication .......   Passed    0.00 sec
+        Start  66: test_parameter_text
+ 64/126 Test  #66: test_parameter_text .................   Passed    0.00 sec
+        Start  67: test_parameter_write_activity
+ 65/126 Test  #47: test_leslie_delay_history ...........   Passed    8.16 sec
+        Start  68: test_pcm_snapshot
+ 66/126 Test  #67: test_parameter_write_activity .......   Passed    0.01 sec
+        Start  69: test_pcm_snapshot_cancel
+ 67/126 Test  #68: test_pcm_snapshot ...................   Passed    0.12 sec
+        Start  70: test_pcm_storage_budget
+ 68/126 Test  #62: test_parameter_bank .................   Passed    0.84 sec
+        Start  71: test_pilot_partition_batch
+ 69/126 Test  #69: test_pcm_snapshot_cancel ............   Passed    1.99 sec
+        Start  72: test_project_capture_mailbox
+ 70/126 Test  #72: test_project_capture_mailbox ........   Passed    0.32 sec
+        Start  73: test_project_direct_wire
+ 71/126 Test  #70: test_pcm_storage_budget .............   Passed    3.26 sec
+        Start  74: test_project_idle_capture
+ 72/126 Test  #71: test_pilot_partition_batch ..........   Passed    4.67 sec
+        Start  75: test_project_loop_state
+ 73/126 Test  #74: test_project_idle_capture ...........   Passed    2.66 sec
+        Start  76: test_project_mixed_pcm
+ 74/126 Test  #76: test_project_mixed_pcm ..............   Passed    0.65 sec
+        Start  77: test_project_pcm_records
+ 75/126 Test  #73: test_project_direct_wire ............   Passed    4.72 sec
+        Start  78: test_project_recall_order
+ 76/126 Test  #75: test_project_loop_state .............   Passed    3.10 sec
+        Start  79: test_project_stream
+ 77/126 Test  #77: test_project_pcm_records ............   Passed    1.99 sec
+        Start  80: test_rack_batch3
+ 78/126 Test  #80: test_rack_batch3 ....................   Passed    0.14 sec
+        Start  81: test_rack_batch5
+ 79/126 Test  #78: test_project_recall_order ...........   Passed    3.74 sec
+        Start  82: test_rack_batch6
+ 80/126 Test  #79: test_project_stream .................   Passed    2.89 sec
+        Start  83: test_rack_batch7
+ 81/126 Test  #82: test_rack_batch6 ....................   Passed    1.46 sec
+        Start  84: test_rack_batch8
+ 82/126 Test  #84: test_rack_batch8 ....................   Passed    1.09 sec
+        Start  85: test_rack_degrade
+ 83/126 Test  #85: test_rack_degrade ...................   Passed    0.24 sec
+        Start  86: test_rack_delay
+ 84/126 Test  #86: test_rack_delay .....................   Passed    0.05 sec
+        Start  87: test_rack_dub
+ 85/126 Test  #81: test_rack_batch5 ....................   Passed    5.21 sec
+        Start  88: test_rack_extra
+ 86/126 Test  #88: test_rack_extra .....................   Passed    0.02 sec
+        Start  89: test_rack_extra4
+ 87/126 Test  #89: test_rack_extra4 ....................   Passed    0.19 sec
+        Start  90: test_rack_file_transaction
+ 88/126 Test  #90: test_rack_file_transaction ..........   Passed    0.01 sec
+        Start  91: test_rack_last
+ 89/126 Test  #91: test_rack_last ......................   Passed    0.30 sec
+        Start  92: test_rack_pairwise
+ 90/126 Test  #87: test_rack_dub .......................   Passed    1.98 sec
+        Start  93: test_rack_pilot
+ 91/126 Test  #93: test_rack_pilot .....................   Passed    0.11 sec
+        Start  94: test_rack_splitter
+ 92/126 Test  #94: test_rack_splitter ..................   Passed    0.06 sec
+        Start  95: test_rack_state
+ 93/126 Test  #95: test_rack_state .....................   Passed    0.01 sec
+        Start  96: test_recorded_pcm_rate
+ 94/126 Test  #96: test_recorded_pcm_rate ..............   Passed    1.70 sec
+        Start  97: test_recorded_pcm_wire
+ 95/126 Test  #97: test_recorded_pcm_wire ..............   Passed    0.35 sec
+        Start  98: test_repsycho_checked_write
+ 96/126 Test  #83: test_rack_batch7 ....................   Passed    7.15 sec
+        Start  99: test_rez_modulation
+ 97/126 Test  #98: test_repsycho_checked_write .........   Passed    0.45 sec
+        Start 100: test_ringmod_isolation
+ 98/126 Test #100: test_ringmod_isolation ..............   Passed    0.34 sec
+        Start 101: test_setter_history_wire
+ 99/126 Test #101: test_setter_history_wire ............   Passed    0.01 sec
+        Start 102: test_snapshot_direct_copy
+100/126 Test #102: test_snapshot_direct_copy ...........   Passed    0.79 sec
+        Start 103: test_snapshot_loop
+101/126 Test #103: test_snapshot_loop ..................   Passed    0.09 sec
+        Start 104: test_splitter_history
+102/126 Test #104: test_splitter_history ...............   Passed    0.08 sec
+        Start 105: test_splitter_modes
+103/126 Test #105: test_splitter_modes .................   Passed    0.10 sec
+        Start 106: test_stereo_checked_write
+104/126 Test  #99: test_rez_modulation .................   Passed    2.32 sec
+        Start 107: test_stereo_phase
+105/126 Test #106: test_stereo_checked_write ...........   Passed    0.72 sec
+        Start 108: test_subsynth_divider
+106/126 Test #108: test_subsynth_divider ...............   Passed    0.10 sec
+        Start 109: test_talkbox_lpc
+107/126 Test #109: test_talkbox_lpc ....................   Passed    0.76 sec
+        Start 110: test_thruzero_checked_write
+108/126 Test #110: test_thruzero_checked_write .........   Passed    0.45 sec
+        Start 111: test_thruzero_history
+109/126 Test #111: test_thruzero_history ...............   Passed    0.10 sec
+        Start 112: test_tone_live_controls
+110/126 Test #107: test_stereo_phase ...................   Passed    8.81 sec
+        Start 113: test_tone_sweep_clock
+111/126 Test #112: test_tone_live_controls .............   Passed    7.41 sec
+        Start 114: test_tracker_engagement
+112/126 Test #114: test_tracker_engagement .............   Passed    0.11 sec
+        Start 115: test_tracker_period
+113/126 Test #115: test_tracker_period .................   Passed    2.03 sec
+        Start 116: test_tracker_tail
+114/126 Test #116: test_tracker_tail ...................   Passed    0.01 sec
+        Start 117: test_transient_history
+115/126 Test #117: test_transient_history ..............   Passed    0.04 sec
+        Start 118: test_transient_polarity
+116/126 Test #118: test_transient_polarity .............   Passed    0.39 sec
+        Start 119: test_vocinput_config
+117/126 Test #119: test_vocinput_config ................   Passed    0.01 sec
+        Start 120: test_vocinput_history
+118/126 Test #120: test_vocinput_history ...............   Passed    0.10 sec
+        Start 121: test_vocinput_noise_partition
+119/126 Test #121: test_vocinput_noise_partition .......   Passed    3.57 sec
+        Start 122: test_vocinput_seed
+120/126 Test #122: test_vocinput_seed ..................   Passed    0.00 sec
+        Start 123: test_vocinput_tracking
+121/126 Test #123: test_vocinput_tracking ..............   Passed    0.94 sec
+        Start 124: test_vocoder_history
+122/126 Test #124: test_vocoder_history ................   Passed    0.18 sec
+        Start 125: audit_curve_exhaustive
+123/126 Test #125: audit_curve_exhaustive ..............   Passed    0.42 sec
+        Start 126: audit_rez_stationary
+124/126 Test #126: audit_rez_stationary ................   Passed    0.48 sec
+125/126 Test #113: test_tone_sweep_clock ...............   Passed   11.82 sec
+126/126 Test  #92: test_rack_pairwise ..................   Passed   35.38 sec
+
+100% tests passed, 0 tests failed out of 126
+
+Total Test time (real) =  88.13 sec

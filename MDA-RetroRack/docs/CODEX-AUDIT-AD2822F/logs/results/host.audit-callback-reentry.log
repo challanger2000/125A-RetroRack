@@ -1,0 +1,13 @@
+AUDIT_REENTRY rate=44100 mode=baseline nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=44100 mode=queued nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=44100 mode=plain nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=48000 mode=baseline nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=48000 mode=queued nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=48000 mode=plain nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=88200 mode=baseline nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=88200 mode=queued nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=88200 mode=plain nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=96000 mode=baseline nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=96000 mode=queued nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY rate=96000 mode=plain nested_result=1 untouched=1 outer_expected_second=1 next_expected_first=1 state_same=1 PASS
+AUDIT_REENTRY_TOTAL scenes=12 failures=0

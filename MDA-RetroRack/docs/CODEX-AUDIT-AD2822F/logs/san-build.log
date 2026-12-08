@@ -1,0 +1,15 @@
+[  0%] Building CXX object CMakeFiles/test_project_stream.dir/tests/test_project_stream.cpp.o
+[100%] Linking CXX executable test_project_stream
+[100%] Built target test_project_stream
+[100%] Building CXX object CMakeFiles/test_rack_file_transaction.dir/tests/test_rack_file_transaction.cpp.o
+[100%] Linking CXX executable test_rack_file_transaction
+[100%] Built target test_rack_file_transaction
+Building CXX object CMakeFiles/test_audio_callback_owner.dir/tests/test_audio_callback_owner.cpp.o
+Linking CXX executable test_audio_callback_owner
+Built target test_audio_callback_owner
+[  0%] Building CXX object CMakeFiles/test_beatbox_dynamics.dir/tests/test_beatbox_dynamics.cpp.o
+[100%] Linking CXX executable test_beatbox_dynamics
+[100%] Built target test_beatbox_dynamics
+[100%] Building CXX object CMakeFiles/test_tone_live_controls.dir/tests/test_tone_live_controls.cpp.o
+[100%] Linking CXX executable test_tone_live_controls
+[100%] Built target test_tone_live_controls

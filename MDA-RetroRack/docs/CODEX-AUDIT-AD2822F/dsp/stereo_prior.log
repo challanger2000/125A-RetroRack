@@ -1,0 +1,9 @@
+BeatBox rate=44100 double_error=0.205531411 original_binary32_error=0.205531361 balance_error=0.118399999 mute_negative=0.193510843 FAIL
+RingMod rate=44100 crossfeed=0.62961264 left_zero=0 nofeedback_negative=0.62961264 FAIL
+BeatBox rate=48000 double_error=0.205533629 original_binary32_error=0.205533566 balance_error=0.118399999 mute_negative=0.193510843 FAIL
+RingMod rate=48000 crossfeed=0.648251027 left_zero=0 nofeedback_negative=0.648251027 FAIL
+BeatBox rate=88200 double_error=0.205544832 original_binary32_error=0.205544801 balance_error=0.118399999 mute_negative=0.193510615 FAIL
+RingMod rate=88200 crossfeed=0.766460806 left_zero=0 nofeedback_negative=0.766460806 FAIL
+BeatBox rate=96000 double_error=0.205545546 original_binary32_error=0.205545546 balance_error=0.118399999 mute_negative=0.19351022 FAIL
+RingMod rate=96000 crossfeed=0.779918402 left_zero=0 nofeedback_negative=0.779918402 FAIL
+Stereo and dynamics: 0/8 PASS

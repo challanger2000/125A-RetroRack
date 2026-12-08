@@ -1,0 +1,6 @@
+GUI_DIALOG_EXISTING_CANCEL warning=1 bytes_unchanged=1
+GUI_DIALOG_FOREIGN_REJECT sibling_preserved=1 status=1
+GUI_DIALOG_NEW_SAVE exact=1
+GUI_DIALOG_APPROVED_OVERWRITE exact=1
+GUI_DIALOG_INVALID_LOAD retained=1 status=1
+GUI_DIALOG_VALID_LOAD recalled_exact=1

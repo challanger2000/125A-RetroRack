@@ -1,0 +1,5 @@
+fx=10 rate=88200 segment=512 changed=0 peak=0 rms=0 reference_rms=0.128604668
+fx=10 rate=88200 segment=128 changed=0 peak=0 rms=0 reference_rms=0.128604668
+fx=10 rate=88200 segment=32 changed=0 peak=0 rms=0 reference_rms=0.128604668
+fx=10 rate=88200 segment=1 changed=0 peak=0 rms=0 reference_rms=0.128604668
+diagnostic rows=4 errors=0; differences require individual investigation, no fidelity PASS
