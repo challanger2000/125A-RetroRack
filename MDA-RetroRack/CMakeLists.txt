@@ -6,6 +6,8 @@ option(MDA_BUILD_PLUGIN "Compile the 125A MDA RetroRack JUCE VST3" OFF)
 option(MDA_BUILD_HOST_TESTS "Build the standalone VST3 API test host" OFF)
 set(MDA_JUCE_SOURCE "" CACHE PATH "Local checkout of pinned JUCE")
 set(MDA_BRANDING_SOURCE "" CACHE PATH "Local checkout of pinned 125A Branding")
+set(MDA_PUBLIC_LOGO_SOURCE "" CACHE PATH "Pinned public Chopperator checkout containing byte-identical master logo")
+set(MDA_KNOBS_SOURCE "" CACHE PATH "Pinned approved 125A Knob Designer asset checkout")
 
 function(mda_strict_arithmetic target)
     target_compile_features("${target}" PUBLIC cxx_std_20)
@@ -88,19 +90,49 @@ if(MDA_BUILD_PLUGIN)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
     target_link_libraries(MdaRetroRack PRIVATE
         juce::juce_audio_processors juce::juce_gui_basics)
+    # The public, already-published copy must be byte-identical to the
+    # authoritative Branding master. Never expose the private checkout in CI.
     if(MDA_BRANDING_SOURCE)
         mda_require_pin("${MDA_BRANDING_SOURCE}" 20c4d9d2a3b37e6a8d17e693ed76d9351203c288)
         set(logo "${MDA_BRANDING_SOURCE}/125A_Logo_Master_FINAL.svg")
-        file(SHA256 "${logo}" logo_hash)
-        if(NOT logo_hash STREQUAL "54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39")
-            message(FATAL_ERROR "Authoritative logo SHA-256 mismatch: ${logo_hash}")
-        endif()
-        set(resources "$<TARGET_FILE_DIR:MdaRetroRack_VST3>/../Resources")
-        add_custom_command(TARGET MdaRetroRack_VST3 POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "${resources}"
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${logo}" "${resources}"
-            VERBATIM)
+    elseif(MDA_PUBLIC_LOGO_SOURCE)
+        mda_require_pin("${MDA_PUBLIC_LOGO_SOURCE}" 67a31cce288c988878f0649b09d1e41ef0e3bf15)
+        set(logo "${MDA_PUBLIC_LOGO_SOURCE}/resources/125A_Logo_Master_FINAL.svg")
+    else()
+        message(FATAL_ERROR "The authoritative 125A logo is required for every MDA plugin build")
     endif()
+    file(SHA256 "${logo}" logo_hash)
+    if(NOT logo_hash STREQUAL "54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39")
+        message(FATAL_ERROR "Authoritative logo SHA-256 mismatch: ${logo_hash}")
+    endif()
+    mda_require_pin("${MDA_KNOBS_SOURCE}" c09cff5d958969eb025fe09255173e65103deae9)
+    set(asset_dir "${CMAKE_CURRENT_BINARY_DIR}/mda-visual-assets")
+    file(MAKE_DIRECTORY "${asset_dir}")
+    configure_file("${logo}" "${asset_dir}/mda_logo.svg" COPYONLY)
+    set(asset_files "${asset_dir}/mda_logo.svg")
+    function(mda_knob_asset pixels scale expected_blob)
+        set(source "${MDA_KNOBS_SOURCE}/assets/mixengine/knobs/125A_MixEngine_Analog_S_${pixels}px_${scale}pct_128f.png")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" hash-object "${source}"
+                        RESULT_VARIABLE status OUTPUT_VARIABLE blob OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT status EQUAL 0 OR NOT blob STREQUAL expected_blob)
+            message(FATAL_ERROR "Approved knob asset mismatch: ${source}")
+        endif()
+        set(dest "${asset_dir}/mda_knob_${scale}.png")
+        configure_file("${source}" "${dest}" COPYONLY)
+        set(asset_files "${asset_files};${dest}" PARENT_SCOPE)
+    endfunction()
+    mda_knob_asset(64 100 f273d308cc71616ad6c006293ad8e965afd0ed5c)
+    mda_knob_asset(96 150 72b60d2e088d0bb3966143ebde1bbc2230e1232d)
+    mda_knob_asset(128 200 f228c6187aef44ab328a91eede7329e15d9c8372)
+    mda_knob_asset(192 300 697a2e1ddd730227de91b6da9c0280088a510974)
+    juce_add_binary_data(MdaVisualAssets HEADER_NAME MdaVisualAssets.h
+        NAMESPACE MdaVisualAssets SOURCES ${asset_files})
+    target_link_libraries(MdaRetroRack PRIVATE MdaVisualAssets)
+    set(resources "$<TARGET_FILE_DIR:MdaRetroRack_VST3>/../Resources")
+    add_custom_command(TARGET MdaRetroRack_VST3 POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${resources}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${logo}" "${resources}"
+        VERBATIM)
     mda_strict_arithmetic(MdaRetroRack)
     if(MDA_BUILD_GUI_AUDIT)
         # Audit-only executable: actual editor and processor shared code.

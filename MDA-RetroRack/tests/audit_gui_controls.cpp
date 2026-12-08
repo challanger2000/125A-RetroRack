@@ -474,6 +474,8 @@ static void layoutRegression(){
         check(p->add(effect.type,p->parameterEpoch()),"layout add");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
         check(bool(editor),"layout actual editor");
+        check(editor->getComponentID()=="mda-editor-assets-ready","four original 128-frame knob strips decoded with distinct end frames");
+        check(findID(*editor,"mda-canvas-branded")!=nullptr,"embedded master logo parsed");
         editor->setVisible(true);
         const auto bank=p->view().rows[0].bank;
         auto group=[&](juce::String prefix,std::array<const char*,4> names,int width,int height){
@@ -495,6 +497,10 @@ static void layoutRegression(){
         check(title&&up&&title->getBounds().getRight()+6==up->getX(),"row title/action separation");
         auto* add=findID(*editor,"mda-add-effect");
         check(add&&add->getWidth()==104&&add->getHeight()==28,"add action same dimensions");
+        auto* globalBypass=findID(*editor,"mda-header-bypass");
+        check(globalBypass&&add->getParentComponent()==globalBypass->getParentComponent()&&
+              add->getY()==globalBypass->getY()&&add->getX()-globalBypass->getRight()==6,
+              "add action fixed in header independent of scroll");
         std::vector<juce::Rectangle<int>> rowCells;
         juce::Rectangle<int> masterBounds,trimBounds;
         auto field=[&](unsigned index){
@@ -542,6 +548,8 @@ static void captureEditor(const juce::File& dir){
             check(p->add(type,p->parameterEpoch()),"add screenshot fixture");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
         check(bool(editor),"create actual production editor");
+        check(editor->getComponentID()=="mda-editor-assets-ready"&&findID(*editor,"mda-canvas-branded"),
+              "snapshot requires actual approved graphics");
         editor->setVisible(true);
         const auto bounds=editor->getLocalBounds();
         check(bounds.getWidth()>0&&bounds.getHeight()>0,"valid editor size");

@@ -1,6 +1,7 @@
 #include "Processor.hpp"
 #include "RackPresetFile.hpp"
 #include "../ParameterText.hpp"
+#include "MdaVisualAssets.h"
 
 namespace mda_rack::plugin {
 namespace {
@@ -11,6 +12,56 @@ constexpr int fieldWidth=64, fieldHeight=18, actionWidth=104, actionHeight=28, a
 constexpr int cellWidth=90, cellGap=4, cellStride=cellWidth+cellGap, controlWidth=84, controlHeight=68;
 constexpr int labelHeight=18, cellTop=42, cellRowHeight=90, cellsPerRow=9, rowInset=12;
 constexpr int globalTrimX=704, globalMasterX=804, globalLabelY=16, headerButtonY=66;
+// One immutable, shared decode per active set of editors. No audio-thread work.
+// All four approved resolutions preserve the complete 128-frame sequence.
+class KnobArt {
+public:
+    const std::array<juce::Image,4> strips{
+        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_100_png,MdaVisualAssets::mda_knob_100_pngSize),
+        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_150_png,MdaVisualAssets::mda_knob_150_pngSize),
+        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_200_png,MdaVisualAssets::mda_knob_200_pngSize),
+        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_300_png,MdaVisualAssets::mda_knob_300_pngSize)
+    };
+    bool valid() const {
+        constexpr std::array<int,4> sizes{64,96,128,192};
+        for(std::size_t n=0;n<strips.size();++n) {
+            const auto& image=strips[n];const auto size=sizes[n];
+            if(!image.isValid()||image.getWidth()!=size||image.getHeight()!=128*size)return false;
+            bool different=false;
+            for(int y=0;y<size&&!different;++y)
+                for(int x=0;x<size&&!different;++x)
+                    different=image.getPixelAt(x,y)!=image.getPixelAt(x,127*size+y);
+            if(!different)return false;
+        }
+        return true;
+    }
+};
+class RackLook final : public juce::LookAndFeel_V4 {
+    juce::SharedResourcePointer<KnobArt> art;
+public:
+    RackLook() {
+        setColour(juce::ScrollBar::thumbColourId,juce::Colour(0xff65696d));
+        setColour(juce::ScrollBar::trackColourId,juce::Colour(0xff17191c));
+    }
+    bool ready() const { return art->valid(); }
+    void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,
+                          float start,float end,juce::Slider& slider) override {
+        const auto scale=juce::Component::getApproximateScaleFactorForComponent(&slider);
+        const auto index=scale<=1.f?0u:scale<=1.5f?1u:scale<=2.f?2u:3u;
+        const auto& image=art->strips[index];
+        const int size=image.getWidth();
+        if(!image.isValid()||size<=0||image.getHeight()!=128*size) {
+            juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,start,end,slider);
+            return;
+        }
+        const int frame=juce::jlimit(0,127,juce::roundToInt(pos*127.f));
+        const int side=juce::jmin(w,h)-2;
+        if(side<=0)return;
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(image,x+(w-side)/2,y+(h-side)/2,side,side,
+                    0,frame*size,size,size);
+    }
+};
 void styleLabel(juce::Label& label) {
     label.setFont(juce::FontOptions(12.5f));
     label.setJustificationType(juce::Justification::centred);
@@ -214,11 +265,9 @@ class Canvas final : public juce::Component {
     std::unique_ptr<juce::Drawable> logo;
 public:
     Canvas() {
-        const auto module=juce::File::getSpecialLocation(juce::File::currentExecutableFile);
-        const auto path=module.getParentDirectory().getParentDirectory()
-            .getChildFile("Resources").getChildFile("125A_Logo_Master_FINAL.svg");
-        if(path.existsAsFile()&&path.getSize()<=1024*1024)
-            logo=juce::Drawable::createFromImageFile(path);
+        logo=juce::Drawable::createFromImageData(MdaVisualAssets::mda_logo_svg,
+                                                  MdaVisualAssets::mda_logo_svgSize);
+        setComponentID(logo?"mda-canvas-branded":"mda-canvas-logo-missing");
     }
     void paint(juce::Graphics& g) override {
         // Subtle diagonal brushed-metal treatment; vector-only, no bitmap
@@ -233,18 +282,19 @@ public:
         g.drawRoundedRectangle(12.f,10.f,896.f,104.f,5.f,1.f);
         g.setColour(edge.withAlpha(.55f));
         g.drawVerticalLine(690,18.f,106.f);
-        if(logo)logo->drawWithin(g,{24.f,17.f,84.f,38.f},juce::RectanglePlacement::centred,1.f);
+        if(logo)logo->drawWithin(g,{24.f,17.f,84.f,42.f},juce::RectanglePlacement::centred,1.f);
         g.setColour(text);
         g.setFont(juce::FontOptions(23.f,juce::Font::bold));
-        g.drawText("MDA RetroRack",118,15,270,30,juce::Justification::centredLeft);
+        g.drawText("MDA RetroRack",118,15,550,30,juce::Justification::centred);
         g.setColour(muted);
         g.setFont(juce::FontOptions(12.f));
-        g.drawText("35 EFFECTS  /  STEREO RACK",118,44,270,16,juce::Justification::centredLeft);
+        g.drawText("35 EFFECTS  /  STEREO RACK",118,44,550,16,juce::Justification::centred);
     }
 };
 
 class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
     Processor& processor;
+    RackLook look;
     Canvas content;
     juce::Viewport viewport;
     juce::Component list;
@@ -340,8 +390,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
                 rows.push_back(std::move(row));
                 y+=h+8;
             }
-            add.setBounds(rowInset,y+4,actionWidth,actionHeight);
-            list.setSize(w,y+actionHeight+12);
+            list.setSize(w,juce::jmax(1,y));
         }
         master->sync();
         trim->sync();
@@ -357,6 +406,8 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
 
 public:
     explicit Editor(Processor& p):AudioProcessorEditor(p),processor(p) {
+        setLookAndFeel(&look);
+        setComponentID(look.ready()?"mda-editor-assets-ready":"mda-editor-assets-invalid");
         addAndMakeVisible(content);
         content.setSize(initialWidth,initialHeight);
         load.setComponentID("mda-header-load");save.setComponentID("mda-header-save");
@@ -382,7 +433,8 @@ public:
         viewport.setViewedComponent(&list,false);
         viewport.setScrollBarsShown(true,false);
         add.setComponentID("mda-add-effect");
-        list.addAndMakeVisible(add);
+        content.addAndMakeVisible(add);
+        add.setBounds(464,headerButtonY,actionWidth,actionHeight);
         load.setBounds(24,headerButtonY,actionWidth,actionHeight);
         save.setBounds(134,headerButtonY,actionWidth,actionHeight);
         bypass.setBounds(354,headerButtonY,actionWidth,actionHeight);
@@ -412,7 +464,7 @@ public:
         timerCallback();
         startTimerHz(20);
     }
-    ~Editor() override { stopTimer(); viewport.setViewedComponent(nullptr,false); }
+    ~Editor() override { stopTimer(); viewport.setViewedComponent(nullptr,false); setLookAndFeel(nullptr); }
 
     void resized() override {
         const auto w=getWidth();

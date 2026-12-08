@@ -1,0 +1,7 @@
+# Branded GUI completion — 2026-12-08
+
+W30 remains an internal unbranded verification build. The current master at 125A-Branding commit 20c4d9d2a3b37e6a8d17e693ed76d9351203c288, blob bd398ffa3b728b1a847bb519fad8168222bccb48, is byte-identical to the already public copy in 125A-Chopperator-Final commit 67a31cce288c988878f0649b09d1e41ef0e3bf15. CMake requires one of those pinned checkouts and verifies the authoritative SHA256 before embedding the original SVG and copying it into the bundle. This is not a redraw or new public disclosure of private assets. No dependency on host executable paths remains for the logo.
+
+Approved MixEngine Analog S filmstrips from 125A-Knob-Designer commit c09cff5d958969eb025fe09255173e65103deae9 (generated-assets-v0.1.0): exact four source blobs, 64/96/128/192 px, 128 frames each, all embedded. A shared immutable image set uses scale-specific artwork and normalized position mapped to frames 0–127. All decode/painting is on the GUI side. No parameter identity, gestures, values, DSP, state, host adapter or audio callbacks modified. Header title centered in left section, Add Effect always visible in header, scrollbar neutral; prior grid retained.
+
+Native GUI tests require the actual parsed logo and all four decoded strip geometries with distinct endpoints, and verify fixed Add Effect placement. New Windows build and actual branded screenshots required before owner handoff; visual approval and real DAW acceptance remain NOT RUN. No public release authorized.
