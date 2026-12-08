@@ -4,10 +4,23 @@
 
 namespace mda_rack::plugin {
 namespace {
-const auto canvas=juce::Colour(0xff17191c), panel=juce::Colour(0xff24282d);
+const auto canvas=juce::Colour(0xff17191c), panel=juce::Colour(0xff22252a);
 const auto edge=juce::Colour(0xff54585e), text=juce::Colour(0xffe6e5e3), red=juce::Colour(0xffde4435);
-constexpr int fieldWidth=64, fieldHeight=18, rowActionWidth=80, actionHeight=28, actionGap=6;
-constexpr int headerActionWidth=104, headerActionHeight=34;
+const auto muted=juce::Colour(0xffb5b8bc);
+constexpr int fieldWidth=64, fieldHeight=18, actionWidth=104, actionHeight=28, actionGap=6;
+constexpr int cellWidth=90, cellGap=4, cellStride=cellWidth+cellGap, controlWidth=84, controlHeight=68;
+constexpr int labelHeight=18, cellTop=42, cellRowHeight=90, cellsPerRow=9, rowInset=12;
+constexpr int globalTrimX=704, globalMasterX=804, globalLabelY=16, headerButtonY=66;
+void styleLabel(juce::Label& label) {
+    label.setFont(juce::FontOptions(12.5f));
+    label.setJustificationType(juce::Justification::centred);
+    label.setColour(juce::Label::textColourId,muted);
+    label.setBorderSize(juce::BorderSize<int>(0));
+}
+void placeControl(juce::Label& label,juce::Slider& control,int x,int y) {
+    label.setBounds(x,y,cellWidth,labelHeight);
+    control.setBounds(x+(cellWidth-controlWidth)/2,y+labelHeight,controlWidth,controlHeight);
+}
 void styleAction(juce::TextButton& b) {
     b.setColour(juce::TextButton::buttonColourId,panel);
     b.setColour(juce::TextButton::buttonOnColourId,red.darker(.35f));
@@ -109,9 +122,12 @@ public:
         title.setText(string(definition->name)+"  ·  "+juce::String(info.bank+1),
                       juce::dontSendNotification);
         title.setFont(juce::FontOptions(15.f,juce::Font::bold));
+        title.setBorderSize(juce::BorderSize<int>(0));
+        title.setJustificationType(juce::Justification::centredLeft);
         title.setColour(juce::Label::textColourId,text);
         addAndMakeVisible(title);
         const auto prefix="mda-row-"+juce::String(info.bank)+"-";
+        title.setComponentID(prefix+"title");
         up.setComponentID(prefix+"up");down.setComponentID(prefix+"down");
         remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");
         for(auto* button : {&up,&down,&remove,&bypass}) {styleAction(*button);addAndMakeVisible(button);}
@@ -133,8 +149,8 @@ public:
             Cell cell{std::make_unique<juce::Label>(),
                       std::make_unique<Control>(processor,parameterIndex(info.bank,k),epoch,info.defaults[k])};
             cell.label->setText(string(definition->parameters[k]),juce::dontSendNotification);
-            cell.label->setJustificationType(juce::Justification::centred);
-            cell.label->setColour(juce::Label::textColourId,text);
+            styleLabel(*cell.label);
+            cell.label->setComponentID("mda-label-"+juce::String(parameterIndex(info.bank,k)));
             cell.control->setTitle(string(definition->parameters[k]));
             addAndMakeVisible(*cell.label);
             addAndMakeVisible(*cell.control);
@@ -143,8 +159,8 @@ public:
         sync();
     }
     int preferredHeight() const noexcept {
-        if(info.type==Fx::SpecMeter)return 104;
-        return 36+88*static_cast<int>((cells.size()+8)/9);
+        if(info.type==Fx::SpecMeter)return 116;
+        return cellTop+cellRowHeight*static_cast<int>((cells.size()+cellsPerRow-1)/cellsPerRow)+4;
     }
     void sync() {
         bypass.setToggleState(processor.parameter(parameterIndex(info.bank,controls)).getValue()>=.5f,
@@ -165,29 +181,32 @@ public:
         g.fillRoundedRectangle(body,5.f);
         g.setColour(edge);
         g.drawRoundedRectangle(body,5.f,1.f);
+        g.setColour(edge.withAlpha(.55f));
+        g.drawHorizontalLine(36,float(rowInset),float(getWidth()-rowInset));
         if(info.type!=Fx::SpecMeter)return;
+        g.setColour(canvas);
+        g.fillRoundedRectangle(12.f,42.f,float(getWidth()-24),62.f,3.f);
+        g.setColour(edge.withAlpha(.45f));
+        for(int y:{52,77,102})g.drawHorizontalLine(y,20.f,float(getWidth()-20));
         const float bar=float(getWidth()-40)/26.f;
         for(unsigned i=0;i<26;++i) {
             const float db=juce::Decibels::gainToDecibels(meter[i],-70.f);
             const float value=std::clamp((db+70.f)/70.f,0.f,1.f);
             g.setColour(i<13?red:juce::Colour(0xffd69a60));
-            g.fillRect(20.f+float(i)*bar,96.f-53.f*value,bar-3.f,53.f*value);
+            g.fillRect(20.f+float(i)*bar,102.f-53.f*value,bar-3.f,53.f*value);
         }
     }
     void resized() override {
-        auto header=getLocalBounds().removeFromTop(34).reduced(6,3);
+        auto header=getLocalBounds().removeFromTop(38).reduced(rowInset,5);
         for(auto* action:{&remove,&bypass,&down,&up}){
-            action->setBounds(header.removeFromRight(rowActionWidth).withHeight(actionHeight));
+            action->setBounds(header.removeFromRight(actionWidth).withHeight(actionHeight));
             header.removeFromRight(actionGap);
         }
         title.setBounds(header);
-        constexpr int perRow=9;
-        const auto cellWidth=(getWidth()-12)/perRow;
-        for(std::size_t n=0;n<cells.size();++n) {
-            auto rect=juce::Rectangle<int>(6+int(n%perRow)*cellWidth,35+int(n/perRow)*88,cellWidth,86);
-            cells[n].label->setBounds(rect.removeFromTop(17));
-            cells[n].control->setBounds(rect.reduced(3,0));
-        }
+        for(std::size_t n=0;n<cells.size();++n)
+            placeControl(*cells[n].label,*cells[n].control,
+                         rowInset+int(n%cellsPerRow)*cellStride,
+                         cellTop+int(n/cellsPerRow)*cellRowHeight);
     }
 };
 
@@ -202,22 +221,25 @@ public:
             logo=juce::Drawable::createFromImageFile(path);
     }
     void paint(juce::Graphics& g) override {
-        g.fillAll(canvas);
-        g.setColour(juce::Colour(0xff22252a));
-        for(int y=0;y<getHeight();y+=4)
-            for(int x=(y%8);x<getWidth();x+=8)
-                g.fillRect(x,y,5,2);
+        // Subtle diagonal brushed-metal treatment; vector-only, no bitmap
+        // allocation or reflection competing with the controls.
+        g.fillAll(juce::Colour(0xff111316));
+        g.setColour(juce::Colour(0xff191b1e));
+        for(int x=-getHeight();x<getWidth();x+=7)
+            g.drawLine(float(x),0.f,float(x+getHeight()),float(getHeight()),1.f);
         g.setColour(panel);
-        g.fillRoundedRectangle(12.f,10.f,896.f,68.f,7.f);
+        g.fillRoundedRectangle(12.f,10.f,896.f,104.f,5.f);
         g.setColour(edge);
-        g.drawRoundedRectangle(12.f,10.f,896.f,68.f,7.f,1.f);
-        if(logo)logo->drawWithin(g,{24.f,21.f,84.f,44.f},juce::RectanglePlacement::centred,1.f);
+        g.drawRoundedRectangle(12.f,10.f,896.f,104.f,5.f,1.f);
+        g.setColour(edge.withAlpha(.55f));
+        g.drawVerticalLine(690,18.f,106.f);
+        if(logo)logo->drawWithin(g,{24.f,17.f,84.f,38.f},juce::RectanglePlacement::centred,1.f);
         g.setColour(text);
-        g.setFont(juce::FontOptions(22.f,juce::Font::bold));
-        g.drawText("MDA RetroRack",117,18,190,43,juce::Justification::centredLeft);
-        g.setFont(juce::FontOptions(13.f));
-        g.drawText("Master Mix",832,12,76,15,juce::Justification::centred);
-        g.drawText("Output Trim",750,12,76,15,juce::Justification::centred);
+        g.setFont(juce::FontOptions(23.f,juce::Font::bold));
+        g.drawText("MDA RetroRack",118,15,270,30,juce::Justification::centredLeft);
+        g.setColour(muted);
+        g.setFont(juce::FontOptions(12.f));
+        g.drawText("35 EFFECTS  /  STEREO RACK",118,44,270,16,juce::Justification::centredLeft);
     }
 };
 
@@ -229,7 +251,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
     juce::TextButton add{"Add Effect"},load{"Load Rack"},save{"Save Rack"};
     juce::TextButton bypass{"Bypass"};
     juce::TextButton output{"OUT --"};
-    juce::Label status;
+    juce::Label status,masterLabel,trimLabel;
     std::unique_ptr<Control> master,trim;
     std::vector<std::unique_ptr<Row>> rows;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -290,7 +312,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             master=std::make_unique<Control>(processor,masterIndex,epoch,1.f);
             master->setTitle("Master Mix");
             content.addAndMakeVisible(*master);
-            master->setBounds(832,24,76,54);
+            placeControl(masterLabel,*master,globalMasterX,globalLabelY);
             trim=std::make_unique<Control>(processor,trimIndex,epoch,1.f);
             trim->setTitle("Output Trim");
             trim->setTooltip("Output attenuation: 100% unity, 0% mute; not a limiter.");
@@ -301,7 +323,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             };
             trim->setTextValueSuffix({});
             content.addAndMakeVisible(*trim);
-            trim->setBounds(750,24,76,54);
+            placeControl(trimLabel,*trim,globalTrimX,globalLabelY);
             const juce::ScopedValueSetter scoped(applySize,true);
             setSize(view.width,juce::roundToInt(float(view.width)*initialHeight/initialWidth));
         }
@@ -316,10 +338,10 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
                 row->setBounds(0,y,w,h);
                 list.addAndMakeVisible(*row);
                 rows.push_back(std::move(row));
-                y+=h+5;
+                y+=h+8;
             }
-            add.setBounds(0,y,w,34);
-            list.setSize(w,y+40);
+            add.setBounds(rowInset,y+4,actionWidth,actionHeight);
+            list.setSize(w,y+actionHeight+12);
         }
         master->sync();
         trim->sync();
@@ -341,20 +363,29 @@ public:
         output.setComponentID("mda-header-output");bypass.setComponentID("mda-header-bypass");
         for(auto* button : {&load,&save,&bypass}){styleAction(*button);content.addAndMakeVisible(button);}
         styleBypass(bypass);styleAction(output);styleAction(add);
+        styleLabel(masterLabel);styleLabel(trimLabel);
+        masterLabel.setComponentID("mda-label-"+juce::String(masterIndex));
+        trimLabel.setComponentID("mda-label-"+juce::String(trimIndex));
+        masterLabel.setText("Master Mix",juce::dontSendNotification);
+        trimLabel.setText("Output Trim",juce::dontSendNotification);
+        content.addAndMakeVisible(masterLabel);content.addAndMakeVisible(trimLabel);
         content.addAndMakeVisible(status);
+        status.setFont(juce::FontOptions(12.5f));
+        status.setColour(juce::Label::textColourId,text);
         content.addAndMakeVisible(output);
-        output.setBounds(530,27,headerActionWidth,headerActionHeight);
+        output.setBounds(244,headerButtonY,actionWidth,actionHeight);
         output.setTooltip("Last callback sample peak. OVER is latched until clicked. No output limiting.");
         output.onClick=[this]{processor.acknowledgeOutputWarnings();};
         content.addAndMakeVisible(viewport);
         status.setBounds(16,570,880,24);
-        viewport.setBounds(15,86,890,483);
+        viewport.setBounds(15,124,890,445);
         viewport.setViewedComponent(&list,false);
         viewport.setScrollBarsShown(true,false);
+        add.setComponentID("mda-add-effect");
         list.addAndMakeVisible(add);
-        load.setBounds(310,27,headerActionWidth,headerActionHeight);
-        save.setBounds(420,27,headerActionWidth,headerActionHeight);
-        bypass.setBounds(640,27,headerActionWidth,headerActionHeight);
+        load.setBounds(24,headerButtonY,actionWidth,actionHeight);
+        save.setBounds(134,headerButtonY,actionWidth,actionHeight);
+        bypass.setBounds(354,headerButtonY,actionWidth,actionHeight);
         load.onClick=[this]{choose(false);};
         save.onClick=[this]{choose(true);};
         bypass.onClick=[this]{

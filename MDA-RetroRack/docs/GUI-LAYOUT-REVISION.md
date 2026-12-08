@@ -1,0 +1,7 @@
+# MDA RetroRack — visual layout revision
+
+Baseline: 35cb4886be29e91115eba0ce8a15d7db73580c63 (Codex GO product 8a707a7ecb2b2ac0494ea8d5f1740dcff4f34ec4). Owner requested GUI cleanup before the DAW test. Fixed logical 920 × 600 canvas and existing continuous resizing retained. No DSP, IDs, state, parameter values, gestures, save policies or callback code changed. Existing JUCE control rendering retained; no private branding/filmstrip asset copied or recreated.
+
+Design: near-black low-contrast diagonal texture, distinct header and module separators, consistent 104 × 28 buttons, identical 90 × 18 caption / 84 × 68 slider / 64 × 18 value field geometry including master/trim. Nine left-aligned columns with 94 px pitch, 90 px row pitch. Compact Add Effect action instead of full-width bar; meter in separate dark well. Header no longer compresses the global knobs. Scroll viewport remains within original canvas.
+
+Regression: layout checks inspect all 35 actual component trees and 281 caption/control pairs, including no clipping, common baselines, spacing and non-overlap. Native snapshot fixture adds dense module and meter scene. These changes have NOT yet been compiled or run under Windows; visual approval must use the actual native snapshots rather than a mock-up. No build triggered by this commit; consolidate next visual verification with private package build once layout is approved. No product release authorization.

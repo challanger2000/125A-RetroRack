@@ -468,7 +468,7 @@ static void savePathRegression(){
 
 // Inspect actual child component bounds, not a duplicated layout model.
 static void layoutRegression(){
-    unsigned buttons=0,fields=0,scenes=0;
+    unsigned buttons=0,fields=0,labels=0,scenes=0;
     for(const auto& effect:effects){
         auto p=std::make_unique<Processor>();
         check(p->add(effect.type,p->parameterEpoch()),"layout add");
@@ -487,8 +487,16 @@ static void layoutRegression(){
                 prior=r;++buttons;
             }
         };
-        group("mda-header-",{"load","save","output","bypass"},104,34);
-        group("mda-row-"+juce::String(bank)+"-",{"up","down","bypass","remove"},80,28);
+        group("mda-header-",{"load","save","output","bypass"},104,28);
+        group("mda-row-"+juce::String(bank)+"-",{"up","down","bypass","remove"},104,28);
+        const auto prefix="mda-row-"+juce::String(bank)+"-";
+        auto* title=findID(*editor,prefix+"title");
+        auto* up=findID(*editor,prefix+"up");
+        check(title&&up&&title->getBounds().getRight()+6==up->getX(),"row title/action separation");
+        auto* add=findID(*editor,"mda-add-effect");
+        check(add&&add->getWidth()==104&&add->getHeight()==28,"add action same dimensions");
+        std::vector<juce::Rectangle<int>> rowCells;
+        juce::Rectangle<int> masterBounds,trimBounds;
         auto field=[&](unsigned index){
             auto* slider=dynamic_cast<juce::Slider*>(findID(*editor,"mda-param-"+juce::String(index)));
             check(slider!=nullptr,"actual slider");
@@ -496,22 +504,41 @@ static void layoutRegression(){
             check(label&&label->getWidth()==64&&label->getHeight()==18,"equal actual value field dimensions");
             check(slider->findColour(juce::Slider::textBoxBackgroundColourId)==juce::Colour(0xff17191c),"equal field background");
             check(slider->findColour(juce::Slider::textBoxOutlineColourId)==juce::Colour(0xff54585e),"equal field outline");
-            ++fields;
+            auto* caption=dynamic_cast<juce::Label*>(findID(*editor,"mda-label-"+juce::String(index)));
+            check(caption&&caption->getParentComponent()==slider->getParentComponent(),"matching parameter caption");
+            const auto c=caption->getBounds(),s=slider->getBounds();
+            check(c.getWidth()==90&&c.getHeight()==18&&s.getWidth()==84&&s.getHeight()==68,"equal caption and control geometry");
+            check(c.getCentreX()==s.getCentreX()&&c.getBottom()==s.getY(),"caption centered on control");
+            const auto combined=c.getUnion(s);
+            check(slider->getParentComponent()->getLocalBounds().contains(combined),"control not clipped by parent");
+            check(slider->getLocalBounds().contains(label->getBounds()),"value field not clipped");
+            if(index==masterIndex)masterBounds=combined;
+            else if(index==trimIndex)trimBounds=combined;
+            else {
+                const auto k=rowCells.size();
+                check(c.getX()==12+int(k%9)*94&&c.getY()==42+int(k/9)*90,"fixed row grid");
+                for(auto prior:rowCells)check(!combined.intersects(prior),"no overlapping control cells");
+                check(c.getY()>title->getBottom(),"no header overlap");
+                rowCells.push_back(combined);
+            }
+            ++fields;++labels;
         };
         field(masterIndex);field(trimIndex);
+        check(masterBounds.getY()==trimBounds.getY()&&masterBounds.getX()-trimBounds.getX()==100,
+              "global controls aligned");
         for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
         ++scenes;
     }
-    check(scenes==35&&buttons==280&&fields==281,"complete layout inventory");
-    std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u PASS\n",scenes,buttons,fields);
+    check(scenes==35&&buttons==280&&fields==281&&labels==281,"complete layout inventory");
+    std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u aligned_labels=%u PASS\n",scenes,buttons,fields,labels);
 }
 
 // Source-built production editor snapshot; not a host desktop screenshot.
 static void captureEditor(const juce::File& dir){
     check(dir.createDirectory().wasOk(),"create screenshot directory");
-    auto capture=[&](const char* name,bool populated){
+    auto capture=[&](const char* name,std::initializer_list<Fx> types){
         auto p=std::make_unique<Processor>();
-        if(populated)for(auto type:{Fx::Overdrive,Fx::RoundPan,Fx::Delay})
+        for(auto type:types)
             check(p->add(type,p->parameterEpoch()),"add screenshot fixture");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
         check(bool(editor),"create actual production editor");
@@ -538,8 +565,9 @@ static void captureEditor(const juce::File& dir){
         check(read.isValid()&&read.getWidth()==image.getWidth()&&read.getHeight()==image.getHeight(),"PNG readback");
         std::printf("EDITOR_SNAPSHOT %s %dx%d\\n",name,image.getWidth(),image.getHeight());
     };
-    capture("MDA-RetroRack-empty.png",false);
-    capture("MDA-RetroRack-three-effects.png",true);
+    capture("MDA-RetroRack-empty.png",{});
+    capture("MDA-RetroRack-three-effects.png",{Fx::Overdrive,Fx::RoundPan,Fx::Delay});
+    capture("MDA-RetroRack-dense-and-meter.png",{Fx::Vocoder,Fx::SpecMeter});
 }
 
 // Hold the actual JUCE parameter listener lock via a gesture callback.
