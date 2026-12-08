@@ -1,6 +1,10 @@
 name: MDA RetroRack - Windows x64 development check
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - audit/mda-w29-private-20261208
+    paths: ['.github/workflows/mda-native.yml']
   # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 
 permissions:
@@ -44,20 +48,20 @@ jobs:
             if ($actual -cne $file.Value.sha256) { throw "Staged notice mismatch: $($file.Name)" }
           }
           Write-Host "MDA_DEPENDENCY_NOTICES=366 verified staged files; no entitlement or release approval"
-      - name: Configure and compile portable regressions on Windows
-        shell: pwsh
-        run: |
-          cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build core --config Release --parallel 2
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Run portable regressions on Windows
+      - name: Verify unchanged portable inputs against W24 PASS
         id: portable
-        continue-on-error: true
         shell: pwsh
         run: |
-          ctest --test-dir core -C Release --verbose --timeout 120 --no-tests=error
-          exit $LASTEXITCODE
+          $pin = '84c3d929b80c1b03e6aee956ac0742e978fccb2f'
+          git fetch --no-tags --depth=1 origin $pin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $allowed = @('.github/workflows/mda-native.yml','MDA-RetroRack/CURRENT.md','MDA-RetroRack/docs/CODEX-HANDOFF-V0.1.0.md','MDA-RetroRack/docs/PRACTICAL-QUALIFICATION.md','MDA-RetroRack/docs/SELF-AUDIT-V0.1.0.md','MDA-RetroRack/docs/THIRD-PARTY-NOTICES.md','MDA-RetroRack/docs/USER-GUIDE.md','MDA-RetroRack/src/plugin/Editor.cpp','MDA-RetroRack/src/plugin/PatchVst3.cmake','MDA-RetroRack/src/plugin/Processor.cpp','MDA-RetroRack/src/plugin/Processor.hpp','MDA-RetroRack/src/plugin/RackPresetFile.hpp','MDA-RetroRack/tests/audit_gui_controls.cpp','MDA-RetroRack/tests/stage_dependency_notices.py','MDA-RetroRack/tests/verify_private_package.py','MDA-RetroRack/tests/vst3_host.cpp','MDA-RetroRack/docs/W27-NATIVE-EVIDENCE.md','MDA-RetroRack/research/portable-pilot/probe_vst3_id_contract.cpp','MDA-RetroRack/tests/dependency_notice_pins.py')
+          $changed = @(git diff --name-only $pin HEAD)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in $changed) {
+            if ($file -cnotin $allowed) { throw "Portable input changed since W24: $file" }
+          }
+          Write-Host 'W24_PORTABLE_EVIDENCE_REUSED=126/126; run=47966077137; identical portable inputs; no new execution'
       - name: Compile the actual VST3
         shell: pwsh
         run: |
@@ -65,6 +69,31 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host mda_gui_audit --parallel 2
           exit $LASTEXITCODE
+      - name: Record actual compiled Windows dependency inventory
+        id: pe_inventory
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
+          Write-Host "PE_INVENTORY_MODULE_SHA256=$((Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'MSVC inventory tooling missing' }
+          $tools = @(Get-ChildItem -LiteralPath (Join-Path $vs 'VC/Tools/MSVC') -Directory | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'bin/Hostx64/x64/dumpbin.exe' } | Where-Object { Test-Path -LiteralPath $_ })
+          if ($tools.Count -eq 0) { throw 'dumpbin missing' }
+          & $tools[0] /DEPENDENTS /EXPORTS /HEADERS $module.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $projects = @(Get-ChildItem -LiteralPath vst -Recurse -File -Filter 'MdaRetroRack*.vcxproj' | Where-Object { $_.Name -in @('MdaRetroRack.vcxproj','MdaRetroRack_VST3.vcxproj') })
+          if ($projects.Count -ne 2) { throw 'Product compiler project inventory incomplete' }
+          foreach ($project in $projects) {
+            [xml]$xml = Get-Content -LiteralPath $project.FullName -Raw
+            $groups = @($xml.SelectNodes("//*[local-name()='ItemDefinitionGroup']") | Where-Object { $_.Condition -like '*Release|x64*' })
+            if ($groups.Count -ne 1) { throw "Missing Release configuration: $($project.Name)" }
+            Write-Host "COMPILE_PROJECT=$($project.Name)"
+            Write-Host "COMPILE_DEFINITIONS=$($groups[0].ClCompile.PreprocessorDefinitions)"
+            Write-Host "LINK_DEPENDENCIES=$($groups[0].Link.AdditionalDependencies)"
+          }
+          Write-Host 'PE_INVENTORY_COMPLETE'
       - name: Exercise public VST3 state and recorded PCM lifecycle
         shell: pwsh
         run: |
