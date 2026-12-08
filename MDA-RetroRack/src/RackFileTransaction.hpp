@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include "ProjectStream.hpp"
 
 namespace mda_rack::rack_file {
 inline constexpr std::size_t chunkBytes=64*1024;
@@ -27,5 +28,16 @@ bool replaceVerified(Transaction& io,std::span<const std::uint8_t> bytes){
         at+=count;
     }
     return io.finishRead()&&io.commit();
+}
+// A file may change after the initial size query. Bound all actual reads by
+// that size, reject premature EOF and probe for trailing data. Keep the
+// previous destination on any transport/size/allocation failure.
+template<class Read>
+bool readVerified(Read read,std::int64_t size,std::size_t budget,std::vector<std::uint8_t>& out){
+    if(size<=0||budget>project_stream::signedLimit||static_cast<std::uint64_t>(size)>budget)return false;
+    std::vector<std::uint8_t> next;
+    const auto expected=static_cast<std::size_t>(size);
+    if(!project_stream::readAll(read,expected,next)||next.size()!=expected)return false;
+    out.swap(next);return true;
 }
 }

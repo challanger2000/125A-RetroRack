@@ -37,7 +37,53 @@ struct Io {
     bool finishRead(){check(reading&&offset==temporary.size());reading=false;return verified=fault!=Fault::extraByte&&fault!=Fault::endRead;}
     bool commit(){check(verified&&!reading&&!writing);++commits;if(fault==Fault::replace)return false;destination=temporary;return true;}
 };
+static void checkRead(){
+    using namespace mda_rack::project_stream;
+    unsigned controls=0,failures=0;
+    const std::vector<std::uint8_t> original{11,22,33};
+    for(std::size_t size:{std::size_t(1),std::size_t(32767),std::size_t(32768),std::size_t(32769),std::size_t(65553)}){
+        std::vector<std::uint8_t> data(size);
+        for(std::size_t i=0;i<size;++i)data[i]=static_cast<std::uint8_t>(i*31+17);
+        for(std::size_t limit:{std::size_t(7),std::size_t(32768)}){
+            std::size_t offset=0;
+            auto read=[&](std::uint8_t* dest,std::int32_t n)->Transfer{
+                auto count=std::min({limit,std::size_t(n),data.size()-offset});
+                std::copy_n(data.data()+offset,count,dest);offset+=count;
+                return {StreamStatus::ok,static_cast<std::int32_t>(count)};
+            };
+            auto out=original;check(readVerified(read,static_cast<std::int64_t>(size),size,out)&&out==data&&offset==size);++controls;
+        }
+        // Negative transport, short/trailing data, invalid lengths and actual
+        // callback failure at the final EOF probe. No commit on any failure.
+        for(int fault=0;fault<9;++fault){
+            auto out=original;std::size_t offset=0;unsigned calls=0;
+            const auto actual=size+(fault==1?1u:0u)-(fault==0?1u:0u);
+            auto read=[&](std::uint8_t* dest,std::int32_t n)->Transfer{
+                ++calls;check(offset<=size+1);
+                if(fault==2)return {StreamStatus::error,0};
+                if(fault==3)return {StreamStatus::ok,-1};
+                if(fault==4)return {StreamStatus::ok,n+1};
+                if(fault==5&&offset==size)return {StreamStatus::error,0};
+                if(fault==8)throw std::bad_alloc();
+                const auto count=std::min(std::size_t(n),actual-offset);
+                for(std::size_t i=0;i<count;++i)dest[i]=static_cast<std::uint8_t>((offset+i)*31+17);
+                offset+=count;return {StreamStatus::ok,static_cast<std::int32_t>(count)};
+            };
+            const auto declared=fault==6?0:static_cast<std::int64_t>(size);
+            const auto budget=fault==7?size-1:size;
+            check(!readVerified(read,declared,budget,out)&&out==original&&offset<=size+1);
+            if(fault==6||fault==7)check(calls==0);
+            ++failures;
+        }
+    }
+    auto out=original;auto never=[](std::uint8_t*,std::int32_t)->Transfer{std::abort();};
+    check(!readVerified(never,-1,1024,out)&&out==original);++failures;
+    check(!readVerified(never,1,signedLimit+1,out)&&out==original);++failures;
+    check(controls==10&&failures==47);
+    std::printf("RACK_FILE_READ %u exact reads, %u rejected transport/size/allocation cases PASS\n",controls,failures);
+}
 int main(){
+    checkRead();
     unsigned controls=0,failures=0;
     for(const std::size_t size:{std::size_t(1),chunkBytes-1,chunkBytes,chunkBytes+1,2*chunkBytes+17}){
         std::vector<std::uint8_t> data(size);

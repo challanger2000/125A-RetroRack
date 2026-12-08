@@ -43,6 +43,23 @@ public:
     }
     bool commit(){return temporary.overwriteTargetFileWithTemporary();}
 };
+inline bool readSelectedRackBytes(const juce::File& selected,std::size_t budget,std::vector<std::uint8_t>& bytes){
+    if(selected==juce::File{}||!selected.existsAsFile())return false;
+    try {
+        juce::FileInputStream input(selected);
+        if(!input.openedOk())return false;
+        const auto size=input.getTotalLength();
+        return rack_file::readVerified([&](std::uint8_t* dest,std::int32_t count){
+            const auto n=input.read(dest,count);
+            return project_stream::Transfer{input.getStatus().wasOk()?project_stream::StreamStatus::ok:project_stream::StreamStatus::error,n};
+        },size,budget,bytes);
+    }catch(const std::bad_alloc&){return false;}
+}
+}
+inline bool loadSelectedRackFile(Processor& processor,const juce::File& selected,project_recall::Order::Ticket ticket){
+    std::vector<std::uint8_t> bytes;
+    return ticket!=0&&detail::readSelectedRackBytes(selected,maximumProjectBytes,bytes)
+        &&processor.loadPreset(std::span<const std::uint8_t>(bytes),ticket);
 }
 // Only the exact path which the file chooser confirmed is eligible.
 // Reject all other suffixes before capture or write, never rewrite the path.

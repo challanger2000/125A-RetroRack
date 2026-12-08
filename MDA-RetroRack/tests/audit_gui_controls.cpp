@@ -394,7 +394,22 @@ static void savePathRegression(){
         check(large.loadFileAsData(readback)&&readback.getSize()==payload.size()&&
               std::memcmp(readback.getData(),payload.data(),payload.size())==0,"actual multi-chunk persisted bytes");
     }
-    std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2");
+    std::vector<std::uint8_t> readback{9,8,7};
+    check(detail::readSelectedRackBytes(large,payload.size(),readback)&&readback==payload,"actual bounded multi-chunk read");
+    check(!detail::readSelectedRackBytes(large,payload.size()-1,readback)&&readback==payload,"actual oversize read rollback");
+    auto loaded=std::make_unique<Processor>();
+    check(loadSelectedRackFile(*loaded,valid,loaded->beginPresetRecall(loaded->parameterEpoch())),"load actual selected preset");
+    juce::MemoryBlock loadedState;
+    check(loaded->saveProjectState(loadedState)&&loadedState==expected,"loaded exact selected preset");
+    const auto beforeEpoch=loaded->parameterEpoch();
+    const auto corrupt=temp.getChildFile("corrupt.mdarack");
+    check(corrupt.replaceWithData(sentinel,sizeof(sentinel)),"corrupt fixture");
+    for(const auto& path:{corrupt,absentParent,directoryTarget}){
+        check(!loadSelectedRackFile(*loaded,path,loaded->beginPresetRecall(beforeEpoch)),"invalid selected preset rejected");
+        juce::MemoryBlock after;
+        check(loaded->parameterEpoch()==beforeEpoch&&loaded->saveProjectState(after)&&after==loadedState,"failed selected read/recall keeps state");
+    }
+    std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2 bounded_load=PASS");
 }
 
 // Inspect actual child component bounds, not a duplicated layout model.

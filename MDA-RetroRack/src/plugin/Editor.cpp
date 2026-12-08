@@ -248,7 +248,6 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             if(!safe||safe->processor.view().epoch!=expected)return;
             const auto path=file.getResult();
             if(path==juce::File{})return;
-            juce::MemoryBlock bytes;
             bool ok;
             if(saving) {
                 // The chooser's overwrite confirmation applies ONLY to
@@ -260,9 +259,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
                 ok=saveSelectedRackFile(safe->processor,path);
             } else {
                 const auto ticket=safe->processor.beginPresetRecall(expected);
-                const auto size=path.getSize();
-                ok=ticket!=0&&size>0&&size<=maximumProjectBytes
-                    &&path.loadFileAsData(bytes)&&safe->processor.loadPreset(bytes,ticket);
+                ok=loadSelectedRackFile(safe->processor,path,ticket);
             }
             safe->status.setText(ok?juce::String{}:juce::String("The rack could not be saved or loaded."),
                                  juce::dontSendNotification);
