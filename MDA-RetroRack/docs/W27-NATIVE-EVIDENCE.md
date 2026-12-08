@@ -31,3 +31,28 @@ The exact JUCE pin was retained. Reviewed SmoothedValue reset, target and skip (
 ## Limits
 
 Self-audit remains open for remaining applicable external dependency semantic/attribution reconciliation. HarfBuzz file preservation and Unicode attribution supplement have been staged/verified, but entitlement and complete third-party attribution are not certified. Physical Studio Pro/ASIO/GUI use, musical listening, clean-machine installation and actual authorized package verification remain unperformed. The independent Codex audit has not occurred. Do not equate the completed native correction qualification with completion of the full self-audit.
+
+
+## W27 dependency scope reconciliation (follow-up, no new build)
+
+Exact Windows logs were compared against the non-truncated 5,014-entry JUCE tree and its 17-entry framework dependency index (LICENSE.md blob c8a384e8c70dd5dbef64f5b476f64a9896a04871). Both compiled product projects report the same ten enabled JUCE modules. Only VST3 is enabled; ARA, browser and curl disabled. The 29 direct PE dependencies are Windows system libraries/API sets and MSVC/UCRT, with no external DSP DLL in that import table. Three VST3 exports. This does not certify dynamically loaded Windows DLLs or transitive machine installation.
+
+| Indexed third-party family | W27 product disposition | Attribution |
+|---|---|---|
+| VST3 | applicable | four identical canonical MIT licence files |
+| pslextensions | applicable/conservatively retained | public-domain PreSonus attribution confirmed in header |
+| jpeglib | applicable; graphics loader includes bundled code | pinned IJG README and JUCE change note |
+| pnglib | applicable; graphics loader includes bundled code | pinned PNG licence; JUCE changes documented below |
+| zlib | applicable/conservatively retained | pinned licence and README |
+| HarfBuzz | applicable; native compilation and unity source inclusion | all 355 original source/licence blobs preserved |
+| SheenBidi | applicable; native compilation and unity source inclusion | Apache 2.0 licence, author notice below |
+| AudioUnitSDK, Oboe, FLAC, GLEW (Mesa/Khronos), Ogg Vorbis, CHOC (QuickJS), LV2, AAX, Box2D, ASIO | excluded from this Windows VST3 product by disabled format/platform/module selection; LV2/AAX guarded units are not evidence of enabled implementation | no claim about separate tools or upstream checkout redistribution |
+
+Seven applicable indexed families and ten excluded families (17 list entries, counting GLEW and CHOC subdependencies as part of their respective list entries). No unidentified indexed dependency left without a disposition. Unicode is an additional generated-data attribution, not an extra linked DLL. Published Unicode 16.0.0 UCD ReadMe (https://www.unicode.org/Public/16.0.0/ucd/ReadMe.txt) retrieved and verified date 2024-08-25, copyright 2024 Unicode, Inc.; the repository template is not the published ReadMe. SheenBidi source header identifies Copyright (C) 2014-2025 Muhammad Tayyab Akram, Apache-2.0. Its generated BidiTypeLookup table and JUCE's own generated Unicode table are conservatively covered by the accompanying Unicode notice, without asserting a generator version not established by the source.
+
+### Direct functional interface review
+
+- Preset transaction: read relevant implementations in pinned TemporaryFile.cpp (4639e0c3188cc619d21dddfe0fb3b37261c65a4c), FileOutputStream.cpp (ecbd1b06da5712a9a79fa473b394f4629f32e274), Files_windows.cpp (5b342ceadb1fca5b15e5fa8b2ca484e8024864ec). Direct write status and exact byte count, FlushFileBuffers failure status, closed stream, verified reread and same-directory replacement align with RackPresetFile.hpp. Replacement retries occur only off the audio thread. W27 save-path and state rollback results retained. Power-loss durability, external concurrent filesystem modification and actual native interactive file dialog are not proven by this.
+- Dialog lifecycle: FileChooser.cpp (0cda08a6f7792cb38338184931c4b4724e1e4359) clears callbacks on destruction and exchanges the callback before completion. Windows native chooser (76f739138137775f1fb6397784add532129f63a9) propagates the overwrite warning to FOS_OVERWRITEPROMPT; Component SafePointer (03dceeab438290939ad2d3e858a8e32debb71f8d) uses WeakReference. These support the editor's exact-path and stale-lifetime handling, but are scoped source observations, not interactive OS-dialog execution.
+
+No new confirmed product defect or DSP change. The indexed dependency disposition is complete for the declared product configuration; this is not full upstream semantic or legal certification. Remaining external semantic audit scope concerns actually used GUI framework control/event/message-loop paths and linked static implementation attribution beyond the indexed family inventory. Actual physical DAW/ASIO/GUI/listening, clean machine, authorized final package, and independent Codex review remain separate unperformed gates. The 125A completion contract prevents a FULL AUDIT claim until required evidence exists.
