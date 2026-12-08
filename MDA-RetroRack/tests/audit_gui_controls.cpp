@@ -516,7 +516,7 @@ static void dragReorderRegression(){
     const auto param=parameterIndex(a,0);
     check(p.editParameter(param,epoch,.123f),"parameter marker");
     std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditorIfNeeded());
-    auto row=[&](unsigned bank){auto* title=findID(*editor,"mda-row-"+juce::String(bank)+"-title");check(title!=nullptr,"drag header exists");return title->getParentComponent();};
+    auto row=[&](unsigned bank){auto* grip=findID(*editor,"mda-row-"+juce::String(bank)+"-grip");check(grip!=nullptr&&grip->isVisible(),"actual drag grip exists");return grip->getParentComponent();};
     auto* source=row(a);auto* destination=row(d);
     auto* target=dynamic_cast<juce::DragAndDropTarget*>(destination);
     check(target!=nullptr,"actual drop target");
@@ -564,6 +564,16 @@ static void layoutRegression(){
         const auto prefix="mda-row-"+juce::String(bank)+"-";
         auto* title=findID(*editor,prefix+"title");
         auto* preset=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+"preset"));
+        auto* grip=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+"grip"));
+        check(grip&&grip->isVisible()&&grip->isEnabled()&&grip->getWidth()==22&&grip->getHeight()==28&&grip->getX()==12&&title&&grip->getRight()+6==title->getX()&&grip->getY()==title->getY(),"visible left-hand EMU-style grip");
+        const auto gripImage=grip->createComponentSnapshot(grip->getLocalBounds(),true,1.f);
+        check(gripImage.isValid(),"actual grip render");
+        const auto centre=grip->getLocalBounds().getCentre();
+        for(int yy=-1;yy<=1;++yy)for(int xx=0;xx<2;++xx){
+            auto dot=gripImage.getPixelAt(centre.x-3+xx*5,centre.y+yy*5);
+            check(dot.getRed()>110&&dot.getGreen()>110&&dot.getBlue()>110,"six individually visible grip dots");
+        }
+        ++buttons;
         check(title&&preset&&title->getBounds().getRight()+6==preset->getX()
             &&preset->isEnabled()==(effect_preset::count(effect.type)>0),"preset and row title/action separation");
         check(!findID(*editor,prefix+"up")&&!findID(*editor,prefix+"down"),"no stepwise reorder buttons");
@@ -609,7 +619,8 @@ static void layoutRegression(){
         for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
         ++scenes;
     }
-    check(scenes==35&&buttons==245&&fields==281&&labels==281,"complete layout inventory");
+    check(scenes==35&&buttons==280&&fields==281&&labels==281,"complete layout inventory");
+    std::printf("GUI_GRIP visible=35 six_dots=210 PASS\n");
     std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u aligned_labels=%u PASS\n",scenes,buttons,fields,labels);
 }
 

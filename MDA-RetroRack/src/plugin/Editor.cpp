@@ -32,6 +32,11 @@ public:
         g.setColour(fill);g.fillRoundedRectangle(r,3.f);
         g.setColour(juce::Colour(0xff4b5057));g.drawRoundedRectangle(r,3.f,1.f);
     }
+    void drawButtonText(juce::Graphics& g,juce::TextButton& b,bool hovered,bool down) override {
+        if(!b.getComponentID().endsWith("-grip")){juce::LookAndFeel_V4::drawButtonText(g,b,hovered,down);return;}
+        const auto c=b.getLocalBounds().toFloat().getCentre();g.setColour(hovered?text:juce::Colour(0xffa0a8ae));
+        for(int y=-1;y<=1;++y)for(int x=0;x<2;++x)g.fillEllipse(c.x-4.f+float(x)*5.f,c.y-1.5f+float(y)*5.f,3.f,3.f);
+    }
     void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,
                           float start,float end,juce::Slider&) override {
         const float side=float(juce::jmin(w,h))-6.f;
@@ -158,7 +163,7 @@ class Row final : public juce::Component, public juce::DragAndDropTarget {
     juce::Viewport& viewport;
     bool dropHover=false;
     juce::Label title;
-    juce::TextButton remove{"Remove"};
+    juce::TextButton grip{""},remove{"Remove"};
     juce::TextButton bypass{"Bypass"},preset{"Preset"};
     std::unique_ptr<juce::FileChooser> presetChooser;
     struct Cell { std::unique_ptr<juce::Label> label; std::unique_ptr<Control> control; };
@@ -227,13 +232,14 @@ public:
         title.setJustificationType(juce::Justification::centredLeft);
         title.setColour(juce::Label::textColourId,text);
         addAndMakeVisible(title);
-        title.setMouseCursor(juce::MouseCursor::DraggingHandCursor);
-        title.addMouseListener(this,false);
-        title.setTooltip("Drag effect to another rack position");
+        grip.setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+        grip.addMouseListener(this,false);
+        grip.setTooltip("Drag to reorder effect");
         const auto prefix="mda-row-"+juce::String(info.bank)+"-";
         title.setComponentID(prefix+"title");
+        grip.setComponentID(prefix+"grip");
         remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");preset.setComponentID(prefix+"preset");
-        for(auto* button : {&remove,&bypass,&preset}) {styleAction(*button);addAndMakeVisible(button);}
+        for(auto* button : {&grip,&remove,&bypass,&preset}) {styleAction(*button);addAndMakeVisible(button);}
         styleBypass(bypass);
         preset.setEnabled(effect_preset::count(info.type)>0);
         preset.onClick=[this]{showPresets();};
@@ -259,9 +265,9 @@ public:
         }
         sync();
     }
-    ~Row() override { title.removeMouseListener(this); }
+    ~Row() override { grip.removeMouseListener(this); }
     void mouseDrag(const juce::MouseEvent& event) override {
-        if(event.originalComponent!=&title||!event.mods.isLeftButtonDown()
+        if(event.originalComponent!=&grip||!event.mods.isLeftButtonDown()
            ||event.getDistanceFromDragStart()<=4)return;
         if(auto* container=juce::DragAndDropContainer::findParentDragContainerFor(this))
             if(!container->isDragAndDropActive())
@@ -333,6 +339,8 @@ public:
             action->setBounds(header.removeFromRight(actionWidth).withHeight(actionHeight));
             header.removeFromRight(actionGap);
         }
+        grip.setBounds(header.removeFromLeft(22).withHeight(actionHeight));
+        header.removeFromLeft(actionGap);
         title.setBounds(header);
         for(std::size_t n=0;n<cells.size();++n)
             placeControl(*cells[n].label,*cells[n].control,

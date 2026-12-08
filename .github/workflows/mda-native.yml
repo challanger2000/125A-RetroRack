@@ -1,4 +1,4 @@
-name: MDA RetroRack - Windows x64 V1.0 drag-and-drop qualification
+name: MDA RetroRack - Windows x64 V1.0 six-dot grip qualification
 on:
   workflow_dispatch:
   push:
