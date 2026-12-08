@@ -139,3 +139,8 @@ authorization of the copyright holder.
 
 SPDX-License-Identifier: Unicode-3.0
 ```
+
+
+### W27 native confirmation (2026-12-08)
+
+[Exact W27 evidence](W27-NATIVE-EVIDENCE.md) and [native run 47991709937](https://github.com/challanger2000/125A-RetroRack/actions/runs/47991709937). SA40 native 6 valid / 21 rejected PASS; actual stable identity of all 451 parameters verified; host 32/32, GUI 6/6, Validator 47/0, SDK stream 48/48, 366 canonical staged files, synthetic package 2 valid / 28 rejected PASS. W24 126/126 portable evidence retained; Tester 43/3/0, strict job FAILURE solely known 192 kHz warnings. Practical timing 15500/0; diagnostic 43000/11. Native SA40 and expanded notice/package test gap CLOSED. Remaining applicable dependency semantic/attribution reconciliation and actual DAW/listening/clean-machine/authorization/independent Codex review remain open; FULL AUDIT not declared complete. No new build.
