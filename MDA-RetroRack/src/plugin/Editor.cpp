@@ -2,6 +2,8 @@
 #include "RackPresetFile.hpp"
 #include "../ParameterText.hpp"
 #include "MdaVisualAssets.h"
+#include <cstring>
+#include <algorithm>
 
 namespace mda_rack::plugin {
 namespace {
@@ -12,27 +14,70 @@ constexpr int fieldWidth=64, fieldHeight=18, actionWidth=104, actionHeight=28, a
 constexpr int cellWidth=90, cellGap=4, cellStride=cellWidth+cellGap, controlWidth=84, controlHeight=68;
 constexpr int labelHeight=18, cellTop=42, cellRowHeight=90, cellsPerRow=9, rowInset=12;
 constexpr int globalTrimX=704, globalMasterX=804, globalLabelY=16, headerButtonY=66;
-// One immutable, shared decode per active set of editors. No audio-thread work.
-// All four approved resolutions preserve the complete 128-frame sequence.
+// One immutable, shared decode per active set of editors; GUI thread only.
+// Original 128-frame strips remain embedded byte-for-byte. Retile their
+// decoded pixels into bounded software atlases, not tall GPU textures.
 class KnobArt {
+    static constexpr std::array<int,4> sizes{64,96,128,192};
+    std::array<juce::Image,4> atlases;
+    std::array<int,4> crops{};
+    bool complete{};
 public:
-    const std::array<juce::Image,4> strips{
-        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_100_png,MdaVisualAssets::mda_knob_100_pngSize),
-        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_150_png,MdaVisualAssets::mda_knob_150_pngSize),
-        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_200_png,MdaVisualAssets::mda_knob_200_pngSize),
-        juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_300_png,MdaVisualAssets::mda_knob_300_pngSize)
-    };
-    bool valid() const {
-        constexpr std::array<int,4> sizes{64,96,128,192};
-        for(std::size_t n=0;n<strips.size();++n) {
-            const auto& image=strips[n];const auto size=sizes[n];
-            if(!image.isValid()||image.getWidth()!=size||image.getHeight()!=128*size)return false;
+    KnobArt(){
+        const std::array<juce::Image,4> originals{
+            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_100_png,MdaVisualAssets::mda_knob_100_pngSize),
+            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_150_png,MdaVisualAssets::mda_knob_150_pngSize),
+            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_200_png,MdaVisualAssets::mda_knob_200_pngSize),
+            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_300_png,MdaVisualAssets::mda_knob_300_pngSize)
+        };
+        for(std::size_t i=0;i<originals.size();++i){
+            const auto n=sizes[i];
+            if(!originals[i].isValid()||originals[i].getWidth()!=n||originals[i].getHeight()!=128*n)return;
+            const auto src=juce::SoftwareImageType{}.convert(originals[i]);
+            if(!src.isValid()||src.getFormat()!=juce::Image::ARGB)return;
+            auto atlas=juce::Image(juce::Image::ARGB,16*n,8*n,true,juce::SoftwareImageType{});
+            if(!atlas.isValid())return;
+            int radius=n/4;
             bool different=false;
-            for(int y=0;y<size&&!different;++y)
-                for(int x=0;x<size&&!different;++x)
-                    different=image.getPixelAt(x,y)!=image.getPixelAt(x,127*size+y);
-            if(!different)return false;
+            {
+                const juce::Image::BitmapData input(src,juce::Image::BitmapData::readOnly);
+                const juce::Image::BitmapData output(atlas,juce::Image::BitmapData::writeOnly);
+                if(input.pixelStride!=4||output.pixelStride!=4)return;
+                for(int frame=0;frame<128;++frame){
+                    const auto dx=(frame%16)*n,dy=(frame/16)*n;
+                    for(int y=0;y<n;++y){
+                        const auto* row=input.getLinePointer(frame*n+y);
+                        auto* dest=output.getPixelPointer(dx,dy+y);
+                        std::memcpy(dest,row,std::size_t(n)*4);
+                        // Preserve the entire decoded frame; measure a centred
+                        // crop large enough to contain every nontransparent
+                        // pixel, including shadow, with a small safety margin.
+                        for(int x=0;x<n;++x)
+                            if(input.getPixelColour(x,frame*n+y).getAlpha()!=0)
+                                radius=std::max({radius,n/2-x+1,x-n/2+2,n/2-y+1,y-n/2+2});
+                        if(frame==127&&!different)
+                            different=std::memcmp(row,input.getLinePointer(y),std::size_t(n)*4)!=0;
+                    }
+                }
+            }
+            if(!different)return;
+            crops[i]=2*std::min(n/2,radius);
+            atlases[i]=std::move(atlas);
         }
+        complete=true;
+    }
+    bool valid() const noexcept { return complete; }
+    bool draw(juce::Graphics& g,juce::Rectangle<int> r,float pos,float physicalDiameter)const{
+        if(!complete||r.isEmpty())return false;
+        // Match available real source pixels after removing transparent
+        // margins; resolution changes never change the displayed dial size.
+        std::size_t i=0;
+        while(i+1<sizes.size()&&float(crops[i])<physicalDiameter)++i;
+        const auto n=sizes[i],crop=crops[i],pad=(n-crop)/2;
+        const int frame=juce::jlimit(0,127,juce::roundToInt(pos*127.f));
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+        g.drawImage(atlases[i],r.getX(),r.getY(),r.getWidth(),r.getHeight(),
+                    (frame%16)*n+pad,(frame/16)*n+pad,crop,crop);
         return true;
     }
 };
@@ -46,20 +91,12 @@ public:
     bool ready() const { return art->valid(); }
     void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,
                           float start,float end,juce::Slider& slider) override {
-        const auto scale=juce::Component::getApproximateScaleFactorForComponent(&slider);
-        const auto index=scale<=1.f?0u:scale<=1.5f?1u:scale<=2.f?2u:3u;
-        const auto& image=art->strips[index];
-        const int size=image.getWidth();
-        if(!image.isValid()||size<=0||image.getHeight()!=128*size) {
-            juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,start,end,slider);
-            return;
-        }
-        const int frame=juce::jlimit(0,127,juce::roundToInt(pos*127.f));
-        const int side=juce::jmin(w,h)-2;
+        const int side=juce::jmin(w,h)-4;
         if(side<=0)return;
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.drawImage(image,x+(w-side)/2,y+(h-side)/2,side,side,
-                    0,frame*size,size,size);
+        const auto scale=juce::Component::getApproximateScaleFactorForComponent(&slider);
+        const auto r=juce::Rectangle<int>{x+(w-side)/2,y+(h-side)/2,side,side};
+        if(!art->draw(g,r,pos,float(side)*scale))
+            juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,start,end,slider);
     }
 };
 void styleLabel(juce::Label& label) {

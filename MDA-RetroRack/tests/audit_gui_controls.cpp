@@ -466,8 +466,50 @@ static void savePathRegression(){
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2 bounded_load=PASS");
 }
 
+// Render through the actual editor's LookAndFeel using the embedded
+// approved artwork. Measure visible dial coverage, not just component bounds.
+// Distinct endpoint pixels and a real alpha footprint detect blank or tiny dials.
+static void brandedDialRegression(){
+    auto p=std::make_unique<Processor>();
+    std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
+    check(editor&&editor->getComponentID()=="mda-editor-assets-ready","actual branded dial assets");
+    auto* slider=dynamic_cast<juce::Slider*>(findID(*editor,"mda-param-"+juce::String(masterIndex)));
+    check(slider!=nullptr,"actual branded master slider");
+    unsigned rendered=0;
+    for(int side:{36,52,68,100}){
+        juce::Image first,last;
+        for(int frame=0;frame<128;++frame){
+            juce::Image result(juce::Image::ARGB,side,side,true,juce::SoftwareImageType{});
+            {
+                juce::Graphics g(result);
+                slider->getLookAndFeel().drawRotarySlider(g,0,0,side,side,float(frame)/127.f,
+                    0.f,juce::MathConstants<float>::twoPi,*slider);
+            }
+            int left=side,top=side,right=0,bottom=0;
+            const juce::Image::BitmapData pixels(result,juce::Image::BitmapData::readOnly);
+            for(int y=0;y<side;++y)for(int x=0;x<side;++x)
+                if(pixels.getPixelColour(x,y).getAlpha()>8){
+                    left=std::min(left,x);top=std::min(top,y);
+                    right=std::max(right,x+1);bottom=std::max(bottom,y+1);
+                }
+            const auto visible=std::min(right-left,bottom-top);
+            check(visible*100>=60*(side-4),"dial artwork uses available control surface");
+            check(left>0&&top>0&&right<side&&bottom<side,"dial artwork not clipped");
+            if(frame==0)first=result;
+            if(frame==127)last=result;
+            ++rendered;
+        }
+        bool different=false;
+        for(int y=0;y<side&&!different;++y)for(int x=0;x<side&&!different;++x)
+            different=first.getPixelAt(x,y)!=last.getPixelAt(x,y);
+        check(different,"visible dial endpoints distinct");
+    }
+    std::printf("GUI_BRANDED_DIAL frames=%u sizes=4 visible_min=60pct distinct_endpoints=1 PASS\n",rendered);
+}
+
 // Inspect actual child component bounds, not a duplicated layout model.
 static void layoutRegression(){
+    brandedDialRegression();
     unsigned buttons=0,fields=0,labels=0,scenes=0;
     for(const auto& effect:effects){
         auto p=std::make_unique<Processor>();
