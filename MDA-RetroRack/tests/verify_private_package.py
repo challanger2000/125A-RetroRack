@@ -18,7 +18,8 @@ LOGO = BUNDLE + '/Contents/Resources/125A_Logo_Master_FINAL.svg'
 LOGO_SHA = '54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39'
 NOTICES = 'DEPENDENCY-NOTICES/'
 ROOTS = {'BUILD.json', 'INDEPENDENT-QA.json', 'THIRD-PARTY-NOTICES.md',
-         'USER-GUIDE.md', 'LICENSE-mda.txt', MODULE, INFO, NOTICES + 'NOTICE-MANIFEST.json'}
+         'USER-GUIDE.md', 'LICENSE-mda.txt', 'UPSTREAM-RESEARCH.md', 'FX-INVENTORY.csv',
+         'FACTORY-CLASSES.json', MODULE, INFO, NOTICES + 'NOTICE-MANIFEST.json'}
 
 
 def need(ok, message):
@@ -44,7 +45,7 @@ def parse_json(source):
     return json.loads(source, object_pairs_hook=unique, parse_constant=reject_constant)
 
 
-def parse_moduleinfo(data):
+def parse_moduleinfo(data, expected_classes):
     # The pinned Steinberg generator is JSON5Writer, which emits trailing
     # commas. Accept only that extension; preserve all quoted string bytes.
     source = data.decode('utf-8-sig')
@@ -85,17 +86,77 @@ def parse_moduleinfo(data):
     cids = [c.get('CID') for c in classes]
     need(all(isinstance(cid, str) and re.fullmatch(r'[0-9A-Fa-f]{32}', cid) for cid in cids) and
          len({cid.lower() for cid in cids}) == len(cids), 'Invalid moduleinfo class ID')
-    categories = [c.get('Category') for c in classes]
-    need(categories.count('Audio Module Class') == 1 and categories.count('Component Controller Class') == 1,
-         'Missing or duplicate component/controller class')
+    need(class_identity(classes) == class_identity(expected_classes),
+         'Manifest differs from actual module factory')
     return info
 
 
-def verify(stage, archive, module_sha, commit, run):
-    return _verify(stage, archive, module_sha, commit, run, EXPECTED_NOTICE_BLOBS)
+def class_identity(classes):
+    need(isinstance(classes, list) and len(classes) == 2 and
+         all(isinstance(c, dict) for c in classes), 'Expected exactly two factory classes')
+    cids = [c.get('CID') for c in classes]
+    need(all(isinstance(cid, str) and re.fullmatch(r'[0-9A-Fa-f]{32}', cid) for cid in cids)
+         and len({cid.lower() for cid in cids}) == 2, 'Invalid factory CID')
+    categories = [c.get('Category') for c in classes]
+    need(categories.count('Audio Module Class') == 1 and
+         categories.count('Component Controller Class') == 1, 'Incorrect factory categories')
+    return {c['Category']: c['CID'].upper() for c in classes}
 
 
-def _verify(stage, archive, module_sha, commit, run, expected_notice_blobs):
+def record_factory(manifest, module, log, output):
+    # The log must be collected by the runner from GetPluginFactory on the
+    # actual module; never derive expected classes from moduleinfo.json.
+    entries = []
+    for line in Path(log).read_text(encoding='utf-8-sig').splitlines():
+        if line.startswith('FACTORY_CLASS='):
+            category, cid = line[len('FACTORY_CLASS='):].split('|')
+            entries.append({'Category': category, 'CID': cid})
+    parse_moduleinfo(Path(manifest).read_bytes(), entries)
+    evidence = {'module_sha256': sha(Path(module).read_bytes()), 'classes': entries}
+    Path(output).write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+    print('FACTORY_MANIFEST: exact two classes, IDs and categories PASS')
+
+
+def verify_notice_links(files):
+    for name in ('THIRD-PARTY-NOTICES.md', 'USER-GUIDE.md', 'UPSTREAM-RESEARCH.md'):
+        source = files[name].decode('utf-8-sig')
+        for link in re.findall(r'\]\(([^)]+)\)', source):
+            if link.startswith(('https://', 'http://')):
+                continue
+            path = PurePosixPath(link)
+            need(not path.is_absolute() and '..' not in path.parts and
+                 path.as_posix() in files, 'Unresolved packaged documentation link: ' + link)
+    source = files['THIRD-PARTY-NOTICES.md'].decode('utf-8-sig')
+    for required in ('LICENSE-mda.txt', 'UPSTREAM-RESEARCH.md'):
+        need('](' + required + ')' in source, 'Missing packaged provenance link: ' + required)
+
+
+def stage_package_docs(project, destination):
+    project, destination = Path(project), Path(destination)
+    destination.mkdir(parents=True, exist_ok=False)
+    files = {name: (project / 'docs' / name).read_bytes() for name in
+             ('THIRD-PARTY-NOTICES.md', 'USER-GUIDE.md', 'UPSTREAM-RESEARCH.md', 'FX-INVENTORY.csv')}
+    files['LICENSE-mda.txt'] = (project / 'research/portable-pilot/LICENSE-mda.txt').read_bytes()
+    # Repository documents keep their own valid paths. Adapt only the package
+    # copies; don't ship developer-only audit documents as license notices.
+    for name, old, new in (
+        ('THIRD-PARTY-NOTICES.md', b'](../research/portable-pilot/LICENSE-mda.txt)', b'](LICENSE-mda.txt)'),
+        ('THIRD-PARTY-NOTICES.md', b'[Exact W27 evidence](W27-NATIVE-EVIDENCE.md)', b'Exact W27 evidence in the development repository'),
+        ('USER-GUIDE.md', b'[the correction ledger](CODEX-CORRECTION-LEDGER.md)', b'the correction ledger in the development repository'),
+    ):
+        need(files[name].count(old) == 1, 'Package document transformation anchor changed: ' + name)
+        files[name] = files[name].replace(old, new)
+    verify_notice_links(files)
+    for name, data in files.items():
+        (destination / name).write_bytes(data)
+    print('PACKAGE_DOCS: five documents staged, all local Markdown links resolved PASS')
+
+
+def verify(stage, archive, module_sha, commit, run, expected_factory):
+    return _verify(stage, archive, module_sha, commit, run, EXPECTED_NOTICE_BLOBS, expected_factory)
+
+
+def _verify(stage, archive, module_sha, commit, run, expected_notice_blobs, expected_factory):
     need(re.fullmatch(r'[0-9a-f]{64}', module_sha), 'Invalid expected module hash')
     need(re.fullmatch(r'[0-9a-f]{40}', commit), 'Invalid expected commit')
     need(re.fullmatch(r'[0-9]+', run), 'Invalid expected run')
@@ -124,7 +185,11 @@ def _verify(stage, archive, module_sha, commit, run, expected_notice_blobs):
     need(qa.get('tester_status') == 'PASS' or
          (qa.get('tester_status') == 'WARNING' and qa.get('private_test_only') is True),
          'Non-approved independent status')
-    parse_moduleinfo(files[INFO])
+    factory = obj('FACTORY-CLASSES.json')
+    need(isinstance(expected_factory, dict) and factory == expected_factory and
+         factory.get('module_sha256') == module_sha, 'Factory evidence differs from runner or module hash')
+    parse_moduleinfo(files[INFO], factory.get('classes'))
+    verify_notice_links(files)
     notices = obj(NOTICES + 'NOTICE-MANIFEST.json')
     need(notices.get('juce_commit') == PIN and all(notices.get(k) is False for k in
          ('entitlement_verified', 'complete_attribution_verified', 'release_approved')),
@@ -178,10 +243,14 @@ def self_test():
         moduleinfo = dict(Name=BUNDLE[:-5], Version='0.1.0', **{'Factory Info': {'Vendor': '125A Systems'},
             'Classes': [{'CID': 'a'*32, 'Category': 'Audio Module Class', 'Name': 'quoted, } \" string'},
                         {'CID': 'b'*32, 'Category': 'Component Controller Class'}]})
+        expected_classes = moduleinfo['Classes']
+        expected_factory = dict(module_sha256=digest, classes=expected_classes)
         strict_info = json.dumps(moduleinfo).encode()
         # Generate the same JSON5 trailing commas as the pinned SDK writer.
         trailing_info = b'{"Name":"125A MDA RetroRack","Version":"0.1.0","Factory Info":{"Vendor":"125A Systems",},"Classes":[{"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Category":"Audio Module Class","Name":"quoted, } \\\" string",},{"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Category":"Component Controller Class",},],}'
-        need(parse_moduleinfo(strict_info) == parse_moduleinfo(trailing_info), 'JSON5 string bytes changed')
+        need(parse_moduleinfo(strict_info, expected_classes) == parse_moduleinfo(trailing_info, expected_classes), 'JSON5 string bytes changed')
+        baseline['FACTORY-CLASSES.json'] = json.dumps(expected_factory).encode()
+        baseline['THIRD-PARTY-NOTICES.md'] = b'[MIT](LICENSE-mda.txt) [Provenance](UPSTREAM-RESEARCH.md)'
         baseline.update({MODULE: module, INFO: trailing_info, 'BUILD.json': json.dumps(dict(commit=commit, run=run,
             module_sha256=digest, purpose='PRIVATE_DAW_TEST_ONLY', release_approved=False)).encode(),
             'INDEPENDENT-QA.json': json.dumps(dict(module_sha256=digest, tester_exit=0, tester_status='WARNING',
@@ -204,14 +273,14 @@ def self_test():
                 for name, data in zip_files.items(): z.writestr(name, data)
         def check(staged, zipped, valid):
             write(staged, zipped)
-            try: _verify(stage, archive, digest, commit, run, fixture_pins)
+            try: _verify(stage, archive, digest, commit, run, fixture_pins, expected_factory)
             except (ValueError, KeyError, zipfile.BadZipFile):
                 if valid: raise
             else: need(valid, 'Invalid package accepted')
         check(baseline, baseline, True)
         # The public production entry point must reject a self-consistent
         # synthetic inventory, even though its count and all hashes agree.
-        try: verify(stage, archive, digest, commit, run)
+        try: verify(stage, archive, digest, commit, run, expected_factory)
         except ValueError as e: need(str(e) == 'Incorrect pinned notice paths', 'Wrong rejection reason')
         else: raise ValueError('Production verifier accepted synthetic notice paths')
         # Correct production paths with fabricated but self-consistent hashes
@@ -227,7 +296,7 @@ def self_test():
             manifest['files'][name] = dict(sha256=sha(data), git_blob=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest())
         changed[NOTICES + 'NOTICE-MANIFEST.json'] = json.dumps(manifest).encode()
         write(changed, changed)
-        try: verify(stage, archive, digest, commit, run)
+        try: verify(stage, archive, digest, commit, run, expected_factory)
         except ValueError as e: need(str(e).startswith('Notice mismatch: '), 'Wrong rejection reason')
         else: raise ValueError('Production verifier accepted fabricated notice bytes')
         # Same count, internally coherent replacement path and/or contents.
@@ -248,6 +317,29 @@ def self_test():
                      trailing_info.replace(b'"Version":', b'"Version":"0.1.0","Version":'),
                      trailing_info.replace(b'"Component Controller Class"', b'"Other"')):
             changed = dict(baseline, **{INFO: data}); check(changed, changed, False)
+        # Reproduce Codex A03 and reject even internally coherent staged changes.
+        for change in ('wrong-cid', 'extra-class', 'swapped-categories'):
+            changed_info = json.loads(strict_info)
+            if change == 'wrong-cid':
+                changed_info['Classes'][0]['CID'] = 'c'*32
+            elif change == 'extra-class':
+                changed_info['Classes'].append({'CID': 'c'*32, 'Category': 'Other'})
+            else:
+                changed_info['Classes'][0]['Category'], changed_info['Classes'][1]['Category'] = (
+                    changed_info['Classes'][1]['Category'], changed_info['Classes'][0]['Category'])
+            changed = dict(baseline, **{INFO: json.dumps(changed_info).encode()})
+            check(changed, changed, False)
+        changed_info = json.loads(strict_info)
+        changed_info['Classes'][0]['CID'] = 'c'*32
+        changed = dict(baseline, **{INFO: json.dumps(changed_info).encode(),
+            'FACTORY-CLASSES.json': json.dumps(dict(module_sha256=digest, classes=changed_info['Classes'])).encode()})
+        check(changed, changed, False)
+        changed = dict(baseline, **{'FACTORY-CLASSES.json': json.dumps(dict(
+            module_sha256='0'*64, classes=expected_classes)).encode()})
+        check(changed, changed, False)
+        changed = dict(baseline, **{'THIRD-PARTY-NOTICES.md':
+            baseline['THIRD-PARTY-NOTICES.md'] + b' [Missing](../research/LICENSE-mda.txt)'})
+        check(changed, changed, False)
         check(baseline, dict(baseline, **{MODULE: b'x'}), False)
         missing = dict(baseline); del missing[INFO]; check(baseline, missing, False)
         check(baseline, dict(baseline, **{'extra.txt': b'x'}), False)
@@ -273,17 +365,23 @@ def self_test():
         data = baseline[name].replace(b'"sha256":', b'"sha256":"wrong","sha256":', 1)
         need(data != baseline[name], 'Nested fixture did not change')
         changed = dict(baseline, **{name: data}); check(changed, changed, False)
-        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 28 rejected fixtures PASS')
+        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 34 rejected fixtures PASS')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--self-test', action='store_true')
+    p.add_argument('--record-factory', nargs=4, metavar=('MANIFEST', 'MODULE', 'LOG', 'OUTPUT'))
+    p.add_argument('--stage-docs', nargs=2, metavar=('PROJECT', 'DESTINATION'))
     p.add_argument('stage', nargs='?'); p.add_argument('archive', nargs='?')
     p.add_argument('module_sha', nargs='?'); p.add_argument('commit', nargs='?'); p.add_argument('run', nargs='?')
+    p.add_argument('factory_evidence', nargs='?')
     args = p.parse_args()
     if args.self_test: self_test()
+    elif args.record_factory: record_factory(*args.record_factory)
+    elif args.stage_docs: stage_package_docs(*args.stage_docs)
     else:
-        need(all((args.stage, args.archive, args.module_sha, args.commit, args.run)), 'Missing package verification inputs')
-        count = verify(args.stage, args.archive, args.module_sha, args.commit, args.run)
+        need(all((args.stage, args.archive, args.module_sha, args.commit, args.run, args.factory_evidence)), 'Missing package verification inputs')
+        expected_factory = parse_json(Path(args.factory_evidence).read_bytes())
+        count = verify(args.stage, args.archive, args.module_sha, args.commit, args.run, expected_factory)
         print(f'PACKAGE_VERIFIED: {count} staged files exact; private QA only; no release approval')

@@ -1791,6 +1791,24 @@ int main(int argc,char** argv) {
             target.close();
             return code==kResultFalse?0:1;
         }
+        if(argc==3&&std::string_view(argv[2])=="factory-classes"){
+            Host target(argv[1]);
+            require(target.factory->countClasses()==2,"exact factory class count");
+            for(int32 i=0;i<2;++i){
+                PClassInfo info{};
+                require(target.factory->getClassInfo(i,&info)==kResultOk,"factory manifest class");
+                // Match SDK UID string format, including COM-compatible GUID fields.
+               #if COM_COMPATIBLE
+                constexpr std::array<unsigned,16> order{3,2,1,0,5,4,7,6,8,9,10,11,12,13,14,15};
+               #else
+                constexpr std::array<unsigned,16> order{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
+               #endif
+                std::printf("FACTORY_CLASS=%s|",info.category);
+                for(auto n:order)std::printf("%02X",static_cast<unsigned>(static_cast<unsigned char>(info.cid[n])));
+                std::puts("");
+            }
+            target.close();return 0;
+        }
         require(argc==2,"unknown host test mode");
         Host a(argv[1]);
         factoryBoundaryTest(*a.factory);

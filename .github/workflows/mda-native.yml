@@ -94,6 +94,24 @@ jobs:
             if ($code -ne 0) { $failed = 1 }
           }
           exit $failed
+      - name: Verify actual module factory identity and stage package documentation
+        shell: pwsh
+        run: |
+          $bundle = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3'
+          $module = Get-Item -LiteralPath "$bundle/Contents/x86_64-win/125A MDA RetroRack.vst3"
+          $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $hostExe = Get-Item -LiteralPath 'vst/Release/mda_vst3_host.exe'
+          $classes = & $hostExe.FullName $module.FullName factory-classes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $classes | Set-Content -LiteralPath factory-classes.log -Encoding utf8
+          $classes | Write-Host
+          python MDA-RetroRack/tests/verify_private_package.py --record-factory "$bundle/Contents/Resources/moduleinfo.json" $module.FullName factory-classes.log factory-evidence.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $sha) { throw 'Module changed during factory check' }
+          python MDA-RetroRack/tests/verify_private_package.py --stage-docs MDA-RetroRack package-docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python MDA-RetroRack/tests/verify_private_package.py --self-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Capture actual production editor for visual review
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -170,16 +188,15 @@ jobs:
           if ($qaManifest.module_sha256 -cne $sha) { throw 'QA/build identity mismatch' }
           Copy-Item -LiteralPath independent-evidence/INDEPENDENT-QA.json -Destination stage
           Copy-Item -LiteralPath dependency-notices -Destination stage/DEPENDENCY-NOTICES -Recurse
-          Copy-Item -LiteralPath MDA-RetroRack/docs/THIRD-PARTY-NOTICES.md -Destination stage
-          Copy-Item -LiteralPath MDA-RetroRack/docs/USER-GUIDE.md -Destination stage
-          Copy-Item -LiteralPath MDA-RetroRack/research/portable-pilot/LICENSE-mda.txt -Destination stage
+          Copy-Item -Path package-docs/* -Destination stage
+          Copy-Item -LiteralPath factory-evidence.json -Destination stage/FACTORY-CLASSES.json
           @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; module_sha256 = $sha; purpose = 'PRIVATE_DAW_TEST_ONLY'; release_approved = $false } |
             ConvertTo-Json | Set-Content -LiteralPath stage/BUILD.json -Encoding utf8
           Write-Host "WINDOWS_MODULE_SHA256=$sha"
           Compress-Archive -Path 'stage/*' -DestinationPath build.zip
           python MDA-RetroRack/tests/verify_private_package.py --self-test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python MDA-RetroRack/tests/verify_private_package.py stage build.zip $sha $env:GITHUB_SHA $env:GITHUB_RUN_ID
+          python MDA-RetroRack/tests/verify_private_package.py stage build.zip $sha $env:GITHUB_SHA $env:GITHUB_RUN_ID factory-evidence.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Write-Host "PRIVATE_ZIP_SHA256=$((Get-FileHash -LiteralPath build.zip -Algorithm SHA256).Hash.ToLowerInvariant())"
           $openssl = 'C:\Program Files\Git\usr\bin\openssl.exe'
