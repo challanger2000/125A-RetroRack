@@ -373,7 +373,6 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
         stages[stageCount++]={{{masterIndex,1},{0,0}}};
         stages[stageCount++]={{{trimIndex,1},{0,0}}};
     }
-    std::bitset<parameterCount> notify;
     const bool success=automation::executeStages(p.hostPlan,frames,int(p.dry[0].size()),initial,discrete,bypassIndex,
         std::span(stages).first(stageCount),[this]{return current();},
         [this,buffer,renderAudio](int first,int count,bool bypassed){
@@ -411,21 +410,15 @@ bool Processor::HostBlock::run(juce::AudioBuffer<float>* buffer){
             }
             return current();
         },
-        [this,&notify](const auto& values,const auto&){
-            // Do not echo an endpoint superseded by a later controller edit.
-            ParameterBank::State latest;
-            if(notify.any()&&p.parameterBank.snapshot(latest,8)&&latest.epoch==tag)
-                for(unsigned i=0;i<parameterCount;++i){
-                    if(!current())return false;
-                    if(notify[i]&&latest.values[i]==values[i])
-                        p.parameters[i]->sendValueChangedMessageToListeners(values[i]);
-                }
-            return current();
-        },
-        [this,&notify](const auto& values,const auto& queued){
+        // VST3 automation is inbound. The wrapper suppresses its echo via
+        // inParameterChangedCallback, and the editor reads the published bank.
+        // JUCE's listener notification takes a blocking lock shared with GUI
+        // gestures and host performEdit. Do not call it from the audio thread.
+        [this](const auto&,const auto&){return current();},
+        [this](const auto& values,const auto& queued){
             // One publication before any DSP work, after complete preflight.
             // Independent edits after this linearization point win normally.
-            return queued.none()||p.parameterBank.group(tag,values,queued,8,&notify)==ParameterBank::Result::committed;
+            return queued.none()||p.parameterBank.group(tag,values,queued,8)==ParameterBank::Result::committed;
         });
     if(success&&buffer)p.measureOutput(*buffer);
     return success;

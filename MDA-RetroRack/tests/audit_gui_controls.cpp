@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <memory>
 #include <bit>
+#include <future>
+#include <chrono>
 using namespace mda_rack;
 using namespace mda_rack::plugin;
 static void check(bool b,const char* s){if(!b)throw std::runtime_error(s);}
@@ -506,6 +508,87 @@ static void captureEditor(const juce::File& dir){
     capture("MDA-RetroRack-three-effects.png",true);
 }
 
+// Hold the actual JUCE parameter listener lock via a gesture callback.
+// The audio worker must finish while that lock is still occupied, not
+// merely complete after the gesture releases it. Always release and join
+// both workers before inspecting the result, including the failing case.
+static void hostQueueListenerContention(){
+    struct HeldGesture final : juce::AudioProcessorParameter::Listener {
+        std::promise<void> entered;
+        std::shared_future<void> release;
+        std::atomic<unsigned> begins{},ends{},changes{};
+        explicit HeldGesture(std::shared_future<void> r):release(std::move(r)){}
+        void parameterValueChanged(int,float)override{++changes;}
+        void parameterGestureChanged(int,bool start)override{
+            if(start){++begins;entered.set_value();release.wait();}
+            else ++ends;
+        }
+    };
+    unsigned scenes=0,words=0;
+    for(unsigned lane:{masterIndex,bypassIndex,parameterIndex(0,2),parameterIndex(31,12),trimIndex})
+        for(int frames:{0,64}){
+            const auto target=lane==bypassIndex?1.f:.25f;
+            auto create=[]{
+                auto p=std::make_unique<Processor>();
+                check(p->add(Fx::Overdrive,p->parameterEpoch()),"contention fixture effect");
+                p->prepareToPlay(44100.,64);
+                check(p->readyForAudio(),"contention fixture prepared");return p;
+            };
+            auto reference=create(),actual=create();
+            juce::AudioBuffer<float> expected(2,64),measured(2,64);
+            for(int i=0;i<64;++i){
+                expected.setSample(0,i,float(i+1)*.001f);
+                expected.setSample(1,i,-float(i+1)*.002f);
+            }
+            measured.makeCopyOf(expected);
+            auto run=[&](Processor& p,juce::AudioBuffer<float>& buffer){
+                automation::Point point{frames?frames-1:0,double(target)};
+                automation::QueueReader reader{&point,[](void* object,int i,automation::Point& value)noexcept{
+                    if(i!=0)return false;value=*static_cast<automation::Point*>(object);return true;
+                }};
+                Processor::HostBlock block(p,frames);
+                return bool(block)&&block.addQueue(lane,reader,1)&&block.run(frames?&buffer:nullptr);
+            };
+            check(run(*reference,expected),"uncontended queue control");
+            auto& param=actual->parameter(lane);
+            check(param.getValue()!=target,"contention fixture changes endpoint");
+            std::promise<void> release;
+            HeldGesture listener(release.get_future().share());
+            auto entered=listener.entered.get_future();
+            param.addListener(&listener);
+            auto gesture=std::async(std::launch::async,[&]{param.beginChangeGesture();param.endChangeGesture();});
+            struct Unblock {
+                std::promise<void>& promise;bool done{};
+                void now(){if(!done){done=true;promise.set_value();}}
+                ~Unblock(){now();}
+            } unblock{release};
+            if(entered.wait_for(std::chrono::seconds(3))!=std::future_status::ready){
+                unblock.now();gesture.get();param.removeListener(&listener);
+                check(false,"gesture did not acquire listener lock");
+            }
+            auto audio=std::async(std::launch::async,[&]{return run(*actual,measured);});
+            const bool beforeRelease=audio.wait_for(std::chrono::seconds(3))==std::future_status::ready;
+            unblock.now();
+            const bool result=audio.get();gesture.get();
+            const auto inboundChanges=listener.changes.load();
+            const auto finalValue=param.getValue();
+            const auto editedValue=lane==bypassIndex?0.f:.75f;
+            const bool edited=actual->editParameter(lane,actual->parameterEpoch(),editedValue);
+            param.removeListener(&listener);
+            check(beforeRelease&&result,"host queue waited on held JUCE listener lock");
+            check(listener.begins==1&&listener.ends==1&&inboundChanges==0,"gesture balanced and no inbound echo");
+            check(finalValue==target&&edited&&param.getValue()==editedValue&&listener.changes==1,"endpoint and subsequent GUI notification");
+            for(int i=0;i<64;++i)for(int ch=0;ch<2;++ch){
+                check(std::bit_cast<std::uint32_t>(measured.getSample(ch,i))==
+                      std::bit_cast<std::uint32_t>(expected.getSample(ch,i)),"contended queue exact PCM");
+                ++words;
+            }
+            actual->releaseResources();reference->releaseResources();++scenes;
+        }
+    check(scenes==10&&words==1280,"listener test completeness");
+    std::printf("HOST_QUEUE_LISTENER_LOCK scenes=%u exact_words=%u blocked=0 GUI_notifications=10 PASS\n",scenes,words);
+}
+
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
     if(argc==2&&std::string_view(argv[1])=="layout"){
@@ -526,7 +609,7 @@ int main(int argc,char** argv){
     }
     if(argc==2&&std::string_view(argv[1])=="coverage"){
         unsigned failed=0;
-        for(auto test:{controlMapping,+[]{meterPublication();}})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
+        for(auto test:{controlMapping,+[]{meterPublication();},hostQueueListenerContention})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
         return failed?1:0;
     }
     if(argc!=1){std::fprintf(stderr,"unknown GUI test mode\n");return 2;}
