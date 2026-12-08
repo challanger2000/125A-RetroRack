@@ -91,3 +91,5 @@ Exact candidate 27d2068ae6bbcf7a74c1e7fb01a4d64fe2d857f7; [native run 4797421573
 - SA40: factory defensive argument validation candidate; generated build-local header, local 6 positive/15 rejection model cases PASS plus detecting negative. Native state mode six valid/21 invalid cases NOT RUN. No new CI, no DSP modification. See SELF-AUDIT.
 
 - Stable VST3 IDs: local 451 raw/451 masked unique, 101475 pair checks and detecting duplicate negative PASS; actual ID assertions added to native host, NOT RUN. All 24 exact wrapper/factory anchors replayed, no production change or extra CI. Self-audit remains open; no premature handoff.
+
+- Package notice cross-check corrected: exact pinned names and Git blobs, not just count/internal hashes. Local 2 valid/28 invalid package fixtures PASS; original false accepts both new public negative cases. Unicode/per-file attribution remains open; no new native run, no product change.

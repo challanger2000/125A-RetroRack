@@ -9,6 +9,7 @@ import re
 import stat
 import tempfile
 import zipfile
+from dependency_notice_pins import JUCE_PIN as PIN, EXPECTED_NOTICE_BLOBS
 
 BUNDLE = '125A MDA RetroRack.vst3'
 MODULE = BUNDLE + '/Contents/x86_64-win/' + BUNDLE
@@ -16,7 +17,6 @@ INFO = BUNDLE + '/Contents/Resources/moduleinfo.json'
 LOGO = BUNDLE + '/Contents/Resources/125A_Logo_Master_FINAL.svg'
 LOGO_SHA = '54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39'
 NOTICES = 'DEPENDENCY-NOTICES/'
-PIN = 'dabd5ad13cd869cba41046947fffc8e5ce5cd662'
 ROOTS = {'BUILD.json', 'INDEPENDENT-QA.json', 'THIRD-PARTY-NOTICES.md',
          'USER-GUIDE.md', 'LICENSE-mda.txt', MODULE, INFO, NOTICES + 'NOTICE-MANIFEST.json'}
 
@@ -92,6 +92,10 @@ def parse_moduleinfo(data):
 
 
 def verify(stage, archive, module_sha, commit, run):
+    return _verify(stage, archive, module_sha, commit, run, EXPECTED_NOTICE_BLOBS)
+
+
+def _verify(stage, archive, module_sha, commit, run, expected_notice_blobs):
     need(re.fullmatch(r'[0-9a-f]{64}', module_sha), 'Invalid expected module hash')
     need(re.fullmatch(r'[0-9a-f]{40}', commit), 'Invalid expected commit')
     need(re.fullmatch(r'[0-9]+', run), 'Invalid expected run')
@@ -126,14 +130,17 @@ def verify(stage, archive, module_sha, commit, run):
          ('entitlement_verified', 'complete_attribution_verified', 'release_approved')),
          'Notice provenance or authorization mismatch')
     entries = notices.get('files')
-    need(isinstance(entries, dict) and len(entries) == 12, 'Expected twelve staged notices')
+    need(isinstance(entries, dict) and set(entries) == set(expected_notice_blobs),
+         'Incorrect pinned notice paths')
     allowed = set(ROOTS)
     for name, hashes in entries.items():
+        expected_blob = expected_notice_blobs[name]
         name = NOTICES + name
         need(name in files and bool(files[name]), 'Missing notice: ' + name)
         data = files[name]
         blob = hashlib.sha1(('blob ' + str(len(data)) + '\0').encode('ascii') + data).hexdigest()
-        need(hashes.get('sha256') == sha(data) and hashes.get('git_blob') == blob, 'Notice mismatch: ' + name)
+        need(isinstance(hashes, dict) and hashes.get('sha256') == sha(data)
+             and hashes.get('git_blob') == blob == expected_blob, 'Notice mismatch: ' + name)
         allowed.add(name)
     if LOGO in files:
         need(sha(files[LOGO]) == LOGO_SHA, 'Unexpected logo bytes')
@@ -187,6 +194,7 @@ def self_test():
             records[name] = dict(sha256=sha(data), git_blob=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest())
         baseline[NOTICES + 'NOTICE-MANIFEST.json'] = json.dumps(dict(juce_commit=PIN, files=records,
             entitlement_verified=False, complete_attribution_verified=False, release_approved=False)).encode()
+        fixture_pins = {name: hashes['git_blob'] for name, hashes in records.items()}
         def write(stage_files, zip_files):
             import shutil
             shutil.rmtree(stage); stage.mkdir()
@@ -196,11 +204,41 @@ def self_test():
                 for name, data in zip_files.items(): z.writestr(name, data)
         def check(staged, zipped, valid):
             write(staged, zipped)
-            try: verify(stage, archive, digest, commit, run)
+            try: _verify(stage, archive, digest, commit, run, fixture_pins)
             except (ValueError, KeyError, zipfile.BadZipFile):
                 if valid: raise
             else: need(valid, 'Invalid package accepted')
         check(baseline, baseline, True)
+        # The public production entry point must reject a self-consistent
+        # synthetic inventory, even though its count and all hashes agree.
+        try: verify(stage, archive, digest, commit, run)
+        except ValueError as e: need(str(e) == 'Incorrect pinned notice paths', 'Wrong rejection reason')
+        else: raise ValueError('Production verifier accepted synthetic notice paths')
+        # Correct production paths with fabricated but self-consistent hashes
+        # must also fail the public verifier (not merely the fixture helper).
+        changed = dict(baseline)
+        manifest = json.loads(changed[NOTICES + 'NOTICE-MANIFEST.json'])
+        manifest['files'] = {}
+        for old, name in zip(records, EXPECTED_NOTICE_BLOBS):
+            data = changed.pop(NOTICES + old)
+            changed[NOTICES + name] = data
+            manifest['files'][name] = dict(sha256=sha(data), git_blob=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest())
+        changed[NOTICES + 'NOTICE-MANIFEST.json'] = json.dumps(manifest).encode()
+        write(changed, changed)
+        try: verify(stage, archive, digest, commit, run)
+        except ValueError as e: need(str(e).startswith('Notice mismatch: '), 'Wrong rejection reason')
+        else: raise ValueError('Production verifier accepted fabricated notice bytes')
+        # Same count, internally coherent replacement path and/or contents.
+        for rename in (False, True):
+            changed = dict(baseline)
+            manifest = json.loads(changed[NOTICES + 'NOTICE-MANIFEST.json'])
+            old = 'fixture0'; name = 'replacement' if rename else old
+            data = b'changed notice'; del changed[NOTICES + old]
+            changed[NOTICES + name] = data
+            del manifest['files'][old]
+            manifest['files'][name] = dict(sha256=sha(data), git_blob=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest())
+            changed[NOTICES + 'NOTICE-MANIFEST.json'] = json.dumps(manifest).encode()
+            check(changed, changed, False)
         strict = dict(baseline, **{INFO: strict_info}); check(strict, strict, True)
         for data in (b'{"Name":,}', b'{,}', trailing_info.replace(b'"Classes":[', b'"Classes":[,'),
                      trailing_info.replace(b'"Version":"0.1.0"', b'"Version":"9.9.9"'),
@@ -233,7 +271,7 @@ def self_test():
         data = baseline[name].replace(b'"sha256":', b'"sha256":"wrong","sha256":', 1)
         need(data != baseline[name], 'Nested fixture did not change')
         changed = dict(baseline, **{name: data}); check(changed, changed, False)
-        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 24 rejected fixtures PASS')
+        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 28 rejected fixtures PASS')
 
 
 if __name__ == '__main__':
