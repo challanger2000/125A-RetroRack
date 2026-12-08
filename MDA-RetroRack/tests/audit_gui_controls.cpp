@@ -540,6 +540,7 @@ static void layoutRegression(){
             &&preset->getWidth()==104&&preset->getHeight()==28&&preset->getRight()+6==up->getX()
             &&preset->getY()==up->getY()&&preset->isEnabled()==(effect_preset::count(effect.type)>0),"preset and row title/action separation");
         ++buttons;
+        check(title->getParentComponent()->getWidth()==880,"header and module outer widths match");
         auto* add=findID(*editor,"mda-add-effect");
         check(add&&add->getWidth()==104&&add->getHeight()==28,"add action same dimensions");
         auto* globalBypass=findID(*editor,"mda-header-bypass");
@@ -704,8 +705,55 @@ static void hostQueueListenerContention(){
     std::printf("HOST_QUEUE_LISTENER_LOCK scenes=%u exact_words=%u blocked=0 GUI_notifications=10 PASS\n",scenes,words);
 }
 
+static void presetRegression(){
+    Processor p;
+    const auto epoch=p.parameterEpoch();
+    check(p.add(Fx::Vocoder,epoch)&&p.add(Fx::Vocoder,epoch)&&p.add(Fx::Looplex,epoch),"preset fixture");
+    auto rows=p.view().rows;
+    const auto a=rows[0].bank,b=rows[1].bank,loop=rows[2].bank;
+    effect_preset::Values original{},other{},current{};
+    check(p.captureEffectPreset(Fx::Vocoder,a,epoch,original)&&p.captureEffectPreset(Fx::Vocoder,b,epoch,other),"coherent captures");
+    const auto& factory=effect_preset::factory[17];
+    check(factory.type==Fx::Vocoder&&p.applyEffectPreset(factory.type,a,epoch,factory.values),"factory preset apply");
+    check(p.captureEffectPreset(factory.type,a,epoch,current)&&current==factory.values,"exact original values");
+    check(p.captureEffectPreset(factory.type,b,epoch,current)&&current==other,"other instance unchanged");
+    check(!p.applyEffectPreset(Fx::Detune,a,epoch,factory.values)&&!p.applyEffectPreset(factory.type,a,epoch+1,factory.values),"wrong type and epoch refused");
+    auto invalid=factory.values;invalid[0]=std::numeric_limits<float>::quiet_NaN();
+    check(!p.applyEffectPreset(factory.type,a,epoch,invalid),"invalid value refused");
+    check(p.captureEffectPreset(factory.type,a,epoch,current)&&current==factory.values,"invalid inputs changed nothing");
+    auto loopValues=rows[2].defaults;
+    loopValues[1]=1.f;loopValues[2]=1.f;
+    auto resetBefore=p.parameter(parameterIndex(loop,1)).getValue(),recordBefore=p.parameter(parameterIndex(loop,2)).getValue();
+    check(p.applyEffectPreset(Fx::Looplex,loop,epoch,loopValues),"loop parameter preset");
+    check(p.parameter(parameterIndex(loop,1)).getValue()==resetBefore&&p.parameter(parameterIndex(loop,2)).getValue()==recordBefore,"record and reset not triggered");
+    auto dir=juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("mda-effect-preset","",false);
+    check(dir.createDirectory().wasOk(),"preset test directory");
+    const auto path=dir.getChildFile("test.mdafx");
+    const auto bytes=effect_preset::encode(factory.type,factory.values);
+    {
+        detail::RackFileTransaction io(path,RackSaveMode::createOnly);
+        check(rack_file::replaceVerified(io,std::span<const std::uint8_t>(bytes)),"verified effect preset save");
+    }
+    {
+        detail::RackFileTransaction io(path,RackSaveMode::createOnly);
+        auto different=effect_preset::encode(factory.type,original);
+        check(!rack_file::replaceVerified(io,std::span<const std::uint8_t>(different)),"no silent overwrite");
+    }
+    std::vector<std::uint8_t> disk;
+    check(detail::readSelectedRackBytes(path,60,disk)&&disk==bytes&&effect_preset::decode(factory.type,disk,current),"exact persisted preset");
+    check(p.applyEffectPreset(factory.type,a,epoch,original)&&p.applyEffectPreset(factory.type,b,epoch,current),"cross instance user preset");
+    check(p.captureEffectPreset(factory.type,a,epoch,current)&&current==original,"default restore");
+    check(p.captureEffectPreset(factory.type,b,epoch,current)&&current==factory.values,"user recall");
+    check(p.remove(a,epoch)&&!p.applyEffectPreset(factory.type,a,epoch,original),"removed effect rejected");
+    dir.deleteRecursively();
+    std::puts("EFFECT_PRESET_NATIVE exact values, isolation, default, type/epoch validation, recording guards, atomic file and removed row PASS");
+}
+
 int main(int argc,char** argv){
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==2&&std::string_view(argv[1])=="effect-presets"){
+        try{presetRegression();return 0;}catch(const std::exception& e){std::fprintf(stderr,"EFFECT_PRESET_NATIVE_FAIL %s\n",e.what());return 1;}
+    }
     if(argc==2&&std::string_view(argv[1])=="layout"){
         try{layoutRegression();return 0;}catch(const std::exception& e){std::fprintf(stderr,"GUI_LAYOUT_FAIL %s\n",e.what());return 1;}
     }

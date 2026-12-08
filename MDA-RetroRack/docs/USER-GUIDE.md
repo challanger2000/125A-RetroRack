@@ -24,3 +24,7 @@ All 35 effects are retained. Extremely demanding serial chains, in particular tw
 ## Qualification
 
 The independent Tester may report three expected warnings about rejected 192 kHz setup. The product does not claim support for that rate. Other warnings or processing errors must be investigated. Current test evidence and remaining release gates are recorded in [the correction ledger](CODEX-CORRECTION-LEDGER.md). Native DAW/ASIO and musical acceptance, licensing and release packaging are not yet approved.
+
+## Individual effect presets
+
+Use the Preset button in an effect's title row. Default restores its original control settings. Factory Presets offers the named original programs for Detune, Leslie, Splitter, Thru-Zero and Vocoder. Save Preset and Load Preset use small `.mdafx` files for the selected effect type only. Existing files are not overwritten; choose a new filename to save another version. Recording/reset commands, captured audio, rack order, bypass and master settings are not included. Use Save Rack for the entire rack. SpecMeter has no adjustable parameters. Ambience (Reverb) crossfades live Size changes over 30 ms; its fixed-size DSP remains unchanged.

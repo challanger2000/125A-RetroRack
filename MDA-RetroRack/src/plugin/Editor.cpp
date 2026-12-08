@@ -481,6 +481,7 @@ public:
         status.setBounds(16,570,880,24);
         viewport.setBounds(12,124,896,445);
         viewport.setViewedComponent(&list,false);
+        viewport.setScrollBarThickness(14);
         viewport.setScrollBarsShown(true,false);
         add.setComponentID("mda-add-effect");
         content.addAndMakeVisible(add);
