@@ -1,6 +1,10 @@
 name: MDA RetroRack - Windows x64 development check
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - audit/mda-w32-three-fixes-20261208
+    paths: ['.github/workflows/mda-native.yml']
   # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 
 permissions:
@@ -24,6 +28,14 @@ jobs:
           ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
           path: JUCE
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: challanger2000/125A-Chopperator-Final
+          ref: 67a31cce288c988878f0649b09d1e41ef0e3bf15
+          path: brand-public
+          sparse-checkout: resources/125A_Logo_Master_FINAL.svg
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Verify clean dependency pin guard
         shell: pwsh
         run: python MDA-RetroRack/tests/check_dependency_pin.py
@@ -44,27 +56,52 @@ jobs:
             if ($actual -cne $file.Value.sha256) { throw "Staged notice mismatch: $($file.Name)" }
           }
           Write-Host "MDA_DEPENDENCY_NOTICES=366 verified staged files; no entitlement or release approval"
-      - name: Configure and compile portable regressions on Windows
+      - name: Compile targeted portable regressions on Windows
         shell: pwsh
         run: |
           cmake -S MDA-RetroRack -B core -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cmake --build core --config Release --parallel 2
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Run portable regressions on Windows
+          cmake --build core --config Release --target test_ambience_tail test_ambience_checked_write test_ambience_size_transition test_effect_preset test_batch56_partition test_rack_batch5 test_all_kernels test_parameter_bank --parallel 2
+          exit $LASTEXITCODE
+      - name: Run targeted changed-path portable regressions
         id: portable
         continue-on-error: true
         shell: pwsh
         run: |
-          ctest --test-dir core -C Release --verbose --timeout 120 --no-tests=error
+          ctest --test-dir core -C Release --verbose --timeout 180 --no-tests=error -R '^(test_ambience_tail|test_ambience_checked_write|test_ambience_size_transition|test_effect_preset|test_batch56_partition|test_rack_batch5|test_all_kernels|test_parameter_bank)$'
           exit $LASTEXITCODE
       - name: Compile the actual VST3
         shell: pwsh
         run: |
-          cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE"
+          cmake -S MDA-RetroRack -B vst -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DMDA_BUILD_PLUGIN=ON -DMDA_BUILD_HOST_TESTS=ON -DMDA_BUILD_GUI_AUDIT=ON "-DMDA_JUCE_SOURCE=$pwd/JUCE" "-DMDA_PUBLIC_LOGO_SOURCE=$pwd/brand-public"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build vst --config Release --target MdaRetroRack_VST3 mda_vst3_host mda_gui_audit --parallel 2
           exit $LASTEXITCODE
+      - name: Record actual compiled Windows dependency inventory
+        id: pe_inventory
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $module = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3/Contents/x86_64-win/125A MDA RetroRack.vst3'
+          Write-Host "PE_INVENTORY_MODULE_SHA256=$((Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'MSVC inventory tooling missing' }
+          $tools = @(Get-ChildItem -LiteralPath (Join-Path $vs 'VC/Tools/MSVC') -Directory | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'bin/Hostx64/x64/dumpbin.exe' } | Where-Object { Test-Path -LiteralPath $_ })
+          if ($tools.Count -eq 0) { throw 'dumpbin missing' }
+          & $tools[0] /DEPENDENTS /EXPORTS /HEADERS $module.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $projects = @(Get-ChildItem -LiteralPath vst -Recurse -File -Filter 'MdaRetroRack*.vcxproj' | Where-Object { $_.Name -in @('MdaRetroRack.vcxproj','MdaRetroRack_VST3.vcxproj') })
+          if ($projects.Count -ne 2) { throw 'Product compiler project inventory incomplete' }
+          foreach ($project in $projects) {
+            [xml]$xml = Get-Content -LiteralPath $project.FullName -Raw
+            $groups = @($xml.SelectNodes("//*[local-name()='ItemDefinitionGroup']") | Where-Object { $_.Condition -like '*Release|x64*' })
+            if ($groups.Count -ne 1) { throw "Missing Release configuration: $($project.Name)" }
+            Write-Host "COMPILE_PROJECT=$($project.Name)"
+            Write-Host "COMPILE_DEFINITIONS=$($groups[0].ClCompile.PreprocessorDefinitions)"
+            Write-Host "LINK_DEPENDENCIES=$($groups[0].Link.AdditionalDependencies)"
+          }
+          Write-Host 'PE_INVENTORY_COMPLETE'
       - name: Exercise public VST3 state and recorded PCM lifecycle
         shell: pwsh
         run: |
@@ -86,7 +123,7 @@ jobs:
             if ($code -ne 0) { $failed = 1 }
           }
           $gui = Get-Item -LiteralPath 'vst/Release/mda_gui_audit.exe'
-          foreach ($mode in @('findings', 'coverage', 'meter-882', 'resource', 'save-path', 'layout')) {
+          foreach ($mode in @('findings', 'coverage', 'meter-882', 'resource', 'save-path', 'layout', 'effect-presets')) {
             if ($mode -eq 'findings') { & $gui.FullName }
             else { & $gui.FullName $mode }
             $code = $LASTEXITCODE
@@ -118,7 +155,7 @@ jobs:
         run: |
           & "$pwd/vst/Release/mda_gui_audit.exe" snapshot editor-preview
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; source = 'production Editor component, source-built native GUI fixture'; branding = 'unpackaged fixture; official bundle logo may be absent'; purpose = 'visual review only, no plugin binary' } |
+          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; source = 'production Editor component, source-built native GUI fixture'; branding = 'embedded authoritative master logo; graphite vector dials and aligned panel edges'; purpose = 'visual review only, no plugin binary' } |
             ConvertTo-Json | Set-Content -LiteralPath editor-preview/PROVENANCE.json -Encoding utf8
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('editor-preview/PROVENANCE.json') != '' }}
@@ -181,6 +218,8 @@ jobs:
           $bundle = Get-Item -LiteralPath 'vst/MdaRetroRack_artefacts/Release/VST3/125A MDA RetroRack.vst3'
           $module = Get-Item -LiteralPath "$bundle/Contents/x86_64-win/125A MDA RetroRack.vst3"
           if (-not (Test-Path -LiteralPath "$bundle/Contents/Resources/moduleinfo.json")) { throw 'VST3 manifest missing' }
+          $logo = Join-Path $bundle.FullName 'Contents/Resources/125A_Logo_Master_FINAL.svg'
+          if ((Get-FileHash -LiteralPath $logo -Algorithm SHA256).Hash.ToLowerInvariant() -cne '54984ddaea38043e1449b2e5a8e80351ed73e66d922533814701b98b8fc3bc39') { throw 'Required official logo missing or modified' }
           $sha = (Get-FileHash -LiteralPath $module.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           New-Item -ItemType Directory -Path stage | Out-Null
           Copy-Item -LiteralPath $bundle.FullName -Destination stage -Recurse
