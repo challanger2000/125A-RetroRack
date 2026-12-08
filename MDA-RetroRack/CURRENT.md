@@ -1,11 +1,13 @@
-# MDA current status — 2026-12-07
+# MDA current status — 2026-12-08
 
 Active development branch `develop/mda-v0.1.0`, all 35 original FX integrated.
 No owner-approved release or distributable package.
 Owner cost guard (2026-12-07): all four MDA Actions workflows are manual-dispatch only. No individual CI runs while local DSP corrections are being batched. Functional correctness first; GUI cosmetics deferred. A run already started before this policy is separate historical evidence. Latest measured Windows
-candidate: `7834ef02f4b4b45b50e02a8ad8891c69021996c8` (product/test source `a34ab90cdc566b4ce5d06d195d8b3c7beb0bfbbd`), run
-[47917221025](https://github.com/challanger2000/125A-RetroRack/actions/runs/47917221025),
-module SHA256 `565b3fccac73b725d51ad935799b27611a50ecd677b2ac1d45a723c074159612`. W22 functional regression gates PASS; strict independent warning gate not passed.
+candidate: `adfa07926c270a402ab2e71a9219a27e4d69bf4c` (development source/test baseline `40619e6b94d148d75b6a79930c71083dcc3405b1`; only audit-branch trigger differs), run
+[47952434153](https://github.com/challanger2000/125A-RetroRack/actions/runs/47952434153),
+module SHA256 `5d11fbb6b6ef77b71d0d110e112154a9dbf8002a655f87291790ec56dad697e9`. W23 functional regression gates PASS; strict independent warning gate FAIL.
+
+- W23: 125/125 portable MSVC, 32/32 public host, 6/6 GUI, Validator 47/47, actual SDK stream 16 positive/32 negative PASS. Three post-W22 native gaps closed. Tester 43 PASS/3 expected rate WARNING/0 FAIL. 43,000 measured callbacks / zero elapsed misses; 15,500 practical / zero misses. Not ASIO. Local 125/125 ASan/UBSan and 18/18 selected full-capacity TSan tests passed. Current consolidated requirement matrix in SELF-AUDIT. Full semantic/helper review, independent Codex, actual DAW/GUI and package/entitlement remain unverified. No sealed package and no duplicate build; no product modification. All older W22 counts below are historical.
 
 - W19: 100/100 portable, 31/31 public host, 6/6 GUI, 47/47 Validator, 16 positive/32 negative SDK stream cases PASS. SA23/SA24 native PASS; dedicated public VocInput 48/48 PASS. SA25 RingMod stereo isolation 768/768 local exact; SA26 Limiter polarity invariance 576/576 local exact plus 576/576 aligned controls; SA27 Loudness overload chronology 384/384, SA28 Limiter overload polarity 1152/1152 and SA29 Transient polarity-invariant detection 1536/1536 local exact; SA30 Tracker singular-period guard 2880/2880 exact partition comparisons, 360/360 valid-period/ordinary controls; SA31 VocInput near-silence noise selection 5400/5400 exact partition and in-place comparisons; SA32 Leslie full delay history 19,893,600 exact chronological frames and 576/576 partition/in-place comparisons; SA33 TestTone sweep clock 144/144 exact absolute-time comparisons, 216/216 non-sweep controls; SA34 BeatBox stereo Thru Mix 1200/1200 exact mix and in-place comparisons; SA35 BeatBox finite recording/kit snapshots 36/36 local. Current W21 native regression results supersede the earlier local-only qualification status; Tracker W20 correction and revised TestTone oracle both passed.
 - PASS: 32 saves during active Looplex/BeatBox recording (20,480 cold-replayed
