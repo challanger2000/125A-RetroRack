@@ -103,3 +103,6 @@ Exact candidate 27d2068ae6bbcf7a74c1e7fb01a4d64fe2d857f7; [native run 4797421573
 
 
 - W27 follow-up: indexed dependency disposition and actual Windows imports reconciled; exact UCD release notice verified; selected native preset/dialog interfaces examined. Current immutable product pin corrected at top of this document. No new product change or CI. See W27-NATIVE-EVIDENCE.md. Self-audit remains partial for explicitly unperformed relevant semantic and physical gates.
+
+
+- W27 GUI dependency interface reconciliation recorded with exact upstream blob identities and actual native test evidence. Remaining physical interaction and concurrent text/automation policy hypothesis explicitly NOT RUN; no additional build or confirmed product failure. See W27-NATIVE-EVIDENCE.md. The immutable product pin remains ad2822fa40d709338bf5c4b29f583596589fd7f0.
