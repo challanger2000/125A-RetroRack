@@ -284,6 +284,7 @@ static void meterPublication(bool only882=false){
         ++cases;
         std::printf("METER_PUBLICATION rate=%.0f left_high=%.9g right_high=%.9g\n",rate,actual[high],actual[13+high]);
     }
+    check(cases==(only882?1u:3u)&&words==cases*65536&&negative==cases*3,"meter scenario coverage");
     std::printf("METER_PUBLICATION_RESULT cases=%u transparent_words=%u negative_controls=%u\n",cases,words,negative);
 }
 
@@ -415,7 +416,7 @@ static void layoutRegression(){
         for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
         ++scenes;
     }
-    check(scenes==35&&buttons==280&&fields>70,"complete layout inventory");
+    check(scenes==35&&buttons==280&&fields==281,"complete layout inventory");
     std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u PASS\n",scenes,buttons,fields);
 }
 
@@ -478,6 +479,7 @@ int main(int argc,char** argv){
         for(auto test:{controlMapping,+[]{meterPublication();}})try{test();}catch(const std::exception& e){++failed;std::fprintf(stderr,"GUI_COVERAGE_FAIL %s\n",e.what());}
         return failed?1:0;
     }
+    if(argc!=1){std::fprintf(stderr,"unknown GUI test mode\n");return 2;}
     Counts counts;unsigned harnessErrors=0;
     auto run=[&](auto fn){try{fn(counts);}catch(const std::exception& e){++harnessErrors;std::fprintf(stderr,"GUI_AUDIT_HARNESS_ERROR %s\n",e.what());}};
     run(resetTests);run(textTests);run(recallOrderTests);run(labelTests);

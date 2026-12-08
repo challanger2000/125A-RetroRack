@@ -55,6 +55,7 @@ using namespace Steinberg::Vst;
 static void require(bool b,const char* message) {
     if(!b)throw std::runtime_error(message);
 }
+struct ProcessRejected : std::runtime_error { using std::runtime_error::runtime_error; };
 static bool same(const TUID a,const TUID b){return std::memcmp(a,b,sizeof(TUID))==0;}
 template<class Base>
 struct Borrowed : Base {
@@ -253,6 +254,8 @@ struct Host {
         std::array<float,256> out{};
         std::array<float,128> l{},r{},a{},b{};
         l.fill(left);r.fill(right);
+        a.fill(std::numeric_limits<float>::quiet_NaN());
+        b.fill(std::numeric_limits<float>::quiet_NaN());
         float* inputs[]={l.data(),r.data()};
         float* outputs[]={a.data(),b.data()};
         AudioBusBuffers from{},to{};
@@ -264,8 +267,11 @@ struct Host {
         d.numInputs=d.numOutputs=1;
         d.inputs=&from;d.outputs=&to;
         d.inputParameterChanges=edits;
-        require(audio->process(d)==kResultOk,"audio render");
-        for(unsigned i=0;i<128;++i){out[2*i]=a[i];out[2*i+1]=b[i];}
+        if(audio->process(d)!=kResultOk)throw ProcessRejected("audio render");
+        for(unsigned i=0;i<128;++i){
+            require(std::isfinite(a[i])&&std::isfinite(b[i]),"audio render unwritten or nonfinite PCM");
+            out[2*i]=a[i];out[2*i+1]=b[i];
+        }
         return out;
     }
 };
@@ -1087,7 +1093,7 @@ static void callbackTimingTest(const char* module){
         }
     std::printf("TIMING_DIAGNOSTIC profiles=%u callbacks=%u elapsed_deadline_misses=%u native_ASIO=NOT_RUN\n",cases,total,totalMiss);
     std::printf("TIMING_PRACTICAL_GATE profiles=%u callbacks=%u misses=%u\n",practicalCases,practicalCases*measured,practicalMiss);
-    require(practicalCases>0&&practicalMiss==0,"practical callback deadline gate; cloud scheduling/ASIO not established");
+    require(cases==86&&total==43000&&practicalCases==31&&practicalMiss==0,"practical callback deadline gate; cloud scheduling/ASIO not established");
 }
 
 #include "AuditKnownFindings.hpp"
@@ -1659,12 +1665,12 @@ int main(int argc,char** argv) {
             }
             require(target.state().data==project(.75f,.5f).data,"one-lane ramp final state");
             first.points={{0,.5},{128,.75}};
-            bool rejected=false;try{target.run(&changes);}catch(const std::runtime_error&){rejected=true;}
+            bool rejected=false;try{target.run(&changes);}catch(const ProcessRejected&){rejected=true;}
             require(rejected&&target.state().data==project(.75f,.5f).data,"invalid late point accepted");
             expect(target.run(),std::sqrt(10.f));
             first.points={{0,.25}};second.points={{0,.75}};
             changes.onData=[&](int32 i){if(i==1)require(target.recall(project(.5f,.5f)),"reentrant project recall");};
-            rejected=false;try{target.run(&changes);}catch(const std::runtime_error&){rejected=true;}
+            rejected=false;try{target.run(&changes);}catch(const ProcessRejected&){rejected=true;}
             require(rejected&&target.state().data==project(.5f,.5f).data,"stale queue changed recalled project");
             expect(target.run(),1.f);
             target.close();std::puts("Public automation: two-lane and single-lane ramps, malformed point rollback and reentrant recall PASS");return 0;
@@ -1735,6 +1741,7 @@ int main(int argc,char** argv) {
             target.close();
             return code==kResultFalse?0:1;
         }
+        require(argc==2,"unknown host test mode");
         Host a(argv[1]);
         auto dry=project(.5f,.5f);
         require(a.recall(dry),"7-byte fragmented project restore");

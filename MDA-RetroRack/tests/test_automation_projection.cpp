@@ -19,7 +19,35 @@ struct Queue {
     }
     QueueReader reader(){return {this,get};}
 };
+// Equal unwritten buffers must not masquerade as partition equivalence.
+static void checkOutputCompleteness(){
+    struct Dummy {};
+    auto make=[] {return std::make_unique<Dummy>();};
+    unsigned controls=0,detected=0;
+    for(unsigned segment:{8u,4u,1u})for(int kind=0;kind<6;++kind){
+        auto render=[=](Dummy&,const float* l,const float* r,float* a,float* b,unsigned n){
+            for(unsigned i=0;i<n;++i){
+                if(kind!=1&&!(kind==2&&i==n-1))a[i]=kind==5?0.f:l[i];
+                if(kind!=1&&!(kind==3&&i==n-1))b[i]=kind==5?0.f:r[i];
+                if(kind==4)b[i]=std::numeric_limits<float>::infinity();
+            }
+            return true;
+        };
+        const bool valid=kind==0||kind==5;
+        bool rejected=false;
+        try{
+            const auto result=mda_rack::partition_probe::compare(17,8,segment,make,render);
+            check(valid&&result.changed==0&&result.peak==0&&
+                  (kind==0?result.referenceRms>0:result.referenceRms==0));
+        }catch(const std::runtime_error&){rejected=true;}
+        check(rejected!=valid);
+        if(valid)++controls;else ++detected;
+    }
+    check(controls==6&&detected==12);
+    std::printf("Partition output completeness: %u controls, %u missing/nonfinite output rejections PASS\n",controls,detected);
+}
 int main(){
+    checkOutputCompleteness();
     Block<450> plan;std::bitset<450> leslie,overdrive;leslie.set(20);overdrive.set(4);
     unsigned checked=0,blocks=0;
     for(unsigned rate:{44100u,48000u,96000u}){
@@ -37,6 +65,8 @@ int main(){
             const auto reads=ramp.reads;
             Batch batch;check(plan.select(leslie)&&plan.advance(0,batch));
             check(batch.end==n&&batch.updates.empty()&&ramp.reads==reads);
+            const auto poison=std::numeric_limits<float>::quiet_NaN();
+            a.fill(poison);b.fill(poison);x.fill(poison);y.fill(poison);
             render(*reference,l.data(),r.data(),a.data(),b.data(),unsigned(n));
             render(*projected,l.data(),r.data(),x.data(),y.data(),unsigned(batch.end));
             for(int i=0;i<n;++i){check(a[i]==x[i]&&b[i]==y[i]);++checked;}

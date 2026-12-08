@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 namespace mda_rack::partition_probe {
@@ -27,6 +28,10 @@ Result compare(unsigned rate,unsigned hostFrames,unsigned segment,Factory make,R
             l[i]=float(.2*std::sin(2*std::numbers::pi_v<double>*437*t)+.06*std::sin(2*std::numbers::pi_v<double>*1931*t));
             r[i]=float(.15*std::sin(2*std::numbers::pi_v<double>*683*t));
         }
+        std::fill_n(a.data(),n,std::numeric_limits<float>::quiet_NaN());
+        std::fill_n(b.data(),n,std::numeric_limits<float>::quiet_NaN());
+        std::fill_n(x.data(),n,std::numeric_limits<float>::quiet_NaN());
+        std::fill_n(y.data(),n,std::numeric_limits<float>::quiet_NaN());
         if(!render(*reference,l.data(),r.data(),a.data(),b.data(),n))throw std::runtime_error("reference render failure");
         for(unsigned offset=0;offset<n;){
             auto count=std::min(segment,n-offset);
