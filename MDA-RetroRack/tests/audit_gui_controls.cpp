@@ -409,6 +409,24 @@ static void savePathRegression(){
         juce::MemoryBlock after;
         check(loaded->parameterEpoch()==beforeEpoch&&loaded->saveProjectState(after)&&after==loadedState,"failed selected read/recall keeps state");
     }
+   #if JUCE_WINDOWS
+    // Actual Windows sharing-denial regression: the pinned FileOutputStream
+    // uses FILE_SHARE_READ without FILE_SHARE_DELETE. Do not write to the
+    // open stream; independently check the old target and retry after close.
+    const auto locked=temp.getChildFile("locked.mdarack");
+    check(locked.replaceWithData(sentinel,sizeof(sentinel)),"locked target fixture");
+    {
+        juce::FileOutputStream holder(locked,0);
+        check(holder.openedOk(),"hold existing target without delete sharing");
+        check(!saveSelectedRackFile(*f.p,locked),"reject replacement while target locked");
+        juce::MemoryBlock oldBytes;
+        check(locked.loadFileAsData(oldBytes)&&oldBytes==prior,"sharing denial preserves old bytes");
+    }
+    check(saveSelectedRackFile(*f.p,locked),"retry after target released");
+    juce::MemoryBlock retryBytes;
+    check(locked.loadFileAsData(retryBytes)&&retryBytes==expected,"retry persists exact project");
+    std::puts("RACK_FILE_WINDOWS_SHARING_DENIAL retained=1 retry_exact=1 PASS");
+   #endif
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2 bounded_load=PASS");
 }
 
