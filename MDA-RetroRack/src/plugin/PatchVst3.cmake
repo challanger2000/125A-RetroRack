@@ -365,6 +365,33 @@ function(mda_patch_vst3)
         [=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>
 #include "MdaRackProcessorForWrapper.hpp"
 #include "MdaProjectStreamForWrapper.hpp"]=])
+    # Scope factory boundary hardening to the generated product wrapper.
+    # Do not edit the clean pinned checkout or the standalone manifest helper.
+    set(wrapper_source "${source}")
+    file(READ "${MDA_JUCE_SOURCE}/modules/juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h" source)
+    replace_exact([=[        if (info == nullptr)
+        {
+            jassertfalse;
+            return Steinberg::kInvalidArgument;
+        }]=]
+[=[        if (info == nullptr || index < 0 || static_cast<size_t> (index) >= getClassEntries().size)
+            return Steinberg::kInvalidArgument;]=])
+    replace_exact([=[        *obj = nullptr;
+
+        Steinberg::TUID tuid;]=]
+[=[        if (obj == nullptr)
+            return Steinberg::kInvalidArgument;
+        *obj = nullptr;
+        if (cid == nullptr || sourceIid == nullptr)
+            return Steinberg::kInvalidArgument;
+
+        Steinberg::TUID tuid;]=])
+    replace_exact([=[        if (cid == nullptr || sourceIid == nullptr || ! sourceFuid.isValid())]=]
+[=[        if (! sourceFuid.isValid())]=])
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/MdaVst3ModuleInfo.hpp" "${source}")
+    set(source "${wrapper_source}")
+    replace_exact([=[#include <juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h>]=]
+                  [=[#include "MdaVst3ModuleInfo.hpp"]=])
     set(generated "${CMAKE_CURRENT_BINARY_DIR}/MdaVst3Wrapper.cpp")
     string(REPLACE "MdaRackProcessorForWrapper.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/Processor.hpp" source "${source}")
     string(REPLACE "MdaProjectStreamForWrapper.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/ProjectStream.hpp" source "${source}")

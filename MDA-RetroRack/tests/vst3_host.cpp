@@ -1346,6 +1346,47 @@ static int auditCallbackReentry(const char* module){
     return failures?1:0;
 }
 
+static void factoryBoundaryTest(IPluginFactory& factory){
+    auto* f2=query<IPluginFactory2>(&factory,INLINE_UID_OF(IPluginFactory2));
+    auto* f3=query<IPluginFactory3>(&factory,INLINE_UID_OF(IPluginFactory3));
+    struct Release {IPluginFactory2* a;IPluginFactory3* b;~Release(){b->release();a->release();}} release{f2,f3};
+    const auto count=factory.countClasses();
+    require(count==2,"exact component/controller factory count");
+    unsigned positives=0,rejected=0;
+    for(int32 i=0;i<count;++i){
+        PClassInfo a{};PClassInfo2 b{};PClassInfoW c{};
+        require(factory.getClassInfo(i,&a)==kResultOk&&f2->getClassInfo2(i,&b)==kResultOk&&f3->getClassInfoUnicode(i,&c)==kResultOk,
+                "three factory metadata interfaces");
+        require(same(a.cid,b.cid)&&same(a.cid,c.cid),"same class identity across metadata interfaces");
+        positives+=3;
+    }
+    auto invalid=[&]<class Info>(auto call){
+        for(int32 i:{int32(-1),count,count+1,std::numeric_limits<int32>::min(),std::numeric_limits<int32>::max()}){
+            Info out{};
+            std::array<unsigned char,sizeof(Info)> previous{};
+            std::memcpy(previous.data(),&out,sizeof(out));
+            require(call(i,&out)==kInvalidArgument&&std::memcmp(previous.data(),&out,sizeof(out))==0,
+                    "invalid factory metadata request preserves output");
+            ++rejected;
+        }
+        require(call(0,static_cast<Info*>(nullptr))==kInvalidArgument,"missing metadata output rejected");
+        ++rejected;
+    };
+    invalid.template operator()<PClassInfo>([&](int32 i,PClassInfo* p){return factory.getClassInfo(i,p);});
+    invalid.template operator()<PClassInfo2>([&](int32 i,PClassInfo2* p){return f2->getClassInfo2(i,p);});
+    invalid.template operator()<PClassInfoW>([&](int32 i,PClassInfoW* p){return f3->getClassInfoUnicode(i,p);});
+    PClassInfo cls{};require(factory.getClassInfo(0,&cls)==kResultOk,"valid factory class for argument checks");
+    void* out=&factory;
+    require(factory.createInstance(nullptr,INLINE_UID_OF(IComponent),&out)==kInvalidArgument&&out==nullptr,"missing class identifier rejected");
+    ++rejected;out=&factory;
+    require(factory.createInstance(cls.cid,nullptr,&out)==kInvalidArgument&&out==nullptr,"missing interface identifier rejected");
+    ++rejected;
+    require(factory.createInstance(cls.cid,INLINE_UID_OF(IComponent),nullptr)==kInvalidArgument,"missing instance output rejected");
+    ++rejected;
+    require(positives==6&&rejected==21,"factory regression completeness");
+    std::printf("FACTORY_BOUNDARY valid=%u rejected=%u unchanged_metadata=1 PASS\n",positives,rejected);
+}
+
 int main(int argc,char** argv) {
     try {
         require(argc==2||argc==3,"pass shared VST3 module path");
@@ -1743,6 +1784,7 @@ int main(int argc,char** argv) {
         }
         require(argc==2,"unknown host test mode");
         Host a(argv[1]);
+        factoryBoundaryTest(*a.factory);
         auto dry=project(.5f,.5f);
         require(a.recall(dry),"7-byte fragmented project restore");
         a.start();
