@@ -1,4 +1,4 @@
-name: MDA RetroRack - Windows x64 V1.0 categorized menu qualification
+name: MDA RetroRack - Windows x64 V1.0 drag-and-drop qualification
 on:
   workflow_dispatch:
   push:

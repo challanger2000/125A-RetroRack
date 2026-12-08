@@ -1,6 +1,7 @@
 #include "Processor.hpp"
 #include "../ProjectLoopState.hpp"
 #include "../ParameterText.hpp"
+#include <algorithm>
 #include <bit>
 #include <bitset>
 #include <chrono>
