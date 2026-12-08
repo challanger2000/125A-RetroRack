@@ -76,3 +76,8 @@ the actual implementations by JUCE_INTERNAL_HAS_LV2, ARA enable flags and
 JucePlugin_Build_AAX. Translation unit presence alone does not establish linked
 SDK use. Full compiled macro/link/PE dependency inventory and clean-machine
 runtime validation remain unverified. No public binary package has been produced.
+
+
+## W25 actual binary inventory — 2026-12-08
+
+Run [47967959539](https://github.com/challanger2000/125A-RetroRack/actions/runs/47967959539) verified 12 notice files and actual Release compiler definitions and PE imports/exports for the exact module SHA256 1ecdd326965d600b974e95bcf746712f7e7a1b590d4060292b1be7959c601210. VST3 enabled, all other plugin formats and ARA disabled, web browser/curl disabled. PE32+ x64 DLL, three expected exports, 29 direct import entries comprising Windows system graphics/UI/core libraries and Microsoft VC++ runtime (MSVCP140, VCRUNTIME140, VCRUNTIME140_1) / UCRT API sets; no additional external DSP DLL in direct imports. No delay import directory. Full list in SELF-AUDIT. This confirms compiled candidate scope; not proof of all static or runtime-loaded dependencies, attribution completeness, or clean-machine functionality. A compatible x64 Microsoft VC++ runtime must be available on the target. No public binary package, entitlement approval or actual clean-machine test.

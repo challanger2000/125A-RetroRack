@@ -2564,3 +2564,5 @@ records the actual scope of each earlier checkpoint.
 [Degrade rack extension](docs/RACK-ADAPTERS-12.md): 30 connected research adapters. 11,520 bit-exact original-routine and 11,520 recall blocks, eight fault/latch/reset probes, sanitizer and detecting negative passed. Guard only before undefined int conversion; pinned source unchanged. Previous suites not rerun. Five remaining; product gates open.
 
 - W24 (2026-12-08): 126/126 portable MSVC PASS (including new SA37/38); actual plugin compile C2668 FAIL (MemoryBlock/span overload ambiguity). All subsequent native checks NOT RUN. Named span entry point correction applied; no DSP change. Reuse W24 portable evidence on unchanged inputs; native correction confirmation required. See SELF-AUDIT.
+
+- W25: native build and SA37/38 corrections PASS; 32/32 host, 6/6 GUI, 47/47 validator, 48/48 SDK stream; W24 126/126 portable evidence reused. Tester 43/3/0, strict FAILURE solely 192k warnings. Practical timing 15500/0; extreme TalkBox 42/43000 total. PE inventory recorded. See latest SELF-AUDIT and CODEX-HANDOFF. Independent and physical qualification open.
