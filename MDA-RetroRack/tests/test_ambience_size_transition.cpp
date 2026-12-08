@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <bit>
+#include <cstdint>
 using rack_ambience_dsp::Ambience;
 static void check(bool b){if(!b)std::abort();}
 static bool exact(float a,float b){return std::bit_cast<uint32_t>(a)==std::bit_cast<uint32_t>(b);}

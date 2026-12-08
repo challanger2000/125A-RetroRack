@@ -1,5 +1,6 @@
 #pragma once
 #include "../Catalog.hpp"
+#include "../EffectPreset.hpp"
 #include "../ProjectCaptureMailbox.hpp"
 #include "../ProjectRecallOrder.hpp"
 #include "../HostParameterGroup.hpp"
@@ -146,6 +147,8 @@ public:
     unsigned parameterEpoch() const noexcept {return epoch.load(std::memory_order_acquire);}
     bool copyParameterValues(std::array<float,parameterCount>&) noexcept;
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
+    bool captureEffectPreset(Fx,unsigned bank,unsigned expected,effect_preset::Values&);
+    bool applyEffectPreset(Fx,unsigned bank,unsigned expected,const effect_preset::Values&);
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
     project_recall::Order::Ticket beginPresetRecall(unsigned expected);
     bool loadPresetBytes(std::span<const std::uint8_t> bytes,project_recall::Order::Ticket ticket) {

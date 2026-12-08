@@ -535,7 +535,11 @@ static void layoutRegression(){
         const auto prefix="mda-row-"+juce::String(bank)+"-";
         auto* title=findID(*editor,prefix+"title");
         auto* up=findID(*editor,prefix+"up");
-        check(title&&up&&title->getBounds().getRight()+6==up->getX(),"row title/action separation");
+        auto* preset=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+"preset"));
+        check(title&&preset&&up&&title->getBounds().getRight()+6==preset->getX()
+            &&preset->getWidth()==104&&preset->getHeight()==28&&preset->getRight()+6==up->getX()
+            &&preset->getY()==up->getY()&&preset->isEnabled()==(effect_preset::count(effect.type)>0),"preset and row title/action separation");
+        ++buttons;
         auto* add=findID(*editor,"mda-add-effect");
         check(add&&add->getWidth()==104&&add->getHeight()==28,"add action same dimensions");
         auto* globalBypass=findID(*editor,"mda-header-bypass");
@@ -576,7 +580,7 @@ static void layoutRegression(){
         for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
         ++scenes;
     }
-    check(scenes==35&&buttons==280&&fields==281&&labels==281,"complete layout inventory");
+    check(scenes==35&&buttons==315&&fields==281&&labels==281,"complete layout inventory");
     std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u aligned_labels=%u PASS\n",scenes,buttons,fields,labels);
 }
 

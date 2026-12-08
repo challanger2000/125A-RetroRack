@@ -12,7 +12,7 @@ private:
     // Two preallocated original networks. Only a live Size change starts
     // a bounded 30 ms smoothstep crossfade. A moving target is coalesced.
     Core previous;
-    const unsigned fadeLength;
+    unsigned fadeLength;
     unsigned fadePosition{};
     float requested=.7f;
     bool rendered=false, fading=false;

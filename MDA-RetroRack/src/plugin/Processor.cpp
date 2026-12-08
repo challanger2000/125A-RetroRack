@@ -604,6 +604,54 @@ bool Processor::editParameter(unsigned index,unsigned expected,float value) noex
     return true;
 }
 
+bool Processor::captureEffectPreset(Fx type,unsigned bank,unsigned expected,effect_preset::Values& out) {
+    std::scoped_lock lock(control);
+    if(displayed->epoch!=expected||bank>=banks)return false;
+    for(std::size_t i=0;i<displayed->count;++i){
+        const auto& row=displayed->nodes[i]->info;
+        if(row.bank!=bank||row.type!=type)continue;
+        ParameterBank::State state;
+        if(!parameterBank.snapshot(state,32)||state.epoch!=expected)return false;
+        out={};
+        for(unsigned k=0;k<controls;++k)if(effect_preset::lane(type,k))out[k]=state.values[parameterIndex(bank,k)];
+        return effect_preset::valid(type,out);
+    }
+    return false;
+}
+
+bool Processor::applyEffectPreset(Fx type,unsigned bank,unsigned expected,const effect_preset::Values& preset) {
+    if(bank>=banks||!effect_preset::valid(type,preset))return false;
+    std::array<float,parameterCount> values{};
+    std::bitset<parameterCount> lanes;
+    for(unsigned k=0;k<controls;++k)if(effect_preset::lane(type,k)){
+        const auto index=parameterIndex(bank,k);
+        values[index]=preset[k];lanes.set(index);
+    }
+    bool committed=false;
+    // Listener callbacks are outside graph control lock.
+    // Validate before issuing host gestures; revalidate after callbacks.
+    effect_preset::Values before{};
+    if(!captureEffectPreset(type,bank,expected,before))return false;
+    for(unsigned k=0;k<controls;++k)if(lanes[parameterIndex(bank,k)])parameters[parameterIndex(bank,k)]->beginChangeGesture();
+    {
+        std::scoped_lock lock(control);
+        if(displayed->epoch==expected)
+            for(std::size_t i=0;i<displayed->count;++i){
+                const auto& row=displayed->nodes[i]->info;
+                if(row.bank==bank&&row.type==type){
+                    committed=parameterBank.group(expected,values,lanes,32)==ParameterBank::Result::committed;
+                    break;
+                }
+            }
+    }
+    for(unsigned k=0;k<controls;++k)if(lanes[parameterIndex(bank,k)]){
+        auto& p=*parameters[parameterIndex(bank,k)];
+        if(committed&&parameterEpoch()==expected)p.sendValueChangedMessageToListeners(p.getValue());
+        p.endChangeGesture();
+    }
+    return committed;
+}
+
 bool Processor::setSizeFromEditor(int value,unsigned expected) noexcept {
     std::scoped_lock lock(control);
     if(epoch.load()!=expected||value<minWidth||value>maxWidth)return false;

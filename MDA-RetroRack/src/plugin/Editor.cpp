@@ -157,10 +157,63 @@ class Row final : public juce::Component {
     const unsigned epoch;
     juce::Label title;
     juce::TextButton up{"Up"},down{"Down"},remove{"Remove"};
-    juce::TextButton bypass{"Bypass"};
+    juce::TextButton bypass{"Bypass"},preset{"Preset"};
+    std::unique_ptr<juce::FileChooser> presetChooser;
     struct Cell { std::unique_ptr<juce::Label> label; std::unique_ptr<Control> control; };
     std::vector<Cell> cells;
     std::array<float,26> meter{};
+    void presetError(const juce::String& message){
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,"Effect preset",message);
+    }
+    void choosePresetFile(bool saving){
+        presetChooser=std::make_unique<juce::FileChooser>(saving?"Save effect preset":"Load effect preset",juce::File{},"*.mdafx");
+        presetChooser->launchAsync(juce::FileBrowserComponent::canSelectFiles|
+            (saving?juce::FileBrowserComponent::saveMode:juce::FileBrowserComponent::openMode),
+            [safe=juce::Component::SafePointer<Row>(this),saving](const auto& chooser){
+            if(!safe||safe->processor.parameterEpoch()!=safe->epoch)return;
+            const auto path=chooser.getResult();
+            if(path==juce::File{})return;
+            if(!path.hasFileExtension("mdafx")){safe->presetError("Choose a filename ending in .mdafx.");return;}
+            effect_preset::Values values{};
+            bool ok=false;
+            try {
+                if(saving){
+                    if(safe->processor.captureEffectPreset(safe->info.type,safe->info.bank,safe->epoch,values)){
+                        const auto bytes=effect_preset::encode(safe->info.type,values);
+                        detail::RackFileTransaction io(path,RackSaveMode::createOnly);
+                        ok=!bytes.empty()&&rack_file::replaceVerified(io,std::span<const std::uint8_t>(bytes));
+                    }
+                }else{
+                    std::vector<std::uint8_t> bytes;
+                    ok=detail::readSelectedRackBytes(path,60,bytes)&&effect_preset::decode(safe->info.type,bytes,values)
+                        &&safe->processor.applyEffectPreset(safe->info.type,safe->info.bank,safe->epoch,values);
+                }
+            }catch(const std::bad_alloc&){}
+            if(safe&&!ok)safe->presetError(saving?"Preset not saved. Choose a new filename; existing files are never overwritten.":"Invalid or incompatible effect preset, or effect no longer available.");
+        });
+    }
+    void showPresets(){
+        juce::PopupMenu menu;
+        menu.addItem(1,"Default");
+        juce::PopupMenu factory;
+        for(std::size_t i=0;i<std::size(effect_preset::factory);++i)
+            if(effect_preset::factory[i].type==info.type)factory.addItem(int(i+10),string(effect_preset::factory[i].name));
+        if(factory.getNumItems()>0)menu.addSubMenu("Factory Presets",factory);
+        menu.addSeparator();menu.addItem(2,"Save Preset...");menu.addItem(3,"Load Preset...");
+        menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&preset),
+            [safe=juce::Component::SafePointer<Row>(this)](int id){
+                if(!safe||id==0||safe->processor.parameterEpoch()!=safe->epoch)return;
+                if(id==2||id==3){safe->choosePresetFile(id==2);return;}
+                auto values=safe->info.defaults;
+                if(id>=10&&std::size_t(id-10)<std::size(effect_preset::factory)){
+                    const auto& entry=effect_preset::factory[id-10];
+                    if(entry.type!=safe->info.type)return;
+                    values=entry.values;
+                }else if(id!=1)return;
+                if(!safe->processor.applyEffectPreset(safe->info.type,safe->info.bank,safe->epoch,values)&&safe)
+                    safe->presetError("Effect preset could not be applied.");
+            });
+    }
 public:
     Row(Processor& p,RowInfo row,unsigned expected,bool first,bool last)
         :processor(p),info(row),epoch(expected) {
@@ -175,9 +228,11 @@ public:
         const auto prefix="mda-row-"+juce::String(info.bank)+"-";
         title.setComponentID(prefix+"title");
         up.setComponentID(prefix+"up");down.setComponentID(prefix+"down");
-        remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");
-        for(auto* button : {&up,&down,&remove,&bypass}) {styleAction(*button);addAndMakeVisible(button);}
+        remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");preset.setComponentID(prefix+"preset");
+        for(auto* button : {&up,&down,&remove,&bypass,&preset}) {styleAction(*button);addAndMakeVisible(button);}
         styleBypass(bypass);
+        preset.setEnabled(effect_preset::count(info.type)>0);
+        preset.onClick=[this]{showPresets();};
         up.setEnabled(!first);
         down.setEnabled(!last);
         up.onClick=[this]{processor.move(info.bank,-1,epoch);};
@@ -244,7 +299,7 @@ public:
     }
     void resized() override {
         auto header=getLocalBounds().removeFromTop(38).reduced(rowInset,5);
-        for(auto* action:{&remove,&bypass,&down,&up}){
+        for(auto* action:{&remove,&bypass,&down,&up,&preset}){
             action->setBounds(header.removeFromRight(actionWidth).withHeight(actionHeight));
             header.removeFromRight(actionGap);
         }
