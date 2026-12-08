@@ -163,7 +163,7 @@ jobs:
         run: |
           & "$pwd/vst/Release/mda_gui_audit.exe" snapshot editor-preview
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; source = 'production Editor component, source-built native GUI fixture'; branding = 'embedded authoritative master logo and four approved knob strips'; purpose = 'visual review only, no plugin binary' } |
+          @{ commit = $env:GITHUB_SHA; run = $env:GITHUB_RUN_ID; source = 'production Editor component, source-built native GUI fixture'; branding = 'embedded authoritative master logo and four approved knob strips; corrected transparent-padding crop and software atlases'; purpose = 'visual review only, no plugin binary' } |
             ConvertTo-Json | Set-Content -LiteralPath editor-preview/PROVENANCE.json -Encoding utf8
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('editor-preview/PROVENANCE.json') != '' }}
