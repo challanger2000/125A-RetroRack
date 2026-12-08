@@ -241,8 +241,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
         chooser=std::make_unique<juce::FileChooser>(saving?"Save MDA rack":"Open MDA rack",
                                                    juce::File{},"*.mdarack");
         chooser->launchAsync(juce::FileBrowserComponent::canSelectFiles|
-                             (saving?juce::FileBrowserComponent::saveMode|
-                                      juce::FileBrowserComponent::warnAboutOverwriting
+                             (saving?juce::FileBrowserComponent::saveMode
                                     :juce::FileBrowserComponent::openMode),
                              [safe=juce::Component::SafePointer<Editor>(this),expected,saving](const auto& file){
             if(!safe||safe->processor.view().epoch!=expected)return;
@@ -250,13 +249,31 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             if(path==juce::File{})return;
             bool ok;
             if(saving) {
-                // The chooser's overwrite confirmation applies ONLY to
-                // the selected path. Never rewrite its extension afterwards.
+                // The exact selected path is immutable. Explicit replacement
+                // consent is separate from the chooser and only for this path.
                 if(!path.hasFileExtension("mdarack")){
                     safe->status.setText("Choose a filename ending in .mdarack.",juce::dontSendNotification);
                     return;
                 }
-                ok=saveSelectedRackFile(safe->processor,path);
+                if(path.existsAsFile()){
+                    juce::AlertWindow::showOkCancelBox(
+                        juce::MessageBoxIconType::WarningIcon,"Replace rack?",
+                        "Replace the existing rack file?\n"+path.getFullPathName(),
+                        "Replace","Cancel",safe.getComponent(),
+                        juce::ModalCallbackFunction::create([safe,expected,path](int result){
+                            if(result!=1||!safe||safe->processor.view().epoch!=expected)return;
+                            const bool saved=saveSelectedRackFile(safe->processor,path,RackSaveMode::replaceConfirmed);
+                            safe->status.setText(saved?juce::String{}:juce::String("The rack could not be saved."),
+                                                 juce::dontSendNotification);
+                        }));
+                    return;
+                }
+                // A file that appears after this decision is a conflict,
+                // never implicit replacement authorization.
+                ok=saveSelectedRackFile(safe->processor,path,RackSaveMode::createOnly);
+                safe->status.setText(ok?juce::String{}:juce::String("Save failed or target now exists. Choose Save Rack again."),
+                                     juce::dontSendNotification);
+                return;
             } else {
                 const auto ticket=safe->processor.beginPresetRecall(expected);
                 ok=loadSelectedRackFile(safe->processor,path,ticket);

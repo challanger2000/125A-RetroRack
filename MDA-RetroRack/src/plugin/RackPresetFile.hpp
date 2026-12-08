@@ -2,18 +2,31 @@
 #include "Processor.hpp"
 #include "../RackFileTransaction.hpp"
 #include <optional>
+#include <filesystem>
+#if JUCE_WINDOWS
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 namespace mda_rack::plugin {
+enum class RackSaveMode { createOnly, replaceConfirmed };
 namespace detail {
 // This adapter is used on the editor thread, never the audio callback.
 // JUCE File::replaceWithData ignores appendData's result in the pinned revision.
 // Do not publish a partial temporary file or rely on destructor flushing.
 class RackFileTransaction {
     juce::TemporaryFile temporary;
+    const juce::File destination;
+    const RackSaveMode mode;
     std::optional<juce::FileOutputStream> writer;
     std::optional<juce::FileInputStream> reader;
 public:
-    explicit RackFileTransaction(const juce::File& selected)
-        :temporary(selected,juce::TemporaryFile::useHiddenFile){}
+    explicit RackFileTransaction(const juce::File& selected,RackSaveMode policy=RackSaveMode::createOnly)
+        :temporary(selected,juce::TemporaryFile::useHiddenFile),destination(selected),mode(policy){}
     bool openWrite(){
         writer.emplace(temporary.getFile(),0); // direct writes, no pending JUCE buffer
         return writer->openedOk()&&writer->getPosition()==0;
@@ -41,7 +54,23 @@ public:
         reader.reset();
         return ok;
     }
-    bool commit(){return temporary.overwriteTargetFileWithTemporary();}
+    bool commit(){
+        if(mode==RackSaveMode::replaceConfirmed)
+            return temporary.overwriteTargetFileWithTemporary();
+        // Atomic create-only publication; never perform a separate exists()
+        // check followed by a replacing rename. Same-directory staging.
+       #if JUCE_WINDOWS
+        return ::MoveFileW(temporary.getFile().getFullPathName().toWideCharPointer(),
+                           destination.getFullPathName().toWideCharPointer())!=0;
+       #else
+        std::error_code error;
+        std::filesystem::create_hard_link(
+            std::filesystem::u8path(temporary.getFile().getFullPathName().toStdString()),
+            std::filesystem::u8path(destination.getFullPathName().toStdString()),error);
+        // TemporaryFile removes the original link on destruction.
+        return !error;
+       #endif
+    }
 };
 inline bool readSelectedRackBytes(const juce::File& selected,std::size_t budget,std::vector<std::uint8_t>& bytes){
     if(selected==juce::File{}||!selected.existsAsFile())return false;
@@ -63,12 +92,12 @@ inline bool loadSelectedRackFile(Processor& processor,const juce::File& selected
 }
 // Only the exact path which the file chooser confirmed is eligible.
 // Reject all other suffixes before capture or write, never rewrite the path.
-inline bool saveSelectedRackFile(Processor& processor,const juce::File& selected){
+inline bool saveSelectedRackFile(Processor& processor,const juce::File& selected,RackSaveMode mode=RackSaveMode::createOnly){
     if(selected==juce::File{}||!selected.hasFileExtension("mdarack")||selected.isDirectory())return false;
     try {
         juce::MemoryBlock bytes;
         if(!processor.saveProjectState(bytes)||bytes.getSize()==0)return false;
-        detail::RackFileTransaction io(selected);
+        detail::RackFileTransaction io(selected,mode);
         return rack_file::replaceVerified(io,{static_cast<const std::uint8_t*>(bytes.getData()),bytes.getSize()});
     }catch(const std::bad_alloc&){return false;}
 }

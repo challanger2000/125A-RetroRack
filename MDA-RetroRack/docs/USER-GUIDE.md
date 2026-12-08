@@ -15,7 +15,7 @@ Development candidate. Not a released build.
 
 Add, reorder, bypass and remove any of the 35 MDA effects. The rack preserves separate automation banks; 32 reserved banks are available, and removing an effect does not automatically recycle its automation identity. Use Master Mix to blend the rack with the unprocessed signal; Output Trim adjusts the overall output. The trim and overload indicator are not a limiter: combinations of original effects may produce high finite gain. Reduce gain before monitoring.
 
-Save Rack writes the selected .mdarack path only. Enter that extension explicitly if the chooser does not append it. Select the intended existing file explicitly before confirming replacement. DAW project state and rack presets preserve settings; Looplex and BeatBox recorded PCM are included in supported project-state paths. Do not rely on an unqualified development build for production projects.
+Save Rack writes the selected .mdarack path only. Enter that extension explicitly if the chooser does not append it. Replacing an existing rack requires a separate explicit confirmation of its exact path. If another save creates a new target before the write completes, the new file is preserved and this save fails. Select Save Rack again to confirm a replacement or choose another filename. DAW project state and rack presets preserve settings; Looplex and BeatBox recorded PCM are included in supported project-state paths. Do not rely on an unqualified development build for production projects.
 
 ## Capacity
 

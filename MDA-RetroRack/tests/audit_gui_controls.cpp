@@ -368,7 +368,10 @@ static void savePathRegression(){
     check(!saveSelectedRackFile(*f.p,temp.getChildFile("song")),"extensionless path rejected");
     check(saveSelectedRackFile(*f.p,fresh),"explicit new target saved");
     const auto expected=f.state();juce::MemoryBlock actual;check(fresh.loadFileAsData(actual)&&actual==expected,"new target exact project");
-    check(saveSelectedRackFile(*f.p,valid),"explicit already-confirmed target saved");
+    check(!saveSelectedRackFile(*f.p,valid),"unconfirmed existing target rejected");
+    juce::MemoryBlock unconfirmed;
+    check(valid.loadFileAsData(unconfirmed)&&unconfirmed==prior,"unconfirmed existing bytes preserved");
+    check(saveSelectedRackFile(*f.p,valid,RackSaveMode::replaceConfirmed),"explicit already-confirmed target saved");
     // JUCE loadFileAsData appends to its destination MemoryBlock.
     // Use a fresh buffer, compare exact file size and independently verify
     // that the persisted bytes restore into a fresh Processor.
@@ -390,12 +393,43 @@ static void savePathRegression(){
     for(std::size_t i=0;i<payload.size();++i)payload[i]=static_cast<std::uint8_t>(i*31+17);
     for(unsigned pass=0;pass<2;++pass){
         if(pass)for(auto& byte:payload)byte^=0x5a;
-        detail::RackFileTransaction io(large);
+        detail::RackFileTransaction io(large,pass?RackSaveMode::replaceConfirmed:RackSaveMode::createOnly);
         check(rack_file::replaceVerified(io,payload),"actual multi-chunk temporary transaction");
         juce::MemoryBlock readback;
         check(large.loadFileAsData(readback)&&readback.getSize()==payload.size()&&
               std::memcmp(readback.getData(),payload.data(),payload.size())==0,"actual multi-chunk persisted bytes");
     }
+    // Real filesystem transaction with deterministic competing creation at
+    // the verified commit boundary, not a time-sensitive thread sleep.
+    const auto collision=temp.getChildFile("race.mdarack");
+    struct CompetingWrite {
+        detail::RackFileTransaction io;
+        juce::File target;
+        const juce::MemoryBlock& sentinel;
+        bool created=false;
+        CompetingWrite(const juce::File& p,const juce::MemoryBlock& bytes)
+            :io(p,RackSaveMode::createOnly),target(p),sentinel(bytes){}
+        bool openWrite(){return io.openWrite();}
+        bool write(std::span<const std::uint8_t> b){return io.write(b);}
+        bool finishWrite(){return io.finishWrite();}
+        bool openRead(std::size_t n){return io.openRead(n);}
+        bool read(std::span<std::uint8_t> b){return io.read(b);}
+        bool finishRead(){return io.finishRead();}
+        bool commit(){
+            created=target.replaceWithData(sentinel.getData(),sentinel.getSize());
+            return created&&io.commit();
+        }
+    };
+    {
+        CompetingWrite raced(collision,prior);
+        check(!rack_file::replaceVerified(raced,payload)&&raced.created,"late target create conflicts");
+        juce::MemoryBlock bytes;
+        check(collision.loadFileAsData(bytes)&&bytes==prior,"late competing file preserved byte-for-byte");
+    }
+    check(saveSelectedRackFile(*f.p,collision,RackSaveMode::replaceConfirmed),"confirmed conflict retry");
+    juce::MemoryBlock racedRetry;
+    check(collision.loadFileAsData(racedRetry)&&racedRetry==expected,"confirmed retry exact");
+    std::puts("RACK_SAVE_CREATE_CONFLICT late_create=1 preserved=1 confirmed_retry=1 PASS");
     std::vector<std::uint8_t> readback{9,8,7};
     check(detail::readSelectedRackBytes(large,payload.size(),readback)&&readback==payload,"actual bounded multi-chunk read");
     check(!detail::readSelectedRackBytes(large,payload.size()-1,readback)&&readback==payload,"actual oversize read rollback");
@@ -420,11 +454,11 @@ static void savePathRegression(){
     {
         juce::FileOutputStream holder(locked,0);
         check(holder.openedOk(),"hold existing target without delete sharing");
-        check(!saveSelectedRackFile(*f.p,locked),"reject replacement while target locked");
+        check(!saveSelectedRackFile(*f.p,locked,RackSaveMode::replaceConfirmed),"reject replacement while target locked");
         juce::MemoryBlock oldBytes;
         check(locked.loadFileAsData(oldBytes)&&oldBytes==prior,"sharing denial preserves old bytes");
     }
-    check(saveSelectedRackFile(*f.p,locked),"retry after target released");
+    check(saveSelectedRackFile(*f.p,locked,RackSaveMode::replaceConfirmed),"retry after target released");
     juce::MemoryBlock retryBytes;
     check(locked.loadFileAsData(retryBytes)&&retryBytes==expected,"retry persists exact project");
     std::puts("RACK_FILE_WINDOWS_SHARING_DENIAL retained=1 retry_exact=1 PASS");
