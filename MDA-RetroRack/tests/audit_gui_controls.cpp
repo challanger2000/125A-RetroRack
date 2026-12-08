@@ -1,7 +1,6 @@
 // Native JUCE component audit. Uses actual production Processor and Editor.
 // Dispatches real component handlers with synthetic events; not a DAW or OS hit test.
 #include "../src/plugin/Processor.hpp"
-#include "../src/plugin/EffectPopupMenu.hpp"
 #include "../src/plugin/RackPresetFile.hpp"
 #include <cstdio>
 #include <stdexcept>
@@ -508,34 +507,36 @@ static void brandedDialRegression(){
 }
 
 // Inspect actual child component bounds, not a duplicated layout model.
-static void effectMenuRegression(){
-    const auto menu=makeEffectPopupMenu();
-    juce::PopupMenu::MenuItemIterator groups(menu);
-    std::size_t pos=0, categories=0;
-    std::array<bool,std::size(effects)> seen{};
-    auto str=[](std::string_view v){return juce::String::fromUTF8(v.data(),static_cast<int>(v.size()));};
-    while(groups.next()){
-        const auto& group=groups.getItem();
-        check(pos<std::size(menuEffects)&&group.subMenu!=nullptr,"real category submenu");
-        const auto cat=menuEffects[pos].category;
-        check(group.text==str(cat),"alphabetical category label");
-        juce::PopupMenu::MenuItemIterator items(*group.subMenu);
-        while(items.next()){
-            const auto& item=items.getItem();
-            check(pos<std::size(menuEffects)&&menuEffects[pos].category==cat,"correct category coverage");
-            const auto type=menuEffects[pos].type;
-            const auto index=static_cast<std::size_t>(type);
-            check(item.itemID==int(index+1)&&item.text==str(menuEffectName(type))&&!item.subMenu,"stable effect identity and alphabetical name");
-            check(!seen[index],"unique effect item");seen[index]=true;++pos;
-        }
-        check(pos==std::size(menuEffects)||menuEffects[pos].category!=cat,"complete category");
-        ++categories;
-    }
-    check(pos==35&&categories==11,"complete actual 35-effect menu");
-    std::printf("GUI_EFFECT_MENU categories=%zu effects=%zu stable_ids=1 PASS\n",categories,pos);
+static void dragReorderRegression(){
+    Processor p;
+    const auto epoch=p.parameterEpoch();
+    check(p.add(Fx::Delay,epoch)&&p.add(Fx::Ambience,epoch)&&p.add(Fx::Delay,epoch)&&p.add(Fx::Tracker,epoch),"four effects");
+    auto original=p.view();
+    const auto a=original.rows[0].bank,b=original.rows[1].bank,c=original.rows[2].bank,d=original.rows[3].bank;
+    const auto param=parameterIndex(a,0);
+    check(p.editParameter(param,epoch,.123f),"parameter marker");
+    std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditorIfNeeded());
+    auto row=[&](unsigned bank){auto* title=findID(*editor,"mda-row-"+juce::String(bank)+"-title");check(title!=nullptr,"drag header exists");return title->getParentComponent();};
+    auto* source=row(a);auto* destination=row(d);
+    auto* target=dynamic_cast<juce::DragAndDropTarget*>(destination);
+    check(target!=nullptr,"actual drop target");
+    juce::DragAndDropTarget::SourceDetails details(juce::var("mda-row-"+juce::String(a)),source,{0,0});
+    check(target->isInterestedInDragSource(details),"actual drag accepted");
+    target->itemDropped(details);
+    auto v=p.view();
+    check(v.count==4&&v.rows[0].bank==b&&v.rows[1].bank==c&&v.rows[2].bank==d&&v.rows[3].bank==a,"direct move forward");
+    check(p.parameter(param).getValue()==.123f,"same automation lane");
+    check(!p.moveTo(a,b,epoch,original.revision),"stale layout rejected");
+    check(p.moveTo(a,b,epoch,v.revision),"direct move backward");
+    v=p.view();
+    check(v.rows[0].bank==a&&v.rows[1].bank==b&&v.rows[2].bank==c&&v.rows[3].bank==d,"stable order restored");
+    check(!p.moveTo(a,999,epoch,v.revision),"invalid target rejected");
+    check(!p.moveTo(a,b,epoch+1,v.revision),"stale epoch rejected");
+    check(p.moveTo(a,a,epoch,v.revision)&&p.view().revision==v.revision,"same position no-op");
+    std::printf("GUI_DRAG_REORDER direct_forward_backward=2 stale_revision_epoch=2 identity=PASS\n");
 }
 static void layoutRegression(){
-    effectMenuRegression();
+    dragReorderRegression();
     brandedDialRegression();
     unsigned buttons=0,fields=0,labels=0,scenes=0;
     for(const auto& effect:effects){
@@ -547,7 +548,7 @@ static void layoutRegression(){
         check(findID(*editor,"mda-canvas-branded")!=nullptr,"embedded master logo parsed");
         editor->setVisible(true);
         const auto bank=p->view().rows[0].bank;
-        auto group=[&](juce::String prefix,std::array<const char*,4> names,int width,int height){
+        auto group=[&](juce::String prefix,std::initializer_list<const char*> names,int width,int height){
             juce::Rectangle<int> prior{};
             for(auto name:names){
                 auto* b=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+name));
@@ -559,15 +560,14 @@ static void layoutRegression(){
             }
         };
         group("mda-header-",{"load","save","output","bypass"},104,28);
-        group("mda-row-"+juce::String(bank)+"-",{"up","down","bypass","remove"},104,28);
+        group("mda-row-"+juce::String(bank)+"-",{"preset","bypass","remove"},104,28);
         const auto prefix="mda-row-"+juce::String(bank)+"-";
         auto* title=findID(*editor,prefix+"title");
-        auto* up=findID(*editor,prefix+"up");
         auto* preset=dynamic_cast<juce::TextButton*>(findID(*editor,prefix+"preset"));
-        check(title&&preset&&up&&title->getBounds().getRight()+6==preset->getX()
-            &&preset->getWidth()==104&&preset->getHeight()==28&&preset->getRight()+6==up->getX()
-            &&preset->getY()==up->getY()&&preset->isEnabled()==(effect_preset::count(effect.type)>0),"preset and row title/action separation");
-        ++buttons;
+        check(title&&preset&&title->getBounds().getRight()+6==preset->getX()
+            &&preset->isEnabled()==(effect_preset::count(effect.type)>0),"preset and row title/action separation");
+        check(!findID(*editor,prefix+"up")&&!findID(*editor,prefix+"down"),"no stepwise reorder buttons");
+        check(dynamic_cast<juce::DragAndDropTarget*>(title->getParentComponent())!=nullptr,"row is a drop target");
         check(title->getParentComponent()->getWidth()==880,"header and module outer widths match");
         auto* add=findID(*editor,"mda-add-effect");
         check(add&&add->getWidth()==104&&add->getHeight()==28,"add action same dimensions");
@@ -609,7 +609,7 @@ static void layoutRegression(){
         for(unsigned k=0;k<effect.parameters.size()&&!effect.parameters[k].empty();++k)field(parameterIndex(bank,k));
         ++scenes;
     }
-    check(scenes==35&&buttons==315&&fields==281&&labels==281,"complete layout inventory");
+    check(scenes==35&&buttons==245&&fields==281&&labels==281,"complete layout inventory");
     std::printf("GUI_LAYOUT scenes=%u buttons=%u fields=%u aligned_labels=%u PASS\n",scenes,buttons,fields,labels);
 }
 

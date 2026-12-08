@@ -1,6 +1,5 @@
 #include "Processor.hpp"
 #include "RackPresetFile.hpp"
-#include "EffectPopupMenu.hpp"
 #include "../ParameterText.hpp"
 #include "MdaVisualAssets.h"
 #include <cstring>
@@ -152,12 +151,14 @@ public:
     }
 };
 
-class Row final : public juce::Component {
+class Row final : public juce::Component, public juce::DragAndDropTarget {
     Processor& processor;
     RowInfo info;
-    const unsigned epoch;
+    const unsigned epoch, layoutRevision;
+    juce::Viewport& viewport;
+    bool dropHover=false;
     juce::Label title;
-    juce::TextButton up{"Up"},down{"Down"},remove{"Remove"};
+    juce::TextButton remove{"Remove"};
     juce::TextButton bypass{"Bypass"},preset{"Preset"};
     std::unique_ptr<juce::FileChooser> presetChooser;
     struct Cell { std::unique_ptr<juce::Label> label; std::unique_ptr<Control> control; };
@@ -216,8 +217,8 @@ class Row final : public juce::Component {
             });
     }
 public:
-    Row(Processor& p,RowInfo row,unsigned expected,bool first,bool last)
-        :processor(p),info(row),epoch(expected) {
+    Row(Processor& p,RowInfo row,unsigned expected,unsigned rev,juce::Viewport& v)
+        :processor(p),info(row),epoch(expected),layoutRevision(rev),viewport(v) {
         const auto* definition=describe(info.type);
         title.setText(string(definition->name)+"  ·  "+juce::String(info.bank+1),
                       juce::dontSendNotification);
@@ -226,18 +227,16 @@ public:
         title.setJustificationType(juce::Justification::centredLeft);
         title.setColour(juce::Label::textColourId,text);
         addAndMakeVisible(title);
+        title.setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+        title.addMouseListener(this,false);
+        title.setTooltip("Drag effect to another rack position");
         const auto prefix="mda-row-"+juce::String(info.bank)+"-";
         title.setComponentID(prefix+"title");
-        up.setComponentID(prefix+"up");down.setComponentID(prefix+"down");
         remove.setComponentID(prefix+"remove");bypass.setComponentID(prefix+"bypass");preset.setComponentID(prefix+"preset");
-        for(auto* button : {&up,&down,&remove,&bypass,&preset}) {styleAction(*button);addAndMakeVisible(button);}
+        for(auto* button : {&remove,&bypass,&preset}) {styleAction(*button);addAndMakeVisible(button);}
         styleBypass(bypass);
         preset.setEnabled(effect_preset::count(info.type)>0);
         preset.onClick=[this]{showPresets();};
-        up.setEnabled(!first);
-        down.setEnabled(!last);
-        up.onClick=[this]{processor.move(info.bank,-1,epoch);};
-        down.onClick=[this]{processor.move(info.bank,1,epoch);};
         remove.onClick=[this]{processor.remove(info.bank,epoch);};
         bypass.onClick=[this]{
             const auto idx=parameterIndex(info.bank,controls);
@@ -260,6 +259,36 @@ public:
         }
         sync();
     }
+    ~Row() override { title.removeMouseListener(this); }
+    void mouseDrag(const juce::MouseEvent& event) override {
+        if(event.originalComponent!=&title||!event.mods.isLeftButtonDown()
+           ||event.getDistanceFromDragStart()<=4)return;
+        if(auto* container=juce::DragAndDropContainer::findParentDragContainerFor(this))
+            if(!container->isDragAndDropActive())
+                container->startDragging("mda-row-"+juce::String(info.bank),this);
+    }
+    bool isInterestedInDragSource(const SourceDetails& details) override {
+        const auto* source=dynamic_cast<Row*>(details.sourceComponent.get());
+        return source&&source->getParentComponent()==getParentComponent()
+            && &source->processor==&processor&&source->epoch==epoch
+            && source->layoutRevision==layoutRevision&&processor.parameterEpoch()==epoch
+            &&details.description.toString()=="mda-row-"+juce::String(source->info.bank);
+    }
+    void itemDragEnter(const SourceDetails& details) override {
+        dropHover=isInterestedInDragSource(details)&&details.sourceComponent.get()!=this;repaint();
+    }
+    void itemDragMove(const SourceDetails& details) override {
+        if(!isInterestedInDragSource(details))return;
+        const auto point=viewport.getLocalPoint(this,details.localPosition);
+        viewport.autoScroll(point.x,point.y,36,14);
+    }
+    void itemDragExit(const SourceDetails&) override {dropHover=false;repaint();}
+    void itemDropped(const SourceDetails& details) override {
+        dropHover=false;repaint();
+        if(!isInterestedInDragSource(details))return;
+        const auto* source=static_cast<Row*>(details.sourceComponent.get());
+        processor.moveTo(source->info.bank,info.bank,epoch,layoutRevision);
+    }
     int preferredHeight() const noexcept {
         if(info.type==Fx::SpecMeter)return 116;
         return cellTop+cellRowHeight*static_cast<int>((cells.size()+cellsPerRow-1)/cellsPerRow)+4;
@@ -281,8 +310,8 @@ public:
         auto body=getLocalBounds().toFloat().reduced(.5f);
         g.setColour(panel);
         g.fillRoundedRectangle(body,5.f);
-        g.setColour(edge);
-        g.drawRoundedRectangle(body,5.f,1.f);
+        g.setColour(dropHover?red:edge);
+        g.drawRoundedRectangle(body,5.f,dropHover?2.f:1.f);
         g.setColour(edge.withAlpha(.55f));
         g.drawHorizontalLine(36,float(rowInset),float(getWidth()-rowInset));
         if(info.type!=Fx::SpecMeter)return;
@@ -300,7 +329,7 @@ public:
     }
     void resized() override {
         auto header=getLocalBounds().removeFromTop(38).reduced(rowInset,5);
-        for(auto* action:{&remove,&bypass,&down,&up,&preset}){
+        for(auto* action:{&remove,&bypass,&preset}){
             action->setBounds(header.removeFromRight(actionWidth).withHeight(actionHeight));
             header.removeFromRight(actionGap);
         }
@@ -343,7 +372,7 @@ public:
     }
 };
 
-class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
+class Editor final : public juce::AudioProcessorEditor, private juce::Timer, public juce::DragAndDropContainer {
     Processor& processor;
     RackLook look;
     Canvas content;
@@ -434,7 +463,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
             int y=0;
             const int w=viewport.getWidth()-viewport.getScrollBarThickness()-2;
             for(std::size_t i=0;i<view.count;++i) {
-                auto row=std::make_unique<Row>(processor,view.rows[i],epoch,i==0,i+1==view.count);
+                auto row=std::make_unique<Row>(processor,view.rows[i],epoch,view.revision,viewport);
                 const auto h=row->preferredHeight();
                 row->setBounds(0,y,w,h);
                 list.addAndMakeVisible(*row);
@@ -500,7 +529,9 @@ public:
             p.endChangeGesture();
         };
         add.onClick=[this]{
-            auto menu=makeEffectPopupMenu();
+            juce::PopupMenu menu;
+            for(std::size_t i=0;i<std::size(effects);++i)
+                menu.addItem(int(i+1),effects[i].type==Fx::Ambience?juce::String("Ambience (Reverb)"):string(effects[i].name));
             menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&add),
                                [safe=juce::Component::SafePointer<Editor>(this),expected=epoch](int id){
                 if(safe&&id>0&&static_cast<std::size_t>(id)<=std::size(effects)

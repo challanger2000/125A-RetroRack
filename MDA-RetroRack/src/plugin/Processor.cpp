@@ -581,6 +581,29 @@ bool Processor::move(unsigned bank,int direction,unsigned expected) {
     return true;
 }
 
+bool Processor::moveTo(unsigned bank,unsigned targetBank,unsigned expected,unsigned expectedRevision) {
+    {
+        std::scoped_lock lock(control);
+        if(displayed->epoch!=expected||revision.load()!=expectedRevision)return false;
+        const auto count=displayed->count;
+        std::size_t from=count,to=count;
+        for(std::size_t i=0;i<count;++i){
+            if(displayed->nodes[i]->info.bank==bank)from=i;
+            if(displayed->nodes[i]->info.bank==targetBank)to=i;
+        }
+        if(from==count||to==count)return false;
+        if(from==to)return true;
+        auto next=std::unique_ptr<Graph>(new(std::nothrow) Graph(*displayed));
+        if(!next)return false;
+        auto begin=next->nodes.begin();
+        if(from<to)std::rotate(begin+from,begin+from+1,begin+to+1);
+        else std::rotate(begin+to,begin+from,begin+from+1);
+        publish(std::move(next));
+    }
+    updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
+    return true;
+}
+
 View Processor::view() {
     std::scoped_lock lock(control);
     collect();

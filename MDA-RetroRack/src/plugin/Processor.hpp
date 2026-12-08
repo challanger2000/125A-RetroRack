@@ -142,6 +142,7 @@ public:
     bool add(Fx,unsigned expected);
     bool remove(unsigned bank,unsigned expected);
     bool move(unsigned bank,int direction,unsigned expected);
+    bool moveTo(unsigned bank,unsigned targetBank,unsigned expected,unsigned expectedRevision);
     View view();
     juce::RangedAudioParameter& parameter(unsigned index) noexcept;
     unsigned parameterEpoch() const noexcept {return epoch.load(std::memory_order_acquire);}
