@@ -1,6 +1,10 @@
-# 125A MDA RetroRack V0.1.0 — Benutzerhinweise / User information
+# 125A MDA RetroRack V1.0 — Benutzerhinweise / User information
 
-Development candidate. Not a released build.
+Windows x64 VST3. This manual describes the V1.0 release candidate. Public distribution is a separate approval step.
+
+## Installation / Installation
+
+Close the DAW. Extract the complete `125A MDA RetroRack.vst3` folder from the ZIP into the standard VST3 directory `C:\Program Files\Common Files\VST3` (administrator access may be required). Replace an older copy rather than installing a second copy with the same plugin identity. Restart the DAW and rescan plugins if necessary. Keep your rack presets and DAW projects separately. Do not copy only the inner DLL.
 
 ## System requirements / Systemanforderungen
 
@@ -15,7 +19,7 @@ Development candidate. Not a released build.
 
 Add, reorder, bypass and remove any of the 35 MDA effects. The rack preserves separate automation banks; 32 reserved banks are available, and removing an effect does not automatically recycle its automation identity. Use Master Mix to blend the rack with the unprocessed signal; Output Trim adjusts the overall output. The trim and overload indicator are not a limiter: combinations of original effects may produce high finite gain. Reduce gain before monitoring.
 
-Save Rack writes the selected .mdarack path only. Enter that extension explicitly if the chooser does not append it. Replacing an existing rack requires a separate explicit confirmation of its exact path. If another save creates a new target before the write completes, the new file is preserved and this save fails. Select Save Rack again to confirm a replacement or choose another filename. DAW project state and rack presets preserve settings; Looplex and BeatBox recorded PCM are included in supported project-state paths. Do not rely on an unqualified development build for production projects.
+Save Rack writes the selected .mdarack path only. Enter that extension explicitly if the chooser does not append it. Replacing an existing rack requires a separate explicit confirmation of its exact path. If another save creates a new target before the write completes, the new file is preserved and this save fails. Select Save Rack again to confirm a replacement or choose another filename. DAW project state and rack presets preserve settings; Looplex and BeatBox recorded PCM are included in supported project-state paths. Keep backup copies of important projects and rack presets.
 
 ## Capacity
 
@@ -28,3 +32,7 @@ The independent Tester may report three expected warnings about rejected 192 kHz
 ## Individual effect presets
 
 Use the Preset button in an effect's title row. Default restores its original control settings. Factory Presets offers the named original programs for Detune, Leslie, Splitter, Thru-Zero and Vocoder. Save Preset and Load Preset use small `.mdafx` files for the selected effect type only. Existing files are not overwritten; choose a new filename to save another version. Recording/reset commands, captured audio, rack order, bypass and master settings are not included. Use Save Rack for the entire rack. SpecMeter has no adjustable parameters. Ambience (Reverb) crossfades live Size changes over 30 ms; its fixed-size DSP remains unchanged.
+
+## Tracker and legacy behaviour
+
+Tracker derives its pitch from the left input and outputs the original left channel plus the generated effect on the right. Use a stereo track (dual mono is sufficient) for this asymmetric effect; a mono downmix may obscure it. The original modes are sine, square, saw, ring and EQ. Delays retain their original free-running time controls without host BPM synchronisation. No new algorithms or effects have been added.

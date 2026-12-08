@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(MdaRetroRack VERSION 0.1.0 LANGUAGES C CXX)
+project(MdaRetroRack VERSION 1.0.0 LANGUAGES C CXX)
 
 include(CTest)
 option(MDA_BUILD_PLUGIN "Compile the 125A MDA RetroRack JUCE VST3" OFF)

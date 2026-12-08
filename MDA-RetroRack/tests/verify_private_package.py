@@ -78,7 +78,7 @@ def parse_moduleinfo(data, expected_classes):
         i += 1
     info = parse_json(''.join(parts))
     need(isinstance(info, dict) and info.get('Name') == BUNDLE[:-5] and
-         info.get('Version') == '0.1.0', 'Incorrect moduleinfo identity')
+         info.get('Version') == '1.0.0', 'Incorrect moduleinfo identity')
     factory, classes = info.get('Factory Info'), info.get('Classes')
     need(isinstance(factory, dict) and factory.get('Vendor') == '125A Systems' and
          isinstance(classes, list) and all(isinstance(c, dict) for c in classes),
@@ -240,14 +240,14 @@ def self_test():
         archive = root / 'build.zip'; commit = 'a' * 40; run = '123'; module = b'fixture, not a VST3'
         digest = sha(module)
         baseline = {name: b'fixture' for name in ROOTS}
-        moduleinfo = dict(Name=BUNDLE[:-5], Version='0.1.0', **{'Factory Info': {'Vendor': '125A Systems'},
+        moduleinfo = dict(Name=BUNDLE[:-5], Version='1.0.0', **{'Factory Info': {'Vendor': '125A Systems'},
             'Classes': [{'CID': 'a'*32, 'Category': 'Audio Module Class', 'Name': 'quoted, } \" string'},
                         {'CID': 'b'*32, 'Category': 'Component Controller Class'}]})
         expected_classes = moduleinfo['Classes']
         expected_factory = dict(module_sha256=digest, classes=expected_classes)
         strict_info = json.dumps(moduleinfo).encode()
         # Generate the same JSON5 trailing commas as the pinned SDK writer.
-        trailing_info = b'{"Name":"125A MDA RetroRack","Version":"0.1.0","Factory Info":{"Vendor":"125A Systems",},"Classes":[{"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Category":"Audio Module Class","Name":"quoted, } \\\" string",},{"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Category":"Component Controller Class",},],}'
+        trailing_info = b'{"Name":"125A MDA RetroRack","Version":"1.0.0","Factory Info":{"Vendor":"125A Systems",},"Classes":[{"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Category":"Audio Module Class","Name":"quoted, } \\\" string",},{"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Category":"Component Controller Class",},],}'
         need(parse_moduleinfo(strict_info, expected_classes) == parse_moduleinfo(trailing_info, expected_classes), 'JSON5 string bytes changed')
         baseline['FACTORY-CLASSES.json'] = json.dumps(expected_factory).encode()
         baseline['THIRD-PARTY-NOTICES.md'] = b'[MIT](LICENSE-mda.txt) [Provenance](UPSTREAM-RESEARCH.md)'
@@ -312,9 +312,9 @@ def self_test():
             check(changed, changed, False)
         strict = dict(baseline, **{INFO: strict_info}); check(strict, strict, True)
         for data in (b'{"Name":,}', b'{,}', trailing_info.replace(b'"Classes":[', b'"Classes":[,'),
-                     trailing_info.replace(b'"Version":"0.1.0"', b'"Version":"9.9.9"'),
+                     trailing_info.replace(b'"Version":"1.0.0"', b'"Version":"9.9.9"'),
                      trailing_info.replace(b'"CID":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"', b'"CID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'),
-                     trailing_info.replace(b'"Version":', b'"Version":"0.1.0","Version":'),
+                     trailing_info.replace(b'"Version":', b'"Version":"1.0.0","Version":'),
                      trailing_info.replace(b'"Component Controller Class"', b'"Other"')):
             changed = dict(baseline, **{INFO: data}); check(changed, changed, False)
         # Reproduce Codex A03 and reject even internally coherent staged changes.

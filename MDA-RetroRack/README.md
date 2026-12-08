@@ -1,9 +1,9 @@
 # 125A MDA RetroRack
 
-A JUCE Windows x64 VST3 development target for the 35 original mda effects
+A JUCE Windows x64 VST3 rack for the 35 original mda effects
 with the 125A rack workflow. Add, reorder, bypass and remove effects in a
 scrollable rack. Hosts see separate MDA component and parameter IDs.
-The current build and release status lives in [CURRENT.md](CURRENT.md).
+Version 1.0.0 derives from the owner-tested W32 candidate, with stable VST3 class IDs, automation IDs and state formats. See [CURRENT.md](CURRENT.md) for exact evidence and approval status, [user guide](docs/USER-GUIDE.md) for installation and use, and [documentation index](docs/README.md) for historical development evidence.
 
 ## Supported audio configuration
 
