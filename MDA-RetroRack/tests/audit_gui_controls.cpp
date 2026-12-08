@@ -1,6 +1,7 @@
 // Native JUCE component audit. Uses actual production Processor and Editor.
 // Dispatches real component handlers with synthetic events; not a DAW or OS hit test.
 #include "../src/plugin/Processor.hpp"
+#include "../src/plugin/EffectPopupMenu.hpp"
 #include "../src/plugin/RackPresetFile.hpp"
 #include <cstdio>
 #include <stdexcept>
@@ -507,7 +508,34 @@ static void brandedDialRegression(){
 }
 
 // Inspect actual child component bounds, not a duplicated layout model.
+static void effectMenuRegression(){
+    const auto menu=makeEffectPopupMenu();
+    juce::PopupMenu::MenuItemIterator groups(menu);
+    std::size_t pos=0, categories=0;
+    std::array<bool,std::size(effects)> seen{};
+    auto str=[](std::string_view v){return juce::String::fromUTF8(v.data(),static_cast<int>(v.size()));};
+    while(groups.next()){
+        const auto& group=groups.getItem();
+        check(pos<std::size(menuEffects)&&group.subMenu!=nullptr,"real category submenu");
+        const auto cat=menuEffects[pos].category;
+        check(group.text==str(cat),"alphabetical category label");
+        juce::PopupMenu::MenuItemIterator items(*group.subMenu);
+        while(items.next()){
+            const auto& item=items.getItem();
+            check(pos<std::size(menuEffects)&&menuEffects[pos].category==cat,"correct category coverage");
+            const auto type=menuEffects[pos].type;
+            const auto index=static_cast<std::size_t>(type);
+            check(item.itemID==int(index+1)&&item.text==str(menuEffectName(type))&&!item.subMenu,"stable effect identity and alphabetical name");
+            check(!seen[index],"unique effect item");seen[index]=true;++pos;
+        }
+        check(pos==std::size(menuEffects)||menuEffects[pos].category!=cat,"complete category");
+        ++categories;
+    }
+    check(pos==35&&categories==11,"complete actual 35-effect menu");
+    std::printf("GUI_EFFECT_MENU categories=%zu effects=%zu stable_ids=1 PASS\n",categories,pos);
+}
 static void layoutRegression(){
+    effectMenuRegression();
     brandedDialRegression();
     unsigned buttons=0,fields=0,labels=0,scenes=0;
     for(const auto& effect:effects){

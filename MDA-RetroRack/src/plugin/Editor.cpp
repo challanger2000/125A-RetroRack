@@ -1,5 +1,6 @@
 #include "Processor.hpp"
 #include "RackPresetFile.hpp"
+#include "EffectPopupMenu.hpp"
 #include "../ParameterText.hpp"
 #include "MdaVisualAssets.h"
 #include <cstring>
@@ -499,9 +500,7 @@ public:
             p.endChangeGesture();
         };
         add.onClick=[this]{
-            juce::PopupMenu menu;
-            for(std::size_t i=0;i<std::size(effects);++i)
-                menu.addItem(int(i+1),effects[i].type==Fx::Ambience?juce::String("Ambience (Reverb)"):string(effects[i].name));
+            auto menu=makeEffectPopupMenu();
             menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&add),
                                [safe=juce::Component::SafePointer<Editor>(this),expected=epoch](int id){
                 if(safe&&id>0&&static_cast<std::size_t>(id)<=std::size(effects)
