@@ -30,6 +30,20 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parse_json(source):
+    # Reject ambiguous metadata rather than relying on a JSON reader's
+    # first-key/last-key policy. Applies recursively to all manifest objects.
+    def unique(pairs):
+        result = {}
+        for k, v in pairs:
+            need(k not in result, 'Duplicate JSON key: ' + k)
+            result[k] = v
+        return result
+    def reject_constant(value):
+        raise ValueError('Non-JSON numeric constant: ' + value)
+    return json.loads(source, object_pairs_hook=unique, parse_constant=reject_constant)
+
+
 def parse_moduleinfo(data):
     # The pinned Steinberg generator is JSON5Writer, which emits trailing
     # commas. Accept only that extension; preserve all quoted string bytes.
@@ -61,15 +75,7 @@ def parse_moduleinfo(data):
         parts.append(ch)
         if ch not in ' \t\r\n': last = ch
         i += 1
-    def unique(pairs):
-        result = {}
-        for k, v in pairs:
-            need(k not in result, 'Duplicate moduleinfo key')
-            result[k] = v
-        return result
-    def reject_constant(value):
-        raise ValueError('Non-JSON numeric constant: ' + value)
-    info = json.loads(''.join(parts), object_pairs_hook=unique, parse_constant=reject_constant)
+    info = parse_json(''.join(parts))
     need(isinstance(info, dict) and info.get('Name') == BUNDLE[:-5] and
          info.get('Version') == '0.1.0', 'Incorrect moduleinfo identity')
     factory, classes = info.get('Factory Info'), info.get('Classes')
@@ -97,7 +103,7 @@ def verify(stage, archive, module_sha, commit, run):
             files[path.relative_to(stage).as_posix()] = path.read_bytes()
     need(ROOTS <= files.keys(), 'Missing package files')
     def obj(name):
-        value = json.loads(files[name].decode('utf-8-sig'))
+        value = parse_json(files[name].decode('utf-8-sig'))
         need(isinstance(value, dict), 'Expected JSON object: ' + name)
         return value
     build, qa = obj('BUILD.json'), obj('INDEPENDENT-QA.json')
@@ -212,7 +218,22 @@ def self_test():
         for field, value in [('tester_status', 'FAIL'), ('private_test_only', False), ('validator_failed', 1), ('release_approved', True)]:
             qa = json.loads(baseline['INDEPENDENT-QA.json']); qa[field] = value
             changed = dict(baseline, **{'INDEPENDENT-QA.json': json.dumps(qa).encode()}); check(changed, changed, False)
-        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 19 rejected fixtures PASS')
+        # Staging and ZIP bytes are identical in these negative cases; only
+        # contradictory metadata makes the package invalid.
+        for name, duplicate in (
+            ('BUILD.json', b'"release_approved":true,'),
+            ('INDEPENDENT-QA.json', b'"tester_status":"FAIL",'),
+            (NOTICES + 'NOTICE-MANIFEST.json', b'"entitlement_verified":true,'),
+            ('INDEPENDENT-QA.json', b'"tester_exit":NaN,'),
+        ):
+            changed = dict(baseline, **{name: b'{' + duplicate + baseline[name][1:]})
+            check(changed, changed, False)
+        # Also challenge nested object metadata, not just root keys.
+        name = NOTICES + 'NOTICE-MANIFEST.json'
+        data = baseline[name].replace(b'"sha256":', b'"sha256":"wrong","sha256":', 1)
+        need(data != baseline[name], 'Nested fixture did not change')
+        changed = dict(baseline, **{name: data}); check(changed, changed, False)
+        print('PACKAGE_SELFTEST: 2 valid synthetic archives / 24 rejected fixtures PASS')
 
 
 if __name__ == '__main__':
