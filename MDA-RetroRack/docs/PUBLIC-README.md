@@ -12,4 +12,4 @@ A collection of 35 classic mda audio effects by Paul Kellett, integrated into a 
 
 **Credits:** Original mda DSP by Paul Kellett (MIT). VST3 rack integration and GUI by 125A Systems. See included license and dependency notices for attribution.
 
-Version 1.0.0. No extra software or online activation is required by the plugin.
+Version 1.0.0. The plugin itself does not require online activation.
