@@ -1,6 +1,10 @@
 name: MDA RetroRack - Windows x64 development check
 on:
   workflow_dispatch:
+  push:
+    branches: ['audit/mda-final-native-20261208']
+    paths:
+      - '.github/workflows/mda-native.yml'
   # Owner's cost guard: manually dispatch only after a consolidated local audit batch.
 
 permissions:
