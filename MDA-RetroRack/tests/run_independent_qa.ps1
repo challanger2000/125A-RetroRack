@@ -26,6 +26,8 @@ $actual = (& git -C $sourcePath rev-parse HEAD)
 if ($LASTEXITCODE -ne 0 -or $actual -cne $testerPin) { throw 'Tester source pin mismatch' }
 $dirty = @(& git -C $sourcePath status --porcelain --untracked-files=no)
 if ($LASTEXITCODE -ne 0 -or $dirty.Count -ne 0) { throw 'Tester tracked source is not clean' }
+& python (Join-Path $PSScriptRoot 'check_independent_report.py') --self-test
+if ($LASTEXITCODE -ne 0) { throw 'Independent evidence consistency selftest failed' }
 New-Item -ItemType Directory -Path $evidence | Out-Null
 & cmake -S $sourcePath -B $buildPath -G 'Visual Studio 17 2022' -A x64
 if ($LASTEXITCODE -ne 0) { throw 'Independent tester configure failed' }
@@ -75,6 +77,8 @@ function Invoke-VerifiedReport([string]$label,[string]$plugin) {
     if ($json.Count -ne 1 -or $qa.Count -ne 1 -or $val.Count -ne 1 -or $guard.Count -ne 0) {
         throw "$label incomplete or guarded evidence (exit $rc)"
     }
+    & python (Join-Path $PSScriptRoot 'check_independent_report.py') $json[0].FullName $qa[0].FullName $val[0].FullName $plugin $rc $label | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "$label inconsistent or incomplete evidence" }
     $data = Get-Content -LiteralPath $json[0].FullName -Raw | ConvertFrom-Json
     if ($data.schemaVersion -ne 1 -or $data.pluginPath -cne $plugin -or -not $data.pluginId) {
         throw "$label report identity mismatch"
