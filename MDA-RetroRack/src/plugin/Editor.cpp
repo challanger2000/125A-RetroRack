@@ -13,90 +13,48 @@ const auto muted=juce::Colour(0xffb5b8bc);
 constexpr int fieldWidth=64, fieldHeight=18, actionWidth=104, actionHeight=28, actionGap=6;
 constexpr int cellWidth=90, cellGap=4, cellStride=cellWidth+cellGap, controlWidth=84, controlHeight=68;
 constexpr int labelHeight=18, cellTop=42, cellRowHeight=90, cellsPerRow=9, rowInset=12;
-constexpr int globalTrimX=704, globalMasterX=804, globalLabelY=16, headerButtonY=66;
-// One immutable, shared decode per active set of editors; GUI thread only.
-// Original 128-frame strips remain embedded byte-for-byte. Retile their
-// decoded pixels into bounded software atlases, not tall GPU textures.
-class KnobArt {
-    static constexpr std::array<int,4> sizes{64,96,128,192};
-    std::array<juce::Image,4> atlases;
-    std::array<int,4> crops{};
-    bool complete{};
-public:
-    KnobArt(){
-        const std::array<juce::Image,4> originals{
-            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_100_png,MdaVisualAssets::mda_knob_100_pngSize),
-            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_150_png,MdaVisualAssets::mda_knob_150_pngSize),
-            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_200_png,MdaVisualAssets::mda_knob_200_pngSize),
-            juce::ImageFileFormat::loadFrom(MdaVisualAssets::mda_knob_300_png,MdaVisualAssets::mda_knob_300_pngSize)
-        };
-        for(std::size_t i=0;i<originals.size();++i){
-            const auto n=sizes[i];
-            if(!originals[i].isValid()||originals[i].getWidth()!=n||originals[i].getHeight()!=128*n)return;
-            const auto src=juce::SoftwareImageType{}.convert(originals[i]);
-            if(!src.isValid()||src.getFormat()!=juce::Image::ARGB)return;
-            auto atlas=juce::Image(juce::Image::ARGB,16*n,8*n,true,juce::SoftwareImageType{});
-            if(!atlas.isValid())return;
-            int radius=n/4;
-            bool different=false;
-            {
-                const juce::Image::BitmapData input(src,juce::Image::BitmapData::readOnly);
-                const juce::Image::BitmapData output(atlas,juce::Image::BitmapData::writeOnly);
-                if(input.pixelStride!=4||output.pixelStride!=4)return;
-                for(int frame=0;frame<128;++frame){
-                    const auto dx=(frame%16)*n,dy=(frame/16)*n;
-                    for(int y=0;y<n;++y){
-                        const auto* row=input.getLinePointer(frame*n+y);
-                        auto* dest=output.getPixelPointer(dx,dy+y);
-                        std::memcpy(dest,row,std::size_t(n)*4);
-                        // Preserve the entire decoded frame; measure a centred
-                        // crop large enough to contain every nontransparent
-                        // pixel, including shadow, with a small safety margin.
-                        for(int x=0;x<n;++x)
-                            if(input.getPixelColour(x,frame*n+y).getAlpha()!=0)
-                                radius=std::max({radius,n/2-x+1,x-n/2+2,n/2-y+1,y-n/2+2});
-                        if(frame==127&&!different)
-                            different=std::memcmp(row,input.getLinePointer(y),std::size_t(n)*4)!=0;
-                    }
-                }
-            }
-            if(!different)return;
-            crops[i]=2*std::min(n/2,radius);
-            atlases[i]=std::move(atlas);
-        }
-        complete=true;
-    }
-    bool valid() const noexcept { return complete; }
-    bool draw(juce::Graphics& g,juce::Rectangle<int> r,float pos,float physicalDiameter)const{
-        if(!complete||r.isEmpty())return false;
-        // Match available real source pixels after removing transparent
-        // margins; resolution changes never change the displayed dial size.
-        std::size_t i=0;
-        while(i+1<sizes.size()&&float(crops[i])<physicalDiameter)++i;
-        const auto n=sizes[i],crop=crops[i],pad=(n-crop)/2;
-        const int frame=juce::jlimit(0,127,juce::roundToInt(pos*127.f));
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.drawImage(atlases[i],r.getX(),r.getY(),r.getWidth(),r.getHeight(),
-                    (frame%16)*n+pad,(frame/16)*n+pad,crop,crop);
-        return true;
-    }
-};
+constexpr int globalTrimX=688, globalMasterX=788, globalLabelY=16, headerButtonY=66;
+// Neutral graphite dials, resolution-independent, no bitmap allocations.
 class RackLook final : public juce::LookAndFeel_V4 {
-    juce::SharedResourcePointer<KnobArt> art;
 public:
     RackLook() {
-        setColour(juce::ScrollBar::thumbColourId,juce::Colour(0xff65696d));
-        setColour(juce::ScrollBar::trackColourId,juce::Colour(0xff17191c));
+        setColour(juce::ScrollBar::thumbColourId,juce::Colour(0xff535960));
+        setColour(juce::ScrollBar::trackColourId,juce::Colour(0xff111316));
     }
-    bool ready() const { return art->valid(); }
+    int getDefaultScrollbarWidth() override {return 14;}
+    void drawButtonBackground(juce::Graphics& g,juce::Button& button,const juce::Colour& colour,
+                              bool highlighted,bool down) override {
+        auto r=button.getLocalBounds().toFloat().reduced(.5f);
+        auto fill=button.getToggleState()?juce::Colour(0xff77342f):colour;
+        if(!button.isEnabled())fill=fill.darker(.3f);
+        else if(down)fill=fill.brighter(.16f);
+        else if(highlighted)fill=fill.brighter(.08f);
+        g.setColour(fill);g.fillRoundedRectangle(r,3.f);
+        g.setColour(juce::Colour(0xff4b5057));g.drawRoundedRectangle(r,3.f,1.f);
+    }
     void drawRotarySlider(juce::Graphics& g,int x,int y,int w,int h,float pos,
-                          float start,float end,juce::Slider& slider) override {
-        const int side=juce::jmin(w,h)-4;
-        if(side<=0)return;
-        const auto scale=juce::Component::getApproximateScaleFactorForComponent(&slider);
-        const auto r=juce::Rectangle<int>{x+(w-side)/2,y+(h-side)/2,side,side};
-        if(!art->draw(g,r,pos,float(side)*scale))
-            juce::LookAndFeel_V4::drawRotarySlider(g,x,y,w,h,pos,start,end,slider);
+                          float start,float end,juce::Slider&) override {
+        const float side=float(juce::jmin(w,h))-6.f;
+        if(side<=4.f)return;
+        const juce::Point<float> c{float(x)+float(w)*.5f,float(y)+float(h)*.5f};
+        const float angle=start+juce::jlimit(0.f,1.f,pos)*(end-start);
+        auto circle=[&](float radius){return juce::Rectangle<float>{c.x-radius,c.y-radius,2*radius,2*radius};};
+        const float radius=side*.47f;
+        juce::Path track;track.addCentredArc(c.x,c.y,radius,radius,0.f,start,end,true);
+        g.setColour(juce::Colour(0xff444a50));g.strokePath(track,juce::PathStrokeType(1.5f));
+        if(pos>0.f){
+            juce::Path active;active.addCentredArc(c.x,c.y,radius,radius,0.f,start,angle,true);
+            g.setColour(juce::Colour(0xffaeb9c4));g.strokePath(active,juce::PathStrokeType(1.5f));
+        }
+        const float body=side*.37f;
+        g.setColour(juce::Colour(0xff08090a));g.fillEllipse(circle(body+1.5f));
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff626970),c.x,c.y-body,
+                                              juce::Colour(0xff24282d),c.x,c.y+body,false));
+        g.fillEllipse(circle(body));
+        g.setColour(juce::Colour(0xff838a92));g.drawEllipse(circle(body),.8f);
+        g.setColour(juce::Colour(0xff383e45));g.fillEllipse(circle(body*.77f));
+        const auto at=[&](float r){return juce::Point<float>{c.x+std::sin(angle)*r,c.y-std::cos(angle)*r};};
+        g.setColour(juce::Colour(0xffe6edf2));g.drawLine(juce::Line<float>{at(body*.24f),at(body*.82f)},2.f);
     }
 };
 void styleLabel(juce::Label& label) {
@@ -314,11 +272,11 @@ public:
         for(int x=-getHeight();x<getWidth();x+=7)
             g.drawLine(float(x),0.f,float(x+getHeight()),float(getHeight()),1.f);
         g.setColour(panel);
-        g.fillRoundedRectangle(12.f,10.f,896.f,104.f,5.f);
+        g.fillRoundedRectangle(12.f,10.f,880.f,104.f,5.f);
         g.setColour(edge);
-        g.drawRoundedRectangle(12.f,10.f,896.f,104.f,5.f,1.f);
+        g.drawRoundedRectangle(12.f,10.f,880.f,104.f,5.f,1.f);
         g.setColour(edge.withAlpha(.55f));
-        g.drawVerticalLine(690,18.f,106.f);
+        g.drawVerticalLine(674,18.f,106.f);
         if(logo)logo->drawWithin(g,{24.f,17.f,84.f,42.f},juce::RectanglePlacement::centred,1.f);
         g.setColour(text);
         g.setFont(juce::FontOptions(23.f,juce::Font::bold));
@@ -444,7 +402,7 @@ class Editor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
     explicit Editor(Processor& p):AudioProcessorEditor(p),processor(p) {
         setLookAndFeel(&look);
-        setComponentID(look.ready()?"mda-editor-assets-ready":"mda-editor-assets-invalid");
+        setComponentID("mda-editor-graphite");
         addAndMakeVisible(content);
         content.setSize(initialWidth,initialHeight);
         load.setComponentID("mda-header-load");save.setComponentID("mda-header-save");
@@ -466,7 +424,7 @@ public:
         output.onClick=[this]{processor.acknowledgeOutputWarnings();};
         content.addAndMakeVisible(viewport);
         status.setBounds(16,570,880,24);
-        viewport.setBounds(15,124,890,445);
+        viewport.setBounds(12,124,896,445);
         viewport.setViewedComponent(&list,false);
         viewport.setScrollBarsShown(true,false);
         add.setComponentID("mda-add-effect");
@@ -487,7 +445,7 @@ public:
         add.onClick=[this]{
             juce::PopupMenu menu;
             for(std::size_t i=0;i<std::size(effects);++i)
-                menu.addItem(int(i+1),string(effects[i].name));
+                menu.addItem(int(i+1),effects[i].type==Fx::Ambience?juce::String("Ambience (Reverb)"):string(effects[i].name));
             menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&add),
                                [safe=juce::Component::SafePointer<Editor>(this),expected=epoch](int id){
                 if(safe&&id>0&&static_cast<std::size_t>(id)<=std::size(effects)

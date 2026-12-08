@@ -466,13 +466,12 @@ static void savePathRegression(){
     std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2 bounded_load=PASS");
 }
 
-// Render through the actual editor's LookAndFeel using the embedded
-// approved artwork. Measure visible dial coverage, not just component bounds.
+// Render through the actual editor's graphite vector LookAndFeel. Measure visible dial coverage, not just component bounds.
 // Distinct endpoint pixels and a real alpha footprint detect blank or tiny dials.
 static void brandedDialRegression(){
     auto p=std::make_unique<Processor>();
     std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
-    check(editor&&editor->getComponentID()=="mda-editor-assets-ready","actual branded dial assets");
+    check(editor&&editor->getComponentID()=="mda-editor-graphite","actual graphite editor");
     auto* slider=dynamic_cast<juce::Slider*>(findID(*editor,"mda-param-"+juce::String(masterIndex)));
     check(slider!=nullptr,"actual branded master slider");
     unsigned rendered=0;
@@ -483,7 +482,7 @@ static void brandedDialRegression(){
             {
                 juce::Graphics g(result);
                 slider->getLookAndFeel().drawRotarySlider(g,0,0,side,side,float(frame)/127.f,
-                    0.f,juce::MathConstants<float>::twoPi,*slider);
+                    juce::MathConstants<float>::pi*1.25f,juce::MathConstants<float>::pi*2.75f,*slider);
             }
             int left=side,top=side,right=0,bottom=0;
             const juce::Image::BitmapData pixels(result,juce::Image::BitmapData::readOnly);
@@ -516,7 +515,7 @@ static void layoutRegression(){
         check(p->add(effect.type,p->parameterEpoch()),"layout add");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
         check(bool(editor),"layout actual editor");
-        check(editor->getComponentID()=="mda-editor-assets-ready","four original 128-frame knob strips decoded with distinct end frames");
+        check(editor->getComponentID()=="mda-editor-graphite","graphite vector dial editor");
         check(findID(*editor,"mda-canvas-branded")!=nullptr,"embedded master logo parsed");
         editor->setVisible(true);
         const auto bank=p->view().rows[0].bank;
@@ -590,8 +589,8 @@ static void captureEditor(const juce::File& dir){
             check(p->add(type,p->parameterEpoch()),"add screenshot fixture");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditorIfNeeded());
         check(bool(editor),"create actual production editor");
-        check(editor->getComponentID()=="mda-editor-assets-ready"&&findID(*editor,"mda-canvas-branded"),
-              "snapshot requires actual approved graphics");
+        check(editor->getComponentID()=="mda-editor-graphite"&&findID(*editor,"mda-canvas-branded"),
+              "snapshot requires embedded logo and graphite design");
         editor->setVisible(true);
         const auto bounds=editor->getLocalBounds();
         check(bounds.getWidth()>0&&bounds.getHeight()>0,"valid editor size");
