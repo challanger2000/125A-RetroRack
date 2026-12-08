@@ -377,7 +377,24 @@ static void savePathRegression(){
     check(restored->restoreProjectState(overwritten.getData(),int(overwritten.getSize())),"restore overwritten project");
     juce::MemoryBlock saved;
     check(restored->saveProjectState(saved)&&saved==expected,"overwrite recall roundtrip");
-    std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1");
+    const auto directoryTarget=temp.getChildFile("directory.mdarack");
+    check(directoryTarget.createDirectory().wasOk(),"directory target fixture");
+    check(!saveSelectedRackFile(*f.p,directoryTarget)&&directoryTarget.isDirectory(),"directory target rejected");
+    const auto absentParent=temp.getChildFile("absent").getChildFile("project.mdarack");
+    check(!saveSelectedRackFile(*f.p,absentParent)&&!absentParent.exists(),"missing parent rejected");
+    // Actual JUCE temporary-file adapter, multiple chunks and a partial final chunk.
+    const auto large=temp.getChildFile("large.mdarack");
+    std::vector<std::uint8_t> payload(2*rack_file::chunkBytes+17);
+    for(std::size_t i=0;i<payload.size();++i)payload[i]=static_cast<std::uint8_t>(i*31+17);
+    for(unsigned pass=0;pass<2;++pass){
+        if(pass)for(auto& byte:payload)byte^=0x5a;
+        detail::RackFileTransaction io(large);
+        check(rack_file::replaceVerified(io,payload),"actual multi-chunk temporary transaction");
+        juce::MemoryBlock readback;
+        check(large.loadFileAsData(readback)&&readback.getSize()==payload.size()&&
+              std::memcmp(readback.getData(),payload.data(),payload.size())==0,"actual multi-chunk persisted bytes");
+    }
+    std::puts("CODEX_SAVE_PATH foreign=REJECT no_suffix=REJECT original_retained=1 exact_new=1 exact_overwrite=1 directory=REJECT missing_parent=REJECT multi_chunk=2");
 }
 
 // Inspect actual child component bounds, not a duplicated layout model.
