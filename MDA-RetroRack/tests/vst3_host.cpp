@@ -200,6 +200,15 @@ struct Host {
         for(int32 i=0;i<controller->getParameterCount();++i){
             ParameterInfo info{};
             require(controller->getParameterInfo(i,info)==kResultOk,"parameter info");
+            // Independent calculation from the stable public ID contract:
+            // JUCE's uint32 polynomial hash, Studio One 31-bit mask.
+            const auto stableKey="mda.v1."+std::to_string(i);
+            std::uint32_t expectedId=0;
+            for(unsigned char c:stableKey)expectedId=expectedId*31u+c;
+            expectedId&=0x7fffffffu;
+            require(info.id==expectedId,"stable VST3 parameter identity");
+            for(const auto& previous:metadata)
+                require(previous.id!=info.id,"unique VST3 parameter identity");
             metadata.push_back(info);
             const std::u16string_view title(info.title);
             if(title.starts_with(u"Automation "))allLanes.push_back(info.id);
