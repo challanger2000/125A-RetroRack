@@ -148,12 +148,12 @@ public:
     bool editParameter(unsigned index,unsigned expected,float value) noexcept;
     bool setSizeFromEditor(int value,unsigned expected) noexcept;
     project_recall::Order::Ticket beginPresetRecall(unsigned expected);
-    bool loadPreset(std::span<const std::uint8_t> bytes,project_recall::Order::Ticket ticket) {
+    bool loadPresetBytes(std::span<const std::uint8_t> bytes,project_recall::Order::Ticket ticket) {
         return ticket!=0&&bytes.size()<=static_cast<std::size_t>(maximumProjectBytes)
             &&restore(bytes.data(),static_cast<int>(bytes.size()),true,ticket);
     }
     bool loadPreset(const juce::MemoryBlock& bytes,project_recall::Order::Ticket ticket) {
-        return loadPreset({static_cast<const std::uint8_t*>(bytes.getData()),bytes.getSize()},ticket);
+        return loadPresetBytes(std::span<const std::uint8_t>{static_cast<const std::uint8_t*>(bytes.getData()),bytes.getSize()},ticket);
     }
     float outputSamplePeak() const noexcept {return outputPeak.samplePeak();}
     unsigned outputWarnings() const noexcept {return outputPeak.warnings();}

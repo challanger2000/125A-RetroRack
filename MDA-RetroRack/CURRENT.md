@@ -2562,3 +2562,5 @@ records the actual scope of each earlier checkpoint.
 [VocInput, TalkBox and TestTone rack extension](docs/RACK-ADAPTERS-11.md): 29 connected research adapters. 6,912 exact direct and 6,912 recall blocks, 13,248 long-mode generator blocks, new configuration-only pitch seed, sanitizer and detecting negative passed. Prior suites not rerun. Six remain; product gates open.
 
 [Degrade rack extension](docs/RACK-ADAPTERS-12.md): 30 connected research adapters. 11,520 bit-exact original-routine and 11,520 recall blocks, eight fault/latch/reset probes, sanitizer and detecting negative passed. Guard only before undefined int conversion; pinned source unchanged. Previous suites not rerun. Five remaining; product gates open.
+
+- W24 (2026-12-08): 126/126 portable MSVC PASS (including new SA37/38); actual plugin compile C2668 FAIL (MemoryBlock/span overload ambiguity). All subsequent native checks NOT RUN. Named span entry point correction applied; no DSP change. Reuse W24 portable evidence on unchanged inputs; native correction confirmation required. See SELF-AUDIT.
