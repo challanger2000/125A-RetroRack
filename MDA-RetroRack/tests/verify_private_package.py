@@ -219,8 +219,10 @@ def self_test():
         changed = dict(baseline)
         manifest = json.loads(changed[NOTICES + 'NOTICE-MANIFEST.json'])
         manifest['files'] = {}
-        for old, name in zip(records, EXPECTED_NOTICE_BLOBS):
-            data = changed.pop(NOTICES + old)
+        for old in records:
+            del changed[NOTICES + old]
+        for name in EXPECTED_NOTICE_BLOBS:
+            data = name.encode('utf-8')
             changed[NOTICES + name] = data
             manifest['files'][name] = dict(sha256=sha(data), git_blob=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest())
         changed[NOTICES + 'NOTICE-MANIFEST.json'] = json.dumps(manifest).encode()

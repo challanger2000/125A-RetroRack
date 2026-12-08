@@ -86,3 +86,56 @@ Run [47967959539](https://github.com/challanger2000/125A-RetroRack/actions/runs/
 ## Dependency attribution boundary — 2026-12-08
 
 The actual W26 build definitions and pinned host-format guards confirm that the LV2 hosting support libraries are disabled, despite compilation of their guarded translation unit. HarfBuzz's compiled amalgamation includes the Unicode 16.0.0-derived character database table (pinned hb-ucd-table.hh 8731a0bcf8d725b124dc0649a115e44c06c85b01). The twelve canonical notice files are not proof of complete data or per-file attribution. Resolve the appropriate Unicode data notice (https://www.unicode.org/versions/Unicode16.0.0/ and https://www.unicode.org/copyright.html) and all relevant HarfBuzz file-specific notices before asserting complete attribution. This does not select a license or attest entitlement. The staging and private-package verification now share the exact canonical notice-path/blob inventory, and the production verifier rejects substituted names or content even if the package's own manifest hashes agree. No additional public binary or license approval.
+
+
+## Complete HarfBuzz source-notice preservation and Unicode data attribution — 2026-12-08
+
+The pinned JUCE tree contains exactly 355 nonempty regular HarfBuzz files (COPYING plus 354 C/C++ source/header files, 4,867,690 bytes total; no font binaries). The canonical staging inventory now preserves all of them verbatim as accompanying third-party documentation outside the VST3 bundle. This is deliberately conservative: no license comments are removed or guessed by a text-extraction heuristic. No DSP, GUI code, linked library or user-facing control is changed. Together with the other eleven existing notice files, the expected inventory is 366 paths and exact Git blob identities. All HarfBuzz entries were resolved from the non-truncated 5,014-entry tree at the exact JUCE pin. Actual staging of the expanded set and the updated package fixture have not yet been executed on the Windows runner. The package remains private-test-only and does not attest commercial entitlement, complete attribution of other dependencies, or authorize release.
+
+### Unicode data
+
+The compiled HarfBuzz Unicode table identifies Unicode 16.0.0 as its source; the release-specific UCD ReadMe (2024-08-25) attributes the data to Unicode, Inc. Copyright © 2024 Unicode, Inc. See [the release data notice](https://www.unicode.org/Public/16.0.0/ucd/ReadMe.txt), [Unicode 16.0.0](https://www.unicode.org/versions/Unicode16.0.0/) and [Unicode terms of use](https://www.unicode.org/copyright.html). The Unicode License v3 is reproduced below from Unicode's own unicodetools repository LICENSE blob `d7e7973c2fd6f2586a8999a69dc21e39af26be0f`, preserving its original copyright line. The separate release-specific copyright above is retained. This does not claim that ICU or the unicodetools executable is linked into MDA RetroRack.
+
+```text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2001-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+```

@@ -93,3 +93,5 @@ Exact candidate 27d2068ae6bbcf7a74c1e7fb01a4d64fe2d857f7; [native run 4797421573
 - Stable VST3 IDs: local 451 raw/451 masked unique, 101475 pair checks and detecting duplicate negative PASS; actual ID assertions added to native host, NOT RUN. All 24 exact wrapper/factory anchors replayed, no production change or extra CI. Self-audit remains open; no premature handoff.
 
 - Package notice cross-check corrected: exact pinned names and Git blobs, not just count/internal hashes. Local 2 valid/28 invalid package fixtures PASS; original false accepts both new public negative cases. Unicode/per-file attribution remains open; no new native run, no product change.
+
+- HarfBuzz attribution supplement: all 355 exact pinned source/license files retained outside the VST3 bundle (366 total canonical staged paths); Unicode 16.0.0 attribution and Unicode License v3 included in the packaged third-party notices. Expanded source inventory resolved from the full pinned JUCE tree; updated native staging and package tests NOT RUN. No product code change, no extra CI, no public distribution authorization. See THIRD-PARTY-NOTICES.md.

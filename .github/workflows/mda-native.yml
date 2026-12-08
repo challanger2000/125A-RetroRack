@@ -38,12 +38,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $manifest = Get-Content -LiteralPath dependency-notices/NOTICE-MANIFEST.json -Raw | ConvertFrom-Json
           $files = @($manifest.files.PSObject.Properties)
-          if ($files.Count -ne 12 -or $manifest.entitlement_verified -ne $false -or $manifest.complete_attribution_verified -ne $false -or $manifest.release_approved -ne $false) { throw 'Unexpected notice manifest' }
+          if ($files.Count -ne 366 -or $manifest.entitlement_verified -ne $false -or $manifest.complete_attribution_verified -ne $false -or $manifest.release_approved -ne $false) { throw 'Unexpected notice manifest' }
           foreach ($file in $files) {
             $actual = (Get-FileHash -LiteralPath (Join-Path dependency-notices $file.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($actual -cne $file.Value.sha256) { throw "Staged notice mismatch: $($file.Name)" }
           }
-          Write-Host "MDA_DEPENDENCY_NOTICES=12 verified staged files; no entitlement or release approval"
+          Write-Host "MDA_DEPENDENCY_NOTICES=366 verified staged files; no entitlement or release approval"
       - name: Configure and compile portable regressions on Windows
         shell: pwsh
         run: |
